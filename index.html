@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure IT Helpdesk</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header class="navbar">
+        <div class="brand">
+            <div class="brand-icon">🛡</div>
+
+            <div>
+                <h1>Secure IT Helpdesk</h1>
+                <span>IT Support Management System</span>
+            </div>
+        </div>
+
+        <!--filler email just for looks-->
+        <div class="user-area">
+            <div class="user-avatar">U</div>
+            <div class="user-info">
+                <strong>Static Employee</strong>
+                <span>employee@capital.gov.bh</span>
+            </div>
+        </div>
+    </header>
+
+
+    <!-- Main Content -->
+    <main class="container">
+        <section class="page-header">
+            <div>
+                <p class="eyebrow">IT SUPPORT</p>
+                <h2>Submit a Support Ticket</h2>
+                <p class="subtitle">
+                    Describe your issue and our support team will assist you.
+                </p>
+            </div>
+
+            <!-- secure connection visual -->
+
+            <!-- <div class="security-status">
+                <span class="status-dot"></span>
+                Secure Connection
+            </div> -->
+        </section>
+
+
+        <!-- Ticket Form -->
+        <section class="ticket-card">
+
+            <form id="ticketForm">
+
+                <!-- Title -->
+                <div class="form-group">
+                    <label for="title">
+                        Issue Title
+                        <span>*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        placeholder="e.g. Unable to connect to company VPN"
+                        maxlength="100"
+                        required
+                    >
+
+                    <small>Briefly describe the problem.</small>
+                </div>
+
+
+                <!-- Category + Priority -->
+                <div class="form-row">
+
+                    <div class="form-group">
+                        <label for="category">
+                            Category
+                            <span>*</span>
+                        </label>
+
+                        <select id="category" name="category" required>
+                            <option value="" disabled selected>
+                                Select a category
+                            </option>
+
+                            <option value="hardware">Hardware</option>
+                            <option value="software">Software</option>
+                            <option value="network">Network</option>
+                            <option value="account">Account & Access</option>
+                            <option value="security">Security</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="priority">
+                            Priority
+                            <span>*</span>
+                        </label>
+
+                        <select id="priority" name="priority" required>
+                            <option value="" disabled selected>
+                                Select priority
+                            </option>
+
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+
+                        <small class="ai-hint">
+                            AI severity assessment will be added later.
+                        </small>
+                    </div>
+
+                </div>
+
+
+                <!-- Description -->
+                <div class="form-group">
+                    <label for="description">
+                        Describe the Issue
+                        <span>*</span>
+                    </label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        placeholder="Explain what happened, when the issue started, and any troubleshooting you have already attempted..."
+                        maxlength="2000"
+                        required
+                    ></textarea>
+
+                    <div class="character-count">
+                        <span id="characterCount">0</span> / 2000
+                    </div>
+                </div>
+
+
+                <!-- Attachments -->
+                <div class="form-group">
+                    <label for="attachment">
+                        Attachment
+                    </label>
+
+                    <div class="file-upload">
+                        <input
+                            type="file"
+                            id="attachment"
+                            name="attachment"
+                            accept=".png,.jpg,.jpeg,.pdf,.txt,.doc,.docx"
+                        >
+
+                        <label for="attachment" class="file-label">
+                            <div class="upload-icon">📎</div>
+
+                            <div>
+                                <strong>Choose a file</strong>
+                                <span id="fileName">
+                                    PNG, JPG, PDF, DOC or TXT — Max 5MB
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+
+                <!-- Security Notice -->
+                <div class="security-notice">
+                    <div class="notice-icon"></div>
+
+                    <div>
+                        <strong>Your information is protected</strong>
+
+                        <p>
+                            Do not include passwords or other sensitive credentials
+                            in your ticket description.
+                        </p>
+                    </div>
+                </div>
+
+
+                <!-- Submit -->
+                <div class="form-footer">
+
+                    <button
+                        type="button"
+                        class="cancel-button"
+                        id="clearButton"
+                    >
+                        Clear
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="submit-button"
+                    >
+                        <span>Submit Ticket</span>
+                        <span class="arrow">→</span>
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- Success Message -->
+        <div
+            class="success-message"
+            id="successMessage"
+            hidden
+        >
+            <div class="success-icon">✓</div>
+
+            <div>
+                <strong>Ticket submitted successfully</strong>
+
+                <p>
+                    Your ticket has been created.
+                    Ticket ID: <strong id="ticketId"></strong>
+                </p>
+            </div>
+        </div>
+
+    </main>
+
+
+    <footer>
+        <span>Secure IT Helpdesk</span>
+        <span>•</span>
+        <span>IT Support Management System</span>
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
