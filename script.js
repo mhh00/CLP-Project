@@ -80,22 +80,17 @@ form.addEventListener("submit", (event) => {
 
     event.preventDefault();
 
-    // Basic validation
     const title = document.getElementById("title").value.trim();
     const category = document.getElementById("category").value;
     const priority = document.getElementById("priority").value;
     const issue = description.value.trim();
 
     if (!title || !category || !priority || !issue) {
-
         alert("Please complete all required fields.");
-
         return;
     }
 
-
-    // Generate temporary ticket ID
-    // This will eventually come from the backend/database.
+    // Temporary ticket ID
     const randomNumber =
         Math.floor(1000 + Math.random() * 9000);
 
@@ -104,23 +99,11 @@ form.addEventListener("submit", (event) => {
 
     ticketId.textContent = generatedTicketId;
 
-
-    // Show success message
+    // Show success message briefly
     successMessage.hidden = false;
 
-
-    // Reset form
-    form.reset();
-
-    characterCount.textContent = "0";
-
-    fileName.textContent =
-        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-
-
-    // Scroll to success message
-    successMessage.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
+    // Redirect to dashboard after submission
+    setTimeout(() => {
+        window.location.href = "dashboard.html";
+    }, 1200);
 });

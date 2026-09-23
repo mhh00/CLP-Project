@@ -1,0 +1,448 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard - Secure IT Helpdesk</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+</head>
+
+<body>
+
+    <!-- =========================
+         NAVIGATION
+    ========================== -->
+
+    <header class="navbar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                🛡
+            </div>
+
+            <div>
+                <h1>Secure IT Helpdesk</h1>
+                <span>IT Support Management System</span>
+            </div>
+
+        </div>
+
+
+        <nav class="main-navigation">
+
+            <a href="dashboard.html" class="nav-link active">
+                Dashboard
+            </a>
+
+            <a href="#" class="nav-link">
+                My Tickets
+            </a>
+
+            <a href="index.html" class="nav-link">
+                Submit Ticket
+            </a>
+
+        </nav>
+
+
+        <div class="user-area">
+
+            <div class="user-avatar">
+                U
+            </div>
+
+            <div class="user-info">
+                <strong>Employee</strong>
+                <span>employee@company.com</span>
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================
+         MAIN CONTENT
+    ========================== -->
+
+    <main class="dashboard-container">
+
+
+        <!-- Welcome Section -->
+
+        <section class="dashboard-header">
+
+            <div>
+
+                <p class="eyebrow">
+                    EMPLOYEE DASHBOARD
+                </p>
+
+                <h2>
+                    Good morning, Employee
+                </h2>
+
+                <p class="subtitle">
+                    Here's an overview of your IT support requests.
+                </p>
+
+            </div>
+
+
+            <a
+                href="index.html"
+                class="new-ticket-button"
+            >
+                <span>+</span>
+                New Ticket
+            </a>
+
+        </section>
+
+
+        <!-- =========================
+             STATISTICS
+        ========================== -->
+
+        <section class="statistics-grid">
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon blue">
+                    🎫
+                </div>
+
+                <div>
+                    <span class="stat-label">
+                        Total Tickets
+                    </span>
+
+                    <strong class="stat-number">
+                        12
+                    </strong>
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon orange">
+                    ◷
+                </div>
+
+                <div>
+                    <span class="stat-label">
+                        Open
+                    </span>
+
+                    <strong class="stat-number">
+                        3
+                    </strong>
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon purple">
+                    ⚙
+                </div>
+
+                <div>
+                    <span class="stat-label">
+                        In Progress
+                    </span>
+
+                    <strong class="stat-number">
+                        5
+                    </strong>
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon green">
+                    ✓
+                </div>
+
+                <div>
+                    <span class="stat-label">
+                        Resolved
+                    </span>
+
+                    <strong class="stat-number">
+                        4
+                    </strong>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             RECENT TICKETS
+        ========================== -->
+
+        <section class="dashboard-card">
+
+            <div class="card-header">
+
+                <div>
+                    <h3>
+                        Recent Tickets
+                    </h3>
+
+                    <p>
+                        Your latest support requests
+                    </p>
+                </div>
+
+
+                <a href="#" class="view-all">
+                    View all →
+                </a>
+
+            </div>
+
+
+            <div class="ticket-table">
+
+
+                <!-- Ticket 1 -->
+
+                <div class="ticket-row">
+
+                    <div class="ticket-id">
+                        #TKT-1024
+                    </div>
+
+                    <div class="ticket-details">
+
+                        <strong>
+                            VPN Connection Problem
+                        </strong>
+
+                        <span>
+                            Network • Submitted today
+                        </span>
+
+                    </div>
+
+                    <div class="ticket-priority high">
+                        High
+                    </div>
+
+                    <div class="ticket-status open">
+                        Open
+                    </div>
+
+                    <div class="ticket-arrow">
+                        →
+                    </div>
+
+                </div>
+
+
+                <!-- Ticket 2 -->
+
+                <div class="ticket-row">
+
+                    <div class="ticket-id">
+                        #TKT-1023
+                    </div>
+
+                    <div class="ticket-details">
+
+                        <strong>
+                            Company Email Not Working
+                        </strong>
+
+                        <span>
+                            Software • Submitted yesterday
+                        </span>
+
+                    </div>
+
+                    <div class="ticket-priority medium">
+                        Medium
+                    </div>
+
+                    <div class="ticket-status progress">
+                        In Progress
+                    </div>
+
+                    <div class="ticket-arrow">
+                        →
+                    </div>
+
+                </div>
+
+
+                <!-- Ticket 3 -->
+
+                <div class="ticket-row">
+
+                    <div class="ticket-id">
+                        #TKT-1022
+                    </div>
+
+                    <div class="ticket-details">
+
+                        <strong>
+                            Software Installation
+                        </strong>
+
+                        <span>
+                            Software • Submitted 2 days ago
+                        </span>
+
+                    </div>
+
+                    <div class="ticket-priority low">
+                        Low
+                    </div>
+
+                    <div class="ticket-status resolved">
+                        Resolved
+                    </div>
+
+                    <div class="ticket-arrow">
+                        →
+                    </div>
+
+                </div>
+
+
+                <!-- Ticket 4 -->
+
+                <div class="ticket-row">
+
+                    <div class="ticket-id">
+                        #TKT-1021
+                    </div>
+
+                    <div class="ticket-details">
+
+                        <strong>
+                            Password Reset Request
+                        </strong>
+
+                        <span>
+                            Account & Access • Submitted 3 days ago
+                        </span>
+
+                    </div>
+
+                    <div class="ticket-priority medium">
+                        Medium
+                    </div>
+
+                    <div class="ticket-status resolved">
+                        Resolved
+                    </div>
+
+                    <div class="ticket-arrow">
+                        →
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             QUICK ACTIONS
+        ========================== -->
+
+        <section class="quick-actions">
+
+            <a href="index.html" class="quick-action">
+
+                <div class="quick-action-icon">
+                    +
+                </div>
+
+                <div>
+                    <strong>
+                        Submit a Ticket
+                    </strong>
+
+                    <span>
+                        Report a new IT issue
+                    </span>
+                </div>
+
+                <span class="quick-arrow">
+                    →
+                </span>
+
+            </a>
+
+
+            <a href="#" class="quick-action">
+
+                <div class="quick-action-icon">
+                    ?
+                </div>
+
+                <div>
+                    <strong>
+                        Knowledge Base
+                    </strong>
+
+                    <span>
+                        Find solutions to common issues
+                    </span>
+                </div>
+
+                <span class="quick-arrow">
+                    →
+                </span>
+
+            </a>
+
+        </section>
+
+    </main>
+
+
+    <!-- =========================
+         FOOTER
+    ========================== -->
+
+    <footer>
+
+        <span>
+            Secure IT Helpdesk
+        </span>
+
+        <span>•</span>
+
+        <span>
+            IT Support Management System
+        </span>
+
+    </footer>
+
+</body>
+</html>
