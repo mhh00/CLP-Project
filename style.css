@@ -80,12 +80,14 @@ body {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 7px;
+    gap: 6px;
+    margin-top: 8px;
 }
 
 .user-section .dashboard-button {
     padding: 8px 12px;
     font-size: 12px;
+    margin-bottom: 3px;
 }
 
 /* =========================
