@@ -1378,6 +1378,8 @@ function renderAttachment(ticket) {
                             src="${fileURL}"
                             alt="${escapeHTML(fileName)}"
                             class="attachment-preview"
+                            style="cursor: pointer;"
+                            id="previewImage"
                         >
 
                         <div class="attachment-info">
@@ -1392,54 +1394,82 @@ function renderAttachment(ticket) {
                                 ${formatFileSize(fileSize)}
                             </p>
 
-                            <div class="attachment-actions">
-
-                                <button
-                                    type="button"
-                                    class="attachment-button"
-                                    id="openAttachmentButton"
-                                >
-                                    Open Image
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="attachment-button secondary"
-                                    id="downloadAttachmentButton"
-                                >
-                                    Download
-                                </button>
-
-                            </div>
-
                         </div>
 
+                    </div>
+
+                    <div class="image-modal" id="imageModal" style="display: none;">
+                        <div class="image-modal-content">
+                            <button class="image-modal-close" id="closeImageModal">✕</button>
+                            <img src="${fileURL}" alt="${escapeHTML(fileName)}" class="image-modal-image" id="fullImage">
+                            <div class="image-modal-actions">
+                                <button type="button" class="attachment-button" id="downloadFromModal">Download</button>
+                            </div>
+                        </div>
                     </div>
                 `;
 
 
-                const openButton =
+                const image =
                     document.getElementById(
-                        "openAttachmentButton"
+                        "previewImage"
                     );
 
+                const modal =
+                    document.getElementById(
+                        "imageModal"
+                    );
+
+                const closeButton =
+                    document.getElementById(
+                        "closeImageModal"
+                    );
 
                 const downloadButton =
                     document.getElementById(
-                        "downloadAttachmentButton"
+                        "downloadFromModal"
                     );
 
 
-                if (openButton) {
+                if (image) {
 
-                    openButton.addEventListener(
+                    image.addEventListener(
                         "click",
                         () => {
 
-                            window.open(
-                                fileURL,
-                                "_blank"
-                            );
+                            modal.style.display =
+                                "flex";
+                        }
+                    );
+                }
+
+
+                if (closeButton) {
+
+                    closeButton.addEventListener(
+                        "click",
+                        () => {
+
+                            modal.style.display =
+                                "none";
+                        }
+                    );
+                }
+
+
+                if (modal) {
+
+                    modal.addEventListener(
+                        "click",
+                        (event) => {
+
+                            if (
+                                event.target === modal
+                            ) {
+
+                                modal.style.display =
+                                    "none";
+                            }
                         }
                     );
                 }
