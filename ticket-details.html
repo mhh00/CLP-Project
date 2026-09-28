@@ -1,671 +1,603 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html> <html lang="en"> <head>
+<meta charset="UTF-8">
 
-<head>
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
 
-    <meta charset="UTF-8">
+<title>Ticket Details - Secure IT Helpdesk</title>
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+<link
+    rel="stylesheet"
+    href="style.css"
+>
 
-    <title>Ticket Details - Secure IT Helpdesk</title>
+<link
+    rel="preconnect"
+    href="https://fonts.googleapis.com"
+>
 
-    <link
-        rel="stylesheet"
-        href="style.css"
-    >
+<link
+    rel="preconnect"
+    href="https://fonts.googleapis.com"
+    crossorigin
+>
 
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com"
-    >
+<link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+>
 
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
+</head> <body>
+<header class="navbar">
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
+    <div class="brand">
 
-</head>
+        <div class="brand-icon">
+            🛡
+        </div>
 
+        <div>
 
-<body>
+            <h1>
+                Secure IT Helpdesk
+            </h1>
 
-
-    <!-- =========================
-         NAVIGATION
-    ========================== -->
-
-    <header class="navbar">
-
-        <div class="brand">
-
-            <div class="brand-icon">
-                🛡
-            </div>
-
-            <div>
-
-                <h1>
-                    Secure IT Helpdesk
-                </h1>
-
-                <span>
-                    IT Support Management System
-                </span>
-
-            </div>
+            <span>
+                IT Support Management System
+            </span>
 
         </div>
 
+    </div>
 
-        <nav class="main-navigation">
+    <nav class="main-navigation">
 
-            <a
-                href="dashboard.html"
-                class="nav-link"
-            >
-                Dashboard
-            </a>
-
-            <a
-                href="my-tickets.html"
-                class="nav-link active"
-            >
-                My Tickets
-            </a>
-
-            <a
-                href="index.html"
-                class="nav-link"
-            >
-                Submit Ticket
-            </a>
-
-        </nav>
-
-
-        <div class="user-area">
-
-            <div class="user-avatar">
-                U
-            </div>
-
-            <div class="user-info">
-
-                <strong>
-                    Employee
-                </strong>
-
-                <span>
-                    employee@company.com
-                </span>
-
-            </div>
-
-        </div>
-
-    </header>
-
-
-    <!-- =========================
-         MAIN CONTENT
-    ========================== -->
-
-    <main class="ticket-details-container">
-
-
-        <!-- Back Button -->
+        <a
+            href="dashboard.html"
+            class="nav-link"
+        >
+            Dashboard
+        </a>
 
         <a
             href="my-tickets.html"
-            class="back-link"
+            class="nav-link active"
         >
-            ← Back to My Tickets
+            My Tickets
         </a>
 
+        <a
+            href="index.html"
+            class="nav-link"
+        >
+            Submit Ticket
+        </a>
 
-        <!-- =========================
-             TICKET HEADER
-        ========================== -->
+    </nav>
 
-        <section class="ticket-details-header">
+    <div class="user-area">
 
-            <div>
+        <div class="user-avatar">
+            U
+        </div>
 
-                <p class="eyebrow">
-                    TICKET DETAILS
-                </p>
+        <div class="user-info">
 
-                <h2 id="ticketTitle">
-                    VPN Connection Problem
-                </h2>
+            <strong>
+                Employee
+            </strong>
 
-                <div class="ticket-header-meta">
+            <span>
+                employee@company.com
+            </span>
 
-                    <span id="ticketId">
-                        #TKT-1024
-                    </span>
+        </div>
 
-                    <span>
-                        •
-                    </span>
+    </div>
 
-                    <span id="ticketCategory">
-                        Network
-                    </span>
+</header>
 
-                    <span>
-                        •
-                    </span>
 
-                    <span id="ticketDate">
-                        Submitted 28 Sep 2026
-                    </span>
+<main class="ticket-details-container">
 
-                </div>
+    <a
+        href="my-tickets.html"
+        class="back-link"
+    >
+        ← Back to My Tickets
+    </a>
+
+
+    <section class="ticket-details-header">
+
+        <div>
+
+            <p class="eyebrow">
+                TICKET DETAILS
+            </p>
+
+            <h2 id="ticketTitle">
+                VPN Connection Problem
+            </h2>
+
+            <div class="ticket-header-meta">
+
+                <span id="ticketId">
+                    #TKT-1024
+                </span>
+
+                <span>
+                    •
+                </span>
+
+                <span id="ticketCategory">
+                    Network
+                </span>
+
+                <span>
+                    •
+                </span>
+
+                <span id="ticketDate">
+                    Submitted —
+                </span>
 
             </div>
 
-
-            <div class="ticket-header-status">
-
-                <span
-                    id="ticketStatus"
-                    class="my-ticket-status open"
-                >
-                    Open
-                </span>
-
-                <span
-                    id="ticketPriority"
-                    class="ticket-detail-priority high"
-                >
-                    High Priority
-                </span>
-
-            </div>
-
-        </section>
+        </div>
 
 
-        <!-- =========================
-             CONTENT GRID
-        ========================== -->
+        <div class="ticket-header-status">
 
-        <div class="ticket-details-grid">
+            <span
+                id="ticketStatus"
+                class="my-ticket-status open"
+            >
+                Open
+            </span>
 
+            <span
+                id="ticketPriority"
+                class="ticket-detail-priority high"
+            >
+                High Priority
+            </span>
 
-            <!-- =========================
-                 LEFT COLUMN
-            ========================== -->
+        </div>
 
-            <div class="ticket-main-column">
-
-
-                <!-- Description -->
-
-                <section class="ticket-detail-card">
-
-                    <div class="detail-card-header">
-
-                        <div>
-
-                            <h3>
-                                Issue Description
-                            </h3>
-
-                            <p>
-                                Information provided when the ticket was submitted
-                            </p>
-
-                        </div>
-
-                    </div>
+    </section>
 
 
-                    <div class="description-content">
+    <div class="ticket-details-grid">
 
-                        <p id="ticketDescription">
-                            I am unable to connect to the company VPN.
-                            The connection worked normally yesterday,
-                            but today the VPN client fails when I try
-                            to connect to the company network.
+
+        <div class="ticket-main-column">
+
+
+            <section class="ticket-detail-card">
+
+                <div class="detail-card-header">
+
+                    <div>
+
+                        <h3>
+                            Issue Description
+                        </h3>
+
+                        <p>
+                            Information provided when the ticket was submitted
                         </p>
 
                     </div>
 
-                </section>
+                </div>
 
 
-                <!-- Activity -->
+                <div class="description-content">
 
-                <section class="ticket-detail-card">
+                    <p id="ticketDescription">
+                        I am unable to connect to the company VPN.
+                        The connection worked normally yesterday,
+                        but today the VPN client fails when I try
+                        to connect to the company network.
+                    </p>
 
-                    <div class="detail-card-header">
+                </div>
 
-                        <div>
+            </section>
 
-                            <h3>
-                                Ticket Activity
-                            </h3>
 
-                            <p>
-                                Updates and communication regarding this ticket
-                            </p>
+            <section class="ticket-detail-card">
 
-                        </div>
+                <div class="detail-card-header">
 
-                    </div>
-
-
-                    <div class="activity-list">
-
-
-                        <!-- Activity 1 -->
-
-                        <div class="activity-item">
-
-                            <div class="activity-marker">
-                                ✓
-                            </div>
-
-                            <div class="activity-content">
-
-                                <div class="activity-top">
-
-                                    <strong>
-                                        Ticket Submitted
-                                    </strong>
-
-                                    <span>
-                                        28 Sep 2026, 08:15
-                                    </span>
-
-                                </div>
-
-                                <p>
-                                    Ticket submitted by Employee.
-                                </p>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- Activity 2 -->
-
-                        <div class="activity-item">
-
-                            <div class="activity-marker pending">
-                                •
-                            </div>
-
-                            <div class="activity-content">
-
-                                <div class="activity-top">
-
-                                    <strong>
-                                        Waiting for IT Support
-                                    </strong>
-
-                                    <span>
-                                        Current
-                                    </span>
-
-                                </div>
-
-                                <p>
-                                    Your ticket is currently waiting
-                                    to be reviewed by an IT support agent.
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </section>
-
-
-                <!-- Comments -->
-
-                <section class="ticket-detail-card">
-
-                    <div class="detail-card-header">
-
-                        <div>
-
-                            <h3>
-                                Communication
-                            </h3>
-
-                            <p>
-                                Communicate with the IT support team
-                            </p>
-
-                        </div>
-
-                    </div>
-
-
-                    <div
-                        id="commentsContainer"
-                        class="comments-container"
-                    >
-
-                        <div class="comment">
-
-                            <div class="comment-avatar">
-                                U
-                            </div>
-
-                            <div class="comment-body">
-
-                                <div class="comment-header">
-
-                                    <strong>
-                                        Employee
-                                    </strong>
-
-                                    <span>
-                                        28 Sep 2026, 08:15
-                                    </span>
-
-                                </div>
-
-                                <p>
-                                    I am unable to connect to the VPN
-                                    from my office computer.
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <form
-                        id="commentForm"
-                        class="comment-form"
-                    >
-
-                        <label for="comment">
-                            Add a Comment
-                        </label>
-
-                        <textarea
-                            id="comment"
-                            placeholder="Write a message to the IT support team..."
-                            maxlength="1000"
-                            required
-                        ></textarea>
-
-                        <div class="comment-footer">
-
-                            <span>
-                                <span id="commentCount">0</span>
-                                / 1000
-                            </span>
-
-                            <button
-                                type="submit"
-                                class="submit-button"
-                            >
-                                Send Comment
-                                <span class="arrow">
-                                    →
-                                </span>
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </section>
-
-            </div>
-
-
-            <!-- =========================
-                 RIGHT COLUMN
-            ========================== -->
-
-            <aside class="ticket-sidebar">
-
-
-                <!-- Ticket Information -->
-
-                <section class="ticket-detail-card">
-
-                    <div class="detail-card-header">
+                    <div>
 
                         <h3>
-                            Ticket Information
+                            Ticket Activity
                         </h3>
+
+                        <p>
+                            Updates and communication regarding this ticket
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div class="activity-list">
+
+
+                    <div class="activity-item">
+
+                        <div class="activity-marker">
+                            ✓
+                        </div>
+
+                        <div class="activity-content">
+
+                            <div class="activity-top">
+
+                                <strong>
+                                    Ticket Submitted
+                                </strong>
+
+                                <span id="ticketSubmittedTime">
+                                    —
+                                </span>
+
+                            </div>
+
+                            <p>
+                                Ticket submitted by Employee.
+                            </p>
+
+                        </div>
 
                     </div>
 
 
-                    <div class="ticket-info-list">
+                    <div class="activity-item">
 
+                        <div class="activity-marker pending">
+                            •
+                        </div>
 
-                        <div class="ticket-info-item">
+                        <div class="activity-content">
 
-                            <span>
-                                Ticket ID
-                            </span>
+                            <div class="activity-top">
 
-                            <strong id="sidebarTicketId">
-                                TKT-1024
-                            </strong>
+                                <strong>
+                                    Waiting for IT Support
+                                </strong>
+
+                                <span>
+                                    Current
+                                </span>
+
+                            </div>
+
+                            <p>
+                                Your ticket is currently waiting
+                                to be reviewed by an IT support agent.
+                            </p>
 
                         </div>
 
+                    </div>
 
-                        <div class="ticket-info-item">
+                </div>
 
-                            <span>
-                                Category
+            </section>
+
+
+            <section class="ticket-detail-card">
+
+                <div class="detail-card-header">
+
+                    <div>
+
+                        <h3>
+                            Communication
+                        </h3>
+
+                        <p>
+                            Communicate with the IT support team
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    id="commentsContainer"
+                    class="comments-container"
+                >
+                </div>
+
+
+                <form
+                    id="commentForm"
+                    class="comment-form"
+                >
+
+                    <label for="comment">
+                        Add a Comment
+                    </label>
+
+                    <textarea
+                        id="comment"
+                        placeholder="Write a message to the IT support team..."
+                        maxlength="1000"
+                        required
+                    ></textarea>
+
+                    <div class="comment-footer">
+
+                        <span>
+
+                            <span id="commentCount">
+                                0
                             </span>
 
-                            <strong id="sidebarCategory">
-                                Network
-                            </strong>
+                            / 1000
 
+                        </span>
+
+                        <button
+                            type="submit"
+                            class="submit-button"
+                        >
+                            Send Comment
+
+                            <span class="arrow">
+                                →
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+
+        <aside class="ticket-sidebar">
+
+
+            <section class="ticket-detail-card">
+
+                <div class="detail-card-header">
+
+                    <h3>
+                        Ticket Information
+                    </h3>
+
+                </div>
+
+
+                <div class="ticket-info-list">
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Ticket ID
+                        </span>
+
+                        <strong id="sidebarTicketId">
+                            TKT-1024
+                        </strong>
+
+                    </div>
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Category
+                        </span>
+
+                        <strong id="sidebarCategory">
+                            Network
+                        </strong>
+
+                    </div>
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Priority
+                        </span>
+
+                        <strong
+                            id="sidebarPriority"
+                            class="detail-value-high"
+                        >
+                            High
+                        </strong>
+
+                    </div>
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Status
+                        </span>
+
+                        <strong id="sidebarStatus">
+                            Open
+                        </strong>
+
+                    </div>
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Assigned Agent
+                        </span>
+
+                        <strong id="assignedAgent">
+                            Not Assigned
+                        </strong>
+
+                    </div>
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Created
+                        </span>
+
+                        <strong id="ticketCreated">
+                            —
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="ticket-detail-card">
+
+                <div class="detail-card-header">
+
+                    <h3>
+                        Ticket Progress
+                    </h3>
+
+                </div>
+
+
+                <div class="status-timeline">
+
+
+                    <div class="timeline-item completed">
+
+                        <div class="timeline-dot">
+                            ✓
                         </div>
 
-
-                        <div class="ticket-info-item">
-
-                            <span>
-                                Priority
-                            </span>
-
-                            <strong
-                                id="sidebarPriority"
-                                class="detail-value-high"
-                            >
-                                High
-                            </strong>
-
-                        </div>
-
-
-                        <div class="ticket-info-item">
-
-                            <span>
-                                Status
-                            </span>
-
-                            <strong id="sidebarStatus">
-                                Open
-                            </strong>
-
-                        </div>
-
-
-                        <div class="ticket-info-item">
-
-                            <span>
-                                Assigned Agent
-                            </span>
-
-                            <strong id="assignedAgent">
-                                Not Assigned
-                            </strong>
-
-                        </div>
-
-
-                        <div class="ticket-info-item">
-
-                            <span>
-                                Created
-                            </span>
+                        <div>
 
                             <strong>
-                                28 Sep 2026
+                                Submitted
                             </strong>
 
-                        </div>
-
-                    </div>
-
-                </section>
-
-
-                <!-- Status Timeline -->
-
-                <section class="ticket-detail-card">
-
-                    <div class="detail-card-header">
-
-                        <h3>
-                            Ticket Progress
-                        </h3>
-
-                    </div>
-
-
-                    <div class="status-timeline">
-
-
-                        <div class="timeline-item completed">
-
-                            <div class="timeline-dot">
-                                ✓
-                            </div>
-
-                            <div>
-                                <strong>
-                                    Submitted
-                                </strong>
-
-                                <span>
-                                    Ticket created
-                                </span>
-                            </div>
-
-                        </div>
-
-
-                        <div class="timeline-line"></div>
-
-
-                        <div class="timeline-item current">
-
-                            <div class="timeline-dot">
-                                2
-                            </div>
-
-                            <div>
-                                <strong>
-                                    Assigned
-                                </strong>
-
-                                <span>
-                                    Waiting for assignment
-                                </span>
-                            </div>
-
-                        </div>
-
-
-                        <div class="timeline-line"></div>
-
-
-                        <div class="timeline-item">
-
-                            <div class="timeline-dot">
-                                3
-                            </div>
-
-                            <div>
-                                <strong>
-                                    In Progress
-                                </strong>
-
-                                <span>
-                                    Support investigation
-                                </span>
-                            </div>
-
-                        </div>
-
-
-                        <div class="timeline-line"></div>
-
-
-                        <div class="timeline-item">
-
-                            <div class="timeline-dot">
-                                4
-                            </div>
-
-                            <div>
-                                <strong>
-                                    Resolved
-                                </strong>
-
-                                <span>
-                                    Issue resolved
-                                </span>
-                            </div>
+                            <span>
+                                Ticket created
+                            </span>
 
                         </div>
 
                     </div>
 
-                </section>
+
+                    <div class="timeline-line"></div>
 
 
-                <!-- Attachment -->
+                    <div class="timeline-item current">
 
-                <section class="ticket-detail-card">
+                        <div class="timeline-dot">
+                            2
+                        </div>
 
-                    <div class="detail-card-header">
+                        <div>
 
-                        <h3>
-                            Attachments
-                        </h3>
+                            <strong>
+                                Assigned
+                            </strong>
+
+                            <span>
+                                Waiting for assignment
+                            </span>
+
+                        </div>
 
                     </div>
 
-                    
-                    <div
-                        id="attachmentContainer"
-                        class="attachment-empty"
-                    >
+
+                    <div class="timeline-line"></div>
+
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-dot">
+                            3
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                In Progress
+                            </strong>
+
+                            <span>
+                                Support investigation
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="timeline-line"></div>
+
+
+                    <div class="timeline-item">
+
+                        <div class="timeline-dot">
+                            4
+                        </div>
+
+                        <div>
+
+                            <strong>
+                                Resolved
+                            </strong>
+
+                            <span>
+                                Issue resolved
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <section class="ticket-detail-card">
+
+                <div class="detail-card-header">
+
+                    <h3>
+                        Attachments
+                    </h3>
+
+                </div>
+
+
+                <div
+                    id="attachmentContainer"
+                    class="attachment-empty"
+                >
+
                     <span>
                         📎
                     </span>
@@ -673,38 +605,35 @@
                     <p>
                         No attachments
                     </p>
+
                 </div>
 
-                </section>
+            </section>
 
-            </aside>
+        </aside>
 
-        </div>
+    </div>
 
-    </main>
+</main>
 
 
-    <!-- =========================
-         FOOTER
-    ========================== -->
+<footer>
 
-    <footer>
+    <span>
+        Secure IT Helpdesk
+    </span>
 
-        <span>
-            Secure IT Helpdesk
-        </span>
+    <span>
+        •
+    </span>
 
-        <span>
-            •
-        </span>
+    <span>
+        IT Support Management System
+    </span>
 
-        <span>
-            IT Support Management System
-        </span>
+</footer>
 
-    </footer>
 
-    <script src="script.js"></script>
+<script src="script.js"></script>
 
-</body>
-</html>
+</body> </html>

@@ -126,101 +126,123 @@ function getAttachment(ticketId) {
 
 
 /* =========================================================
-   INITIAL DEMO DATA
+   SECURE TICKET ID GENERATION
 ========================================================= */
 
-// const defaultTickets = [
-//     {
-//         id: "TKT-1024",
-//         title: "VPN Connection Problem",
-//         category: "Network",
-//         priority: "High",
-//         status: "Open",
-//         date: "28 Sep 2026",
-//         description:
-//             "I am unable to connect to the company VPN. The connection worked normally yesterday, but today the VPN client fails when I try to connect to the company network.",
-//         assignedAgent: "Not Assigned",
-//         attachment: null,
-//         comments: [
-//             {
-//                 author: "Employee",
-//                 time: "28 Sep 2026, 08:15",
-//                 message:
-//                     "I am unable to connect to the VPN from my office computer."
-//             }
-//         ]
-//     },
+/**
+ * Generate cryptographically secure random string
+ * @param {number} length - Length of random string
+ * @returns {string} Random alphanumeric string
+ */
+function generateSecureRandomString(length) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
 
-//     {
-//         id: "TKT-1023",
-//         title: "Company Email Not Working",
-//         category: "Software",
-//         priority: "Medium",
-//         status: "In Progress",
-//         date: "27 Sep 2026",
-//         description:
-//             "I am unable to send emails from my company account. Incoming emails are working normally.",
-//         assignedAgent: "IT Support",
-//         attachment: null,
-//         comments: []
-//     },
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        result += chars[bytes[i] % chars.length];
+    }
+    return result;
+}
 
-//     {
-//         id: "TKT-1022",
-//         title: "Software Installation",
-//         category: "Software",
-//         priority: "Low",
-//         status: "Resolved",
-//         date: "26 Sep 2026",
-//         description:
-//             "I requested the installation of the required software on my workstation.",
-//         assignedAgent: "IT Support",
-//         attachment: null,
-//         comments: []
-//     },
+/**
+ * Generate a secure, non-sequential ticket ID
+ * Format: TKT-{6 random chars}
+ * Example: TKT-K9M7PX
+ * 
+ * Benefits:
+ * - Impossible to enumerate or guess
+ * - Cryptographically secure
+ * - No sequential pattern
+ * - Short and easy to type (10 characters total)
+ * 
+ * @returns {string} Secure ticket ID
+ */
+function generateSecureTicketId() {
+    const randomPart = generateSecureRandomString(6);
+    return `TKT-${randomPart}`;
+}
 
-//     {
-//         id: "TKT-1021",
-//         title: "Password Reset Request",
-//         category: "Account & Access",
-//         priority: "Medium",
-//         status: "Resolved",
-//         date: "25 Sep 2026",
-//         description:
-//             "I was unable to access my account and required a password reset.",
-//         assignedAgent: "IT Support",
-//         attachment: null,
-//         comments: []
-//     },
+/**
+ * Validate ticket ID format to prevent tampering
+ * @param {string} id - Ticket ID to validate
+ * @returns {boolean} True if valid format
+ */
+function validateTicketId(id) {
+    if (typeof id !== 'string') {
+        return false;
+    }
 
-//     {
-//         id: "TKT-1020",
-//         title: "Suspicious Email Received",
-//         category: "Security",
-//         priority: "High",
-//         status: "In Progress",
-//         date: "24 Sep 2026",
-//         description:
-//             "I received a suspicious email that may be a phishing attempt.",
-//         assignedAgent: "IT Security",
-//         attachment: null,
-//         comments: []
-//     },
+    if (!id.startsWith('TKT-')) {
+        return false;
+    }
 
-//     {
-//         id: "TKT-1019",
-//         title: "Account Locked",
-//         category: "Account & Access",
-//         priority: "Critical",
-//         status: "Open",
-//         date: "23 Sep 2026",
-//         description:
-//             "I am unable to access my company account because it has been locked.",
-//         assignedAgent: "Not Assigned",
-//         attachment: null,
-//         comments: []
-//     }
-// ];
+    const idPart = id.substring(4);
+
+    if (!/^[A-Z0-9]+$/.test(idPart)) {
+        return false;
+    }
+
+    if (idPart.length !== 6) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Generate ticket ID (drop-in replacement for old function)
+ * @param {Array} tickets - Array of existing tickets
+ * @returns {string} New secure ticket ID
+ */
+function generateTicketId(tickets) {
+    const newId = generateSecureTicketId();
+
+    if (tickets.some(ticket => ticket.id === newId)) {
+        console.warn('Rare collision detected, regenerating ticket ID...');
+        return generateTicketId(tickets);
+    }
+
+    return newId;
+}
+
+
+/* =========================================================
+   DATE/TIME UTILITIES (BAHRAIN TIME)
+========================================================= */
+
+const BAHRAIN_TIMEZONE = "Asia/Bahrain";
+
+/**
+ * Get current date in Bahrain
+ * Example: 28 Sep 2026
+ */
+function getCurrentDate() {
+    return new Intl.DateTimeFormat("en-GB", {
+        timeZone: BAHRAIN_TIMEZONE,
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    }).format(new Date());
+}
+
+/**
+ * Get current date and time in Bahrain
+ * Example: 28 Sep 2026, 12:44
+ */
+function getCurrentDateTime() {
+    return new Intl.DateTimeFormat("en-GB", {
+        timeZone: BAHRAIN_TIMEZONE,
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+    }).format(new Date()).replace(" at ", ", ");
+}
+
 
 
 /* =========================================================
@@ -271,103 +293,6 @@ function saveTickets(tickets) {
         STORAGE_KEY,
         JSON.stringify(tickets)
     );
-}
-
-
-/* =========================================================
-   SECURE TICKET ID GENERATION
-========================================================= */
-
-/**
- * Generate cryptographically secure random string
- * @param {number} length - Length of random string
- * @returns {string} Random alphanumeric string
- */
-function generateSecureRandomString(length) {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    const bytes = new Uint8Array(length);
-    crypto.getRandomValues(bytes);
-
-    let result = '';
-    for (let i = 0; i < length; i++) {
-        result += chars[bytes[i] % chars.length];
-    }
-    return result;
-}
-
-/**
- * Generate a secure, non-sequential ticket ID
- * Format: TKT-{6 random chars}
- * Example: TKT-K9M7PX
- * 
- * Benefits:
- * - Impossible to enumerate or guess
- * - Cryptographically secure
- * - No sequential pattern
- * - Short and easy to type (10 characters total)
- * - Collision resistance: 1 in ~2.2 billion with 6 chars
- * 
- * @returns {string} Secure ticket ID
- */
-function generateSecureTicketId() {
-    // Generate 6 random alphanumeric characters
-    const randomPart = generateSecureRandomString(6);
-
-    return `TKT-${randomPart}`;
-}
-
-/**
- * Validate ticket ID format to prevent tampering
- * @param {string} id - Ticket ID to validate
- * @returns {boolean} True if valid format
- */
-function validateTicketId(id) {
-    // Must be a string
-    if (typeof id !== 'string') {
-        return false;
-    }
-
-    // Must start with TKT-
-    if (!id.startsWith('TKT-')) {
-        return false;
-    }
-
-    // Extract the part after TKT-
-    const idPart = id.substring(4);
-
-    // Must contain only uppercase letters and numbers
-    if (!/^[A-Z0-9]+$/.test(idPart)) {
-        return false;
-    }
-
-    // Must be exactly 6 characters (our format: 6 random chars)
-    if (idPart.length !== 6) {
-        return false;
-    }
-
-    return true;
-}
-
-/**
- * Generate ticket ID (drop-in replacement for old function)
- * Much faster - no need to scan all tickets
- * 
- * @param {Array} tickets - Array of existing tickets
- * @returns {string} New secure ticket ID
- */
-function generateTicketId(tickets) {
-    // Generate new secure ID
-    const newId = generateSecureTicketId();
-
-    // Collision detection (extremely unlikely but good practice)
-    // Probability of collision: ~1 in 2.2 billion (2^32)
-    // Safe for systems with <10M tickets
-    if (tickets.some(ticket => ticket.id === newId)) {
-        console.warn('Rare collision detected, regenerating ticket ID...');
-        return generateTicketId(tickets); // Retry
-    }
-
-    return newId;
 }
 
 
@@ -1190,7 +1115,6 @@ function renderTicketDetails(tickets) {
         params.get("id");
 
 
-    // ✅ VALIDATE ticket ID format to prevent tampering
     if (!requestedId || !validateTicketId(requestedId)) {
         title.textContent = "Invalid Ticket ID";
 
@@ -1251,6 +1175,17 @@ function renderTicketDetails(tickets) {
     document.getElementById("ticketDate").textContent =
         `Submitted ${ticket.date}`;
 
+
+    
+    /* Ticket Activity - Submitted time */
+
+    const submittedTime =
+        document.getElementById("ticketSubmittedTime");
+
+    if (submittedTime) {
+        submittedTime.textContent =
+            ticket.date;
+    }
 
     /* Description */
 
@@ -1372,7 +1307,7 @@ function renderTicketDetails(tickets) {
     /* Attachment */
 
     renderAttachment(ticket);
-    }
+}
 
 /* =========================================================
    ATTACHMENT DISPLAY
@@ -2219,7 +2154,7 @@ function setupTicketForm() {
                 fileName.textContent =
                     "PNG, JPG, PDF, DOC or TXT — Max 5MB";
 
-                fileName.classList.remove("file-selected");  // Add this
+                fileName.classList.remove("file-selected");
 
                 return;
             }
@@ -2247,7 +2182,7 @@ function setupTicketForm() {
                 fileName.textContent =
                     "PNG, JPG, PDF, DOC or TXT — Max 5MB";
 
-                fileName.classList.remove("file-selected");  // Add this
+                fileName.classList.remove("file-selected");
 
                 return;
             }
@@ -2256,7 +2191,7 @@ function setupTicketForm() {
             fileName.textContent =
                 file.name;
 
-            fileName.classList.add("file-selected");  // Add this
+            fileName.classList.add("file-selected");
         }
     );
 }
@@ -2272,7 +2207,7 @@ function setupTicketForm() {
 
                 form.reset();
 
-                fileName.classList.remove("file-selected");  // Add this
+                fileName.classList.remove("file-selected");
 
                 if (characterCount) {
                     characterCount.textContent =
@@ -2369,15 +2304,7 @@ function setupTicketForm() {
 
                 status: "Open",
 
-                date:
-                    new Date().toLocaleDateString(
-                        "en-GB",
-                        {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric"
-                        }
-                    ),
+                date: getCurrentDateTime(),
 
                 description: issue,
 
@@ -2542,7 +2469,6 @@ function setupCommentForm() {
                 params.get("id");
 
 
-            // ✅ VALIDATE ticket ID before processing comment
             if (!validateTicketId(requestedId)) {
                 console.warn('Invalid ticket ID in comment form');
                 return;
@@ -2574,17 +2500,7 @@ function setupCommentForm() {
 
                 author: "Employee",
 
-                time:
-                    new Date().toLocaleString(
-                        "en-GB",
-                        {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit"
-                        }
-                    ),
+                time: getCurrentDateTime(),
 
                 message: message
 
@@ -2640,6 +2556,9 @@ function escapeHTML(value) {
 document.addEventListener(
     "DOMContentLoaded",
     () => {
+
+        console.log('📅 Current Date:', getCurrentDate());
+        console.log('🕐 Current Time:', getCurrentDateTime());
 
         const tickets =
             getTickets();
