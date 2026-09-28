@@ -129,98 +129,98 @@ function getAttachment(ticketId) {
    INITIAL DEMO DATA
 ========================================================= */
 
-const defaultTickets = [
-    {
-        id: "TKT-1024",
-        title: "VPN Connection Problem",
-        category: "Network",
-        priority: "High",
-        status: "Open",
-        date: "28 Sep 2026",
-        description:
-            "I am unable to connect to the company VPN. The connection worked normally yesterday, but today the VPN client fails when I try to connect to the company network.",
-        assignedAgent: "Not Assigned",
-        attachment: null,
-        comments: [
-            {
-                author: "Employee",
-                time: "28 Sep 2026, 08:15",
-                message:
-                    "I am unable to connect to the VPN from my office computer."
-            }
-        ]
-    },
+// const defaultTickets = [
+//     {
+//         id: "TKT-1024",
+//         title: "VPN Connection Problem",
+//         category: "Network",
+//         priority: "High",
+//         status: "Open",
+//         date: "28 Sep 2026",
+//         description:
+//             "I am unable to connect to the company VPN. The connection worked normally yesterday, but today the VPN client fails when I try to connect to the company network.",
+//         assignedAgent: "Not Assigned",
+//         attachment: null,
+//         comments: [
+//             {
+//                 author: "Employee",
+//                 time: "28 Sep 2026, 08:15",
+//                 message:
+//                     "I am unable to connect to the VPN from my office computer."
+//             }
+//         ]
+//     },
 
-    {
-        id: "TKT-1023",
-        title: "Company Email Not Working",
-        category: "Software",
-        priority: "Medium",
-        status: "In Progress",
-        date: "27 Sep 2026",
-        description:
-            "I am unable to send emails from my company account. Incoming emails are working normally.",
-        assignedAgent: "IT Support",
-        attachment: null,
-        comments: []
-    },
+//     {
+//         id: "TKT-1023",
+//         title: "Company Email Not Working",
+//         category: "Software",
+//         priority: "Medium",
+//         status: "In Progress",
+//         date: "27 Sep 2026",
+//         description:
+//             "I am unable to send emails from my company account. Incoming emails are working normally.",
+//         assignedAgent: "IT Support",
+//         attachment: null,
+//         comments: []
+//     },
 
-    {
-        id: "TKT-1022",
-        title: "Software Installation",
-        category: "Software",
-        priority: "Low",
-        status: "Resolved",
-        date: "26 Sep 2026",
-        description:
-            "I requested the installation of the required software on my workstation.",
-        assignedAgent: "IT Support",
-        attachment: null,
-        comments: []
-    },
+//     {
+//         id: "TKT-1022",
+//         title: "Software Installation",
+//         category: "Software",
+//         priority: "Low",
+//         status: "Resolved",
+//         date: "26 Sep 2026",
+//         description:
+//             "I requested the installation of the required software on my workstation.",
+//         assignedAgent: "IT Support",
+//         attachment: null,
+//         comments: []
+//     },
 
-    {
-        id: "TKT-1021",
-        title: "Password Reset Request",
-        category: "Account & Access",
-        priority: "Medium",
-        status: "Resolved",
-        date: "25 Sep 2026",
-        description:
-            "I was unable to access my account and required a password reset.",
-        assignedAgent: "IT Support",
-        attachment: null,
-        comments: []
-    },
+//     {
+//         id: "TKT-1021",
+//         title: "Password Reset Request",
+//         category: "Account & Access",
+//         priority: "Medium",
+//         status: "Resolved",
+//         date: "25 Sep 2026",
+//         description:
+//             "I was unable to access my account and required a password reset.",
+//         assignedAgent: "IT Support",
+//         attachment: null,
+//         comments: []
+//     },
 
-    {
-        id: "TKT-1020",
-        title: "Suspicious Email Received",
-        category: "Security",
-        priority: "High",
-        status: "In Progress",
-        date: "24 Sep 2026",
-        description:
-            "I received a suspicious email that may be a phishing attempt.",
-        assignedAgent: "IT Security",
-        attachment: null,
-        comments: []
-    },
+//     {
+//         id: "TKT-1020",
+//         title: "Suspicious Email Received",
+//         category: "Security",
+//         priority: "High",
+//         status: "In Progress",
+//         date: "24 Sep 2026",
+//         description:
+//             "I received a suspicious email that may be a phishing attempt.",
+//         assignedAgent: "IT Security",
+//         attachment: null,
+//         comments: []
+//     },
 
-    {
-        id: "TKT-1019",
-        title: "Account Locked",
-        category: "Account & Access",
-        priority: "Critical",
-        status: "Open",
-        date: "23 Sep 2026",
-        description:
-            "I am unable to access my company account because it has been locked.",
-        assignedAgent: "Not Assigned",
-        attachment: null,
-        comments: []
-    }
-];
+//     {
+//         id: "TKT-1019",
+//         title: "Account Locked",
+//         category: "Account & Access",
+//         priority: "Critical",
+//         status: "Open",
+//         date: "23 Sep 2026",
+//         description:
+//             "I am unable to access my company account because it has been locked.",
+//         assignedAgent: "Not Assigned",
+//         attachment: null,
+//         comments: []
+//     }
+// ];
 
 
 /* =========================================================
@@ -234,12 +234,14 @@ function getTickets() {
 
     if (!savedTickets) {
 
+        const initialTickets = [];
+
         localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify(defaultTickets)
+            JSON.stringify(initialTickets)
         );
 
-        return [...defaultTickets];
+        return initialTickets;
     }
 
     try {
@@ -255,10 +257,10 @@ function getTickets() {
 
         localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify(defaultTickets)
+            JSON.stringify([])
         );
 
-        return [...defaultTickets];
+        return [];
     }
 }
 
@@ -2119,51 +2121,56 @@ function setupTicketForm() {
         fileName
     ) {
 
-        attachment.addEventListener(
-            "change",
-            () => {
+    attachment.addEventListener(
+        "change",
+        () => {
 
-                if (!attachment.files.length) {
+            if (!attachment.files.length) {
 
-                    fileName.textContent =
-                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+                fileName.textContent =
+                    "PNG, JPG, PDF, DOC or TXT — Max 5MB";
 
-                    return;
-                }
+                fileName.classList.remove("file-selected");  // Add this
 
-
-                const file =
-                    attachment.files[0];
+                return;
+            }
 
 
-                const maxSize =
-                    5 * 1024 * 1024;
+            const file =
+                attachment.files[0];
 
 
-                if (file.size > maxSize) {
-
-                    alert(
-                        "File is too large. Maximum file size is 5MB."
-                    );
+            const maxSize =
+                5 * 1024 * 1024;
 
 
-                    attachment.value =
-                        "";
+            if (file.size > maxSize) {
+
+                alert(
+                    "File is too large. Maximum file size is 5MB."
+                );
 
 
-                    fileName.textContent =
-                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-
-
-                    return;
-                }
+                attachment.value =
+                    "";
 
 
                 fileName.textContent =
-                    file.name;
+                    "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+
+                fileName.classList.remove("file-selected");  // Add this
+
+                return;
             }
-        );
-    }
+
+
+            fileName.textContent =
+                file.name;
+
+            fileName.classList.add("file-selected");  // Add this
+        }
+    );
+}
 
 
     /* Clear button */
@@ -2176,23 +2183,19 @@ function setupTicketForm() {
 
                 form.reset();
 
+                fileName.classList.remove("file-selected");  // Add this
 
                 if (characterCount) {
-
                     characterCount.textContent =
                         "0";
                 }
 
-
                 if (fileName) {
-
                     fileName.textContent =
                         "PNG, JPG, PDF, DOC or TXT — Max 5MB";
                 }
 
-
                 if (successMessage) {
-
                     successMessage.hidden =
                         true;
                 }

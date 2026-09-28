@@ -512,9 +512,13 @@ textarea {
 }
 
 .file-label span {
-    color: var(--muted);
-
+    color: #dc2626;  /* Red for placeholder */
     font-size: 11px;
+    transition: color 0.2s;
+}
+
+.file-label span.file-selected {
+    color: var(--primary);  /* Blue when file is selected */
 }
 
 
