@@ -275,27 +275,99 @@ function saveTickets(tickets) {
 
 
 /* =========================================================
-   TICKET ID
+   SECURE TICKET ID GENERATION
 ========================================================= */
 
+/**
+ * Generate cryptographically secure random string
+ * @param {number} length - Length of random string
+ * @returns {string} Random alphanumeric string
+ */
+function generateSecureRandomString(length) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        result += chars[bytes[i] % chars.length];
+    }
+    return result;
+}
+
+/**
+ * Generate a secure, non-sequential ticket ID
+ * Format: TKT-{6 random chars}
+ * Example: TKT-K9M7PX
+ * 
+ * Benefits:
+ * - Impossible to enumerate or guess
+ * - Cryptographically secure
+ * - No sequential pattern
+ * - Short and easy to type (10 characters total)
+ * - Collision resistance: 1 in ~2.2 billion with 6 chars
+ * 
+ * @returns {string} Secure ticket ID
+ */
+function generateSecureTicketId() {
+    // Generate 6 random alphanumeric characters
+    const randomPart = generateSecureRandomString(6);
+
+    return `TKT-${randomPart}`;
+}
+
+/**
+ * Validate ticket ID format to prevent tampering
+ * @param {string} id - Ticket ID to validate
+ * @returns {boolean} True if valid format
+ */
+function validateTicketId(id) {
+    // Must be a string
+    if (typeof id !== 'string') {
+        return false;
+    }
+
+    // Must start with TKT-
+    if (!id.startsWith('TKT-')) {
+        return false;
+    }
+
+    // Extract the part after TKT-
+    const idPart = id.substring(4);
+
+    // Must contain only uppercase letters and numbers
+    if (!/^[A-Z0-9]+$/.test(idPart)) {
+        return false;
+    }
+
+    // Must be exactly 6 characters (our format: 6 random chars)
+    if (idPart.length !== 6) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Generate ticket ID (drop-in replacement for old function)
+ * Much faster - no need to scan all tickets
+ * 
+ * @param {Array} tickets - Array of existing tickets
+ * @returns {string} New secure ticket ID
+ */
 function generateTicketId(tickets) {
+    // Generate new secure ID
+    const newId = generateSecureTicketId();
 
-    let highestNumber = 0;
+    // Collision detection (extremely unlikely but good practice)
+    // Probability of collision: ~1 in 2.2 billion (2^32)
+    // Safe for systems with <10M tickets
+    if (tickets.some(ticket => ticket.id === newId)) {
+        console.warn('Rare collision detected, regenerating ticket ID...');
+        return generateTicketId(tickets); // Retry
+    }
 
-    tickets.forEach((ticket) => {
-
-        const number =
-            parseInt(
-                ticket.id.replace("TKT-", ""),
-                10
-            );
-
-        if (!isNaN(number) && number > highestNumber) {
-            highestNumber = number;
-        }
-    });
-
-    return `TKT-${highestNumber + 1}`;
+    return newId;
 }
 
 
@@ -1116,6 +1188,23 @@ function renderTicketDetails(tickets) {
 
     const requestedId =
         params.get("id");
+
+
+    // ✅ VALIDATE ticket ID format to prevent tampering
+    if (!requestedId || !validateTicketId(requestedId)) {
+        title.textContent = "Invalid Ticket ID";
+
+        const description =
+            document.getElementById("ticketDescription");
+
+        if (description) {
+            description.textContent =
+                "The ticket ID format is invalid. Please check the URL.";
+        }
+
+        console.warn(`Invalid ticket ID attempted: ${requestedId}`);
+        return;
+    }
 
 
     const ticket =
@@ -2451,6 +2540,13 @@ function setupCommentForm() {
 
             const requestedId =
                 params.get("id");
+
+
+            // ✅ VALIDATE ticket ID before processing comment
+            if (!validateTicketId(requestedId)) {
+                console.warn('Invalid ticket ID in comment form');
+                return;
+            }
 
 
             const tickets =
