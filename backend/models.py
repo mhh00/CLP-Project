@@ -1,0 +1,539 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from sqlalchemy import (
+    String,
+    Text,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Float
+)
+
+from sqlalchemy.orm import (
+    Mapped,
+    mapped_column,
+    relationship
+)
+
+from extensions import db
+
+
+# =========================================================
+# ROLE <-> PERMISSION ASSOCIATION TABLE
+# =========================================================
+
+role_permissions = db.Table(
+    "role_permissions",
+
+    db.Column(
+        "role_id",
+        ForeignKey("roles.id"),
+        primary_key=True
+    ),
+
+    db.Column(
+        "permission_id",
+        ForeignKey("permissions.id"),
+        primary_key=True
+    )
+)
+
+
+# =========================================================
+# ROLE
+# =========================================================
+
+class Role(db.Model):
+
+    __tablename__ = "roles"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    users: Mapped[list["User"]] = relationship(
+        "User",
+        back_populates="role"
+    )
+
+    permissions: Mapped[list["Permission"]] = relationship(
+        "Permission",
+        secondary=role_permissions,
+        back_populates="roles"
+    )
+
+
+# =========================================================
+# PERMISSION
+# =========================================================
+
+class Permission(db.Model):
+
+    __tablename__ = "permissions"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(100),
+        unique=True,
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    roles: Mapped[list["Role"]] = relationship(
+        "Role",
+        secondary=role_permissions,
+        back_populates="permissions"
+    )
+
+
+# =========================================================
+# USER
+# =========================================================
+
+class User(db.Model):
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    username: Mapped[str] = mapped_column(
+        String(50),
+        unique=True,
+        nullable=False
+    )
+
+    email: Mapped[str] = mapped_column(
+        String(120),
+        unique=True,
+        nullable=False
+    )
+
+    password_hash: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id"),
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    role: Mapped["Role"] = relationship(
+        "Role",
+        back_populates="users"
+    )
+
+    created_tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="Ticket.user_id",
+        back_populates="creator"
+    )
+
+    assigned_tickets: Mapped[list["Ticket"]] = relationship(
+        "Ticket",
+        foreign_keys="Ticket.assigned_agent_id",
+        back_populates="assigned_agent"
+    )
+
+    comments: Mapped[list["Comment"]] = relationship(
+        "Comment",
+        back_populates="user"
+    )
+
+    ticket_history: Mapped[list["TicketHistory"]] = relationship(
+        "TicketHistory",
+        back_populates="user"
+    )
+
+    audit_logs: Mapped[list["AuditLog"]] = relationship(
+        "AuditLog",
+        back_populates="user"
+    )
+
+
+# =========================================================
+# TICKET
+# =========================================================
+
+class Ticket(db.Model):
+
+    __tablename__ = "tickets"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    ticket_number: Mapped[str] = mapped_column(
+        String(20),
+        unique=True,
+        nullable=False
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False
+    )
+
+    description: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    category: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    priority: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="Medium"
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="Open"
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    assigned_agent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    sla_deadline: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    first_response_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    creator: Mapped["User"] = relationship(
+        "User",
+        foreign_keys=[user_id],
+        back_populates="created_tickets"
+    )
+
+    assigned_agent: Mapped["User | None"] = relationship(
+        "User",
+        foreign_keys=[assigned_agent_id],
+        back_populates="assigned_tickets"
+    )
+
+    comments: Mapped[list["Comment"]] = relationship(
+        "Comment",
+        back_populates="ticket",
+        cascade="all, delete-orphan"
+    )
+
+    attachments: Mapped[list["Attachment"]] = relationship(
+        "Attachment",
+        back_populates="ticket",
+        cascade="all, delete-orphan"
+    )
+
+    history: Mapped[list["TicketHistory"]] = relationship(
+        "TicketHistory",
+        back_populates="ticket",
+        cascade="all, delete-orphan"
+    )
+
+    ai_predictions: Mapped[list["AIPrediction"]] = relationship(
+        "AIPrediction",
+        back_populates="ticket",
+        cascade="all, delete-orphan"
+    )
+
+
+# =========================================================
+# COMMENT
+# =========================================================
+
+class Comment(db.Model):
+
+    __tablename__ = "comments"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id"),
+        nullable=False
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    message: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    ticket: Mapped["Ticket"] = relationship(
+        "Ticket",
+        back_populates="comments"
+    )
+
+    user: Mapped["User"] = relationship(
+        "User",
+        back_populates="comments"
+    )
+
+
+# =========================================================
+# ATTACHMENT
+# =========================================================
+
+class Attachment(db.Model):
+
+    __tablename__ = "attachments"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id"),
+        nullable=False
+    )
+
+    original_filename: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    stored_filename: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    mime_type: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    file_size: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False
+    )
+
+    uploaded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    ticket: Mapped["Ticket"] = relationship(
+        "Ticket",
+        back_populates="attachments"
+    )
+
+
+# =========================================================
+# TICKET HISTORY
+# =========================================================
+
+class TicketHistory(db.Model):
+
+    __tablename__ = "ticket_history"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id"),
+        nullable=False
+    )
+
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    action: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    old_value: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    new_value: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    ticket: Mapped["Ticket"] = relationship(
+        "Ticket",
+        back_populates="history"
+    )
+
+    user: Mapped["User | None"] = relationship(
+        "User",
+        back_populates="ticket_history"
+    )
+
+
+# =========================================================
+# AUDIT LOG
+# =========================================================
+
+class AuditLog(db.Model):
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    action: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    details: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    ip_address: Mapped[str | None] = mapped_column(
+        String(45),
+        nullable=True
+    )
+
+    user_agent: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    user: Mapped["User | None"] = relationship(
+        "User",
+        back_populates="audit_logs"
+    )
+
+
+# =========================================================
+# AI PREDICTION
+# =========================================================
+
+class AIPrediction(db.Model):
+
+    __tablename__ = "ai_predictions"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    ticket_id: Mapped[int] = mapped_column(
+        ForeignKey("tickets.id"),
+        nullable=False
+    )
+
+    predicted_severity: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False
+    )
+
+    confidence_score: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True
+    )
+
+    model_version: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    ticket: Mapped["Ticket"] = relationship(
+        "Ticket",
+        back_populates="ai_predictions"
+    )
