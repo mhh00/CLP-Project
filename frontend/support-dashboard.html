@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>IT Support Dashboard</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+
+<body class="support-dashboard-page">
+
+    <!-- =====================================================
+         NAVBAR
+    ====================================================== -->
+
+    <nav class="navbar">
+
+        <div class="navbar-left">
+
+            <a
+                href="support-dashboard.html"
+                class="brand"
+            >
+
+                <div class="brand-icon">
+                    🛡
+                </div>
+
+                <div class="brand-text">
+
+                    <strong>
+                        Secure IT Helpdesk
+                    </strong>
+
+                    <span>
+                        IT Support
+                    </span>
+
+                </div>
+
+            </a>
+
+
+            <div class="nav-links">
+
+                <a
+                    href="support-dashboard.html"
+                    class="nav-link active"
+                >
+                    Dashboard
+                </a>
+
+                <a
+                    href="my-tickets.html"
+                    class="nav-link"
+                >
+                    All Tickets
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="user-area">
+
+            <div
+                class="user-avatar"
+                id="userAvatar"
+            ></div>
+
+            <div class="user-info">
+
+                <strong id="userName">
+                    Loading...
+                </strong>
+
+                <span id="userEmail">
+                    Loading...
+                </span>
+
+            </div>
+
+            <button
+                type="button"
+                class="logout-button"
+                onclick="logout()"
+            >
+                Logout
+            </button>
+
+        </div>
+
+    </nav>
+
+
+    <!-- =====================================================
+         MAIN
+    ====================================================== -->
+
+    <main class="support-dashboard">
+
+        <div class="support-header">
+
+            <div>
+
+                <h1>
+                    IT Support Dashboard
+                </h1>
+
+                <p>
+                    Manage and monitor helpdesk tickets.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             STATISTICS
+        ================================================== -->
+
+        <div class="support-stat-grid">
+
+            <div class="support-stat-card">
+
+                <div class="support-stat-label">
+                    Total Tickets
+                </div>
+
+                <div
+                    class="support-stat-number"
+                    id="supportTotal"
+                >
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="support-stat-card">
+
+                <div class="support-stat-label">
+                    Open
+                </div>
+
+                <div
+                    class="support-stat-number"
+                    id="supportOpen"
+                >
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="support-stat-card">
+
+                <div class="support-stat-label">
+                    In Progress
+                </div>
+
+                <div
+                    class="support-stat-number"
+                    id="supportProgress"
+                >
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="support-stat-card">
+
+                <div class="support-stat-label">
+                    Resolved
+                </div>
+
+                <div
+                    class="support-stat-number"
+                    id="supportResolved"
+                >
+                    0
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             FILTERS
+        ================================================== -->
+
+        <section class="support-ticket-section">
+
+            <div class="support-section-header">
+
+                <div>
+
+                    <h2>
+                        Ticket Queue
+                    </h2>
+
+                    <p>
+                        Review and manage submitted tickets.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="support-filters">
+
+                <input
+                    type="text"
+                    id="supportSearch"
+                    class="support-search"
+                    placeholder="Search tickets..."
+                >
+
+
+                <select
+                    id="supportStatusFilter"
+                    class="support-filter"
+                >
+
+                    <option value="all">
+                        All Statuses
+                    </option>
+
+                    <option value="open">
+                        Open
+                    </option>
+
+                    <option value="progress">
+                        In Progress
+                    </option>
+
+                    <option value="resolved">
+                        Resolved
+                    </option>
+
+                </select>
+
+
+                <select
+                    id="supportPriorityFilter"
+                    class="support-filter"
+                >
+
+                    <option value="all">
+                        All Priorities
+                    </option>
+
+                    <option value="low">
+                        Low
+                    </option>
+
+                    <option value="medium">
+                        Medium
+                    </option>
+
+                    <option value="high">
+                        High
+                    </option>
+
+                    <option value="critical">
+                        Critical
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- =================================================
+                 TICKET LIST
+            ================================================== -->
+
+            <div class="support-ticket-list">
+
+                <div class="support-ticket-header-row">
+
+                    <span>
+                        Ticket
+                    </span>
+
+                    <span>
+                        Subject
+                    </span>
+
+                    <span>
+                        Priority
+                    </span>
+
+                    <span>
+                        Status
+                    </span>
+
+                    <span>
+                        Assigned To
+                    </span>
+
+                    <span>
+                        Date
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="supportTicketsList"
+                    class="support-ticket-body"
+                ></div>
+
+            </div>
+
+
+            <div
+                id="supportNoTickets"
+                class="support-no-tickets"
+                hidden
+            >
+                No tickets match your search.
+            </div>
+
+
+            <div
+                id="supportPagination"
+                class="ticket-pagination"
+            ></div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =====================================================
+         SCRIPTS
+    ====================================================== -->
+
+    <script src="auth.js"></script>
+
+    <script src="logout.js"></script>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>

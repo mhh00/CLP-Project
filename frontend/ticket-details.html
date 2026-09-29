@@ -323,6 +323,122 @@
 
                 </div>
 
+                <!-- =====================================================
+                IT SUPPORT MANAGEMENT
+                ====================================================== -->
+
+                <section
+                    id="supportManagement"
+                    class="support-management"
+                    hidden
+                >
+
+                    <h3>
+                        Ticket Management
+                    </h3>
+
+
+                    <div class="support-management-grid">
+
+                        <div class="support-management-field">
+
+                            <label for="supportStatus">
+                                Status
+                            </label>
+
+                            <select
+                                id="supportStatus"
+                            >
+
+                                <option value="Open">
+                                    Open
+                                </option>
+
+                                <option value="In Progress">
+                                    In Progress
+                                </option>
+
+                                <option value="Resolved">
+                                    Resolved
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="support-management-field">
+
+                            <label for="supportPriority">
+                                Priority
+                            </label>
+
+                            <select
+                                id="supportPriority"
+                            >
+
+                                <option value="Low">
+                                    Low
+                                </option>
+
+                                <option value="Medium">
+                                    Medium
+                                </option>
+
+                                <option value="High">
+                                    High
+                                </option>
+
+                                <option value="Critical">
+                                    Critical
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="support-management-field">
+
+                            <label for="supportAgent">
+                                Assigned Agent
+                            </label>
+
+                            <select
+                                id="supportAgent"
+                            >
+
+                                <option value="">
+                                    Not Assigned
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="support-management-actions">
+
+                        <button
+                            type="button"
+                            id="saveSupportChanges"
+                            class="support-save-button"
+                        >
+                            Save Changes
+                        </button>
+
+
+                        <span
+                            id="supportUpdateMessage"
+                            class="support-update-message"
+                        ></span>
+
+                    </div>
+
+                </section>
+
 
                 <div
                     id="commentsContainer"

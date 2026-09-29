@@ -1198,6 +1198,10 @@ async function renderTicketDetails() {
             ticket
         );
 
+        await setupSupportTicketControls(
+            ticket
+        );
+
 
     } catch (error) {
 
@@ -2306,6 +2310,814 @@ function escapeHTML(
 
 
 /* =========================================================
+   IT SUPPORT DASHBOARD
+========================================================= */
+
+const supportPagination = {
+    currentPage: 1,
+    pageSize: 10
+};
+
+
+function getSupportStatusClass(
+    status
+) {
+
+    if (
+        status === "In Progress"
+    ) {
+
+        return "progress";
+    }
+
+
+    if (
+        status === "Resolved"
+    ) {
+
+        return "resolved";
+    }
+
+
+    return "open";
+}
+
+
+function updateSupportStatistics(
+    tickets
+) {
+
+    const total =
+        document.getElementById(
+            "supportTotal"
+        );
+
+
+    const open =
+        document.getElementById(
+            "supportOpen"
+        );
+
+
+    const progress =
+        document.getElementById(
+            "supportProgress"
+        );
+
+
+    const resolved =
+        document.getElementById(
+            "supportResolved"
+        );
+
+
+    if (total) {
+
+        total.textContent =
+            tickets.length;
+    }
+
+
+    if (open) {
+
+        open.textContent =
+            tickets.filter(
+                ticket =>
+                    ticket.status === "Open"
+            ).length;
+    }
+
+
+    if (progress) {
+
+        progress.textContent =
+            tickets.filter(
+                ticket =>
+                    ticket.status ===
+                    "In Progress"
+            ).length;
+    }
+
+
+    if (resolved) {
+
+        resolved.textContent =
+            tickets.filter(
+                ticket =>
+                    ticket.status === "Resolved"
+            ).length;
+    }
+}
+
+
+function renderSupportDashboard(
+    tickets
+) {
+
+    const container =
+        document.getElementById(
+            "supportTicketsList"
+        );
+
+
+    if (!container) {
+        return;
+    }
+
+
+    const searchInput =
+        document.getElementById(
+            "supportSearch"
+        );
+
+
+    const statusFilter =
+        document.getElementById(
+            "supportStatusFilter"
+        );
+
+
+    const priorityFilter =
+        document.getElementById(
+            "supportPriorityFilter"
+        );
+
+
+    const noTickets =
+        document.getElementById(
+            "supportNoTickets"
+        );
+
+
+    updateSupportStatistics(
+        tickets
+    );
+
+
+    const searchValue =
+        searchInput
+            ? searchInput.value
+                .toLowerCase()
+                .trim()
+            : "";
+
+
+    const statusValue =
+        statusFilter
+            ? statusFilter.value
+            : "all";
+
+
+    const priorityValue =
+        priorityFilter
+            ? priorityFilter.value
+            : "all";
+
+
+    const filteredTickets =
+        tickets.filter(
+            ticket => {
+
+                const searchableText =
+                    (
+                        `${ticket.id} ` +
+                        `${ticket.title} ` +
+                        `${ticket.category} ` +
+                        `${ticket.creator} ` +
+                        `${ticket.assignedAgent}`
+                    )
+                    .toLowerCase();
+
+
+                const matchesSearch =
+                    searchableText.includes(
+                        searchValue
+                    );
+
+
+                const statusClass =
+                    getSupportStatusClass(
+                        ticket.status
+                    );
+
+
+                const priorityClass =
+                    ticket.priority.toLowerCase();
+
+
+                const matchesStatus =
+                    statusValue === "all" ||
+                    statusClass === statusValue;
+
+
+                const matchesPriority =
+                    priorityValue === "all" ||
+                    priorityClass === priorityValue;
+
+
+                return (
+                    matchesSearch &&
+                    matchesStatus &&
+                    matchesPriority
+                );
+            }
+        );
+
+
+    const totalPages =
+        Math.max(
+            1,
+            Math.ceil(
+                filteredTickets.length /
+                supportPagination.pageSize
+            )
+        );
+
+
+    if (
+        supportPagination.currentPage >
+        totalPages
+    ) {
+
+        supportPagination.currentPage =
+            totalPages;
+    }
+
+
+    const startIndex =
+        (
+            supportPagination.currentPage - 1
+        ) *
+        supportPagination.pageSize;
+
+
+    const pageTickets =
+        filteredTickets.slice(
+            startIndex,
+            startIndex +
+            supportPagination.pageSize
+        );
+
+
+    container.innerHTML =
+        "";
+
+
+    pageTickets.forEach(
+        ticket => {
+
+            const row =
+                document.createElement(
+                    "a"
+                );
+
+
+            row.href =
+                `ticket-details.html?id=${encodeURIComponent(
+                    ticket.id
+                )}`;
+
+
+            row.className =
+                "support-ticket-row";
+
+
+            const priorityClass =
+                ticket.priority.toLowerCase();
+
+
+            const statusClass =
+                getSupportStatusClass(
+                    ticket.status
+                );
+
+
+            row.innerHTML = `
+
+                <div class="support-ticket-id">
+                    #${escapeHTML(ticket.id)}
+                </div>
+
+
+                <div class="support-ticket-subject">
+
+                    <strong>
+                        ${escapeHTML(ticket.title)}
+                    </strong>
+
+                    <span>
+                        ${escapeHTML(ticket.category)}
+                    </span>
+
+                </div>
+
+
+                <div>
+                    <span class="support-priority ${priorityClass}">
+                        ${escapeHTML(ticket.priority)}
+                    </span>
+                </div>
+
+
+                <div>
+                    <span class="support-status ${statusClass}">
+                        ${escapeHTML(ticket.status)}
+                    </span>
+                </div>
+
+
+                <div class="support-assigned">
+
+                    ${escapeHTML(
+                        ticket.assignedAgent ||
+                        "Not Assigned"
+                    )}
+
+                </div>
+
+
+                <div class="support-date">
+
+                    ${escapeHTML(
+                        ticket.date
+                    )}
+
+                </div>
+
+            `;
+
+
+            container.appendChild(
+                row
+            );
+        }
+    );
+
+
+    if (noTickets) {
+
+        noTickets.hidden =
+            filteredTickets.length !== 0;
+    }
+
+
+    renderPagination(
+        "supportPagination",
+        supportPagination,
+        filteredTickets.length,
+        async () => {
+
+            const freshTickets =
+                await getTickets();
+
+
+            renderSupportDashboard(
+                freshTickets
+            );
+
+        }
+    );
+}
+
+
+function setupSupportDashboard() {
+
+    const container =
+        document.getElementById(
+            "supportTicketsList"
+        );
+
+
+    if (!container) {
+        return;
+    }
+
+
+    const searchInput =
+        document.getElementById(
+            "supportSearch"
+        );
+
+
+    const statusFilter =
+        document.getElementById(
+            "supportStatusFilter"
+        );
+
+
+    const priorityFilter =
+        document.getElementById(
+            "supportPriorityFilter"
+        );
+
+
+    const resetPagination =
+        () => {
+
+            supportPagination.currentPage =
+                1;
+
+        };
+
+
+    if (searchInput) {
+
+        searchInput.addEventListener(
+            "input",
+            async () => {
+
+                resetPagination();
+
+
+                const tickets =
+                    await getTickets();
+
+
+                renderSupportDashboard(
+                    tickets
+                );
+
+            }
+        );
+    }
+
+
+    if (statusFilter) {
+
+        statusFilter.addEventListener(
+            "change",
+            async () => {
+
+                resetPagination();
+
+
+                const tickets =
+                    await getTickets();
+
+
+                renderSupportDashboard(
+                    tickets
+                );
+
+            }
+        );
+    }
+
+
+    if (priorityFilter) {
+
+        priorityFilter.addEventListener(
+            "change",
+            async () => {
+
+                resetPagination();
+
+
+                const tickets =
+                    await getTickets();
+
+
+                renderSupportDashboard(
+                    tickets
+                );
+
+            }
+        );
+    }
+
+
+    getTickets()
+        .then(
+            tickets => {
+
+                renderSupportDashboard(
+                    tickets
+                );
+
+            }
+        )
+        .catch(
+            error => {
+
+                console.error(
+                    "Unable to load support dashboard:",
+                    error
+                );
+
+                alert(
+                    error.message
+                );
+
+            }
+        );
+}
+
+/* =========================================================
+   IT SUPPORT TICKET MANAGEMENT
+========================================================= */
+
+async function setupSupportTicketControls(
+    ticket
+) {
+
+    const management =
+        document.getElementById(
+            "supportManagement"
+        );
+
+
+    if (!management) {
+        return;
+    }
+
+
+    try {
+
+        const userData =
+            await apiRequest(
+                "/api/auth/me"
+            );
+
+
+        if (!userData) {
+            return;
+        }
+
+
+        const permissions =
+            Array.isArray(
+                userData.permissions
+            )
+                ? userData.permissions
+                : [];
+
+
+        const canUpdate =
+            permissions.includes(
+                "tickets.update"
+            );
+
+
+        const canAssign =
+            permissions.includes(
+                "tickets.assign"
+            );
+
+
+        if (
+            !canUpdate &&
+            !canAssign
+        ) {
+
+            management.hidden =
+                true;
+
+            return;
+        }
+
+
+        management.hidden =
+            false;
+
+
+        const statusSelect =
+            document.getElementById(
+                "supportStatus"
+            );
+
+
+        const prioritySelect =
+            document.getElementById(
+                "supportPriority"
+            );
+
+
+        const agentSelect =
+            document.getElementById(
+                "supportAgent"
+            );
+
+
+        const saveButton =
+            document.getElementById(
+                "saveSupportChanges"
+            );
+
+
+        const message =
+            document.getElementById(
+                "supportUpdateMessage"
+            );
+
+
+        if (statusSelect) {
+
+            statusSelect.value =
+                ticket.status;
+
+            statusSelect.disabled =
+                !canUpdate;
+        }
+
+
+        if (prioritySelect) {
+
+            prioritySelect.value =
+                ticket.priority;
+
+            prioritySelect.disabled =
+                !canUpdate;
+        }
+
+
+        if (agentSelect) {
+
+            agentSelect.disabled =
+                !canAssign;
+
+
+            if (canAssign) {
+
+                const agentData =
+                    await apiRequest(
+                        "/api/tickets/agents"
+                    );
+
+
+                if (
+                    agentData &&
+                    Array.isArray(
+                        agentData.agents
+                    )
+                    ) {
+
+                    agentSelect.innerHTML = `
+                        <option value="">
+                            Not Assigned
+                        </option>
+                    `;
+
+
+                    agentData.agents.forEach(
+                        agent => {
+
+                            const option =
+                                document.createElement(
+                                    "option"
+                                );
+
+
+                            option.value =
+                                agent.id;
+
+
+                            option.textContent =
+                                agent.username;
+
+
+                            if (
+                                ticket.assignedAgent ===
+                                agent.username
+                            ) {
+
+                                option.selected =
+                                    true;
+                            }
+
+
+                            agentSelect.appendChild(
+                                option
+                            );
+
+                        }
+                    );
+                }
+            }
+        }
+
+
+        if (
+            !canUpdate &&
+            !canAssign
+        ) {
+
+            saveButton.disabled =
+                true;
+
+            return;
+        }
+
+
+        saveButton.addEventListener(
+            "click",
+            async () => {
+
+                const updateData =
+                    {};
+
+
+                if (canUpdate) {
+
+                    updateData.status =
+                        statusSelect.value;
+
+                    updateData.priority =
+                        prioritySelect.value;
+                }
+
+
+                if (canAssign) {
+
+                    updateData.assigned_agent_id =
+                        agentSelect.value === ""
+                            ? null
+                            : Number(
+                                agentSelect.value
+                            );
+                }
+
+
+                saveButton.disabled =
+                    true;
+
+
+                saveButton.textContent =
+                    "Saving...";
+
+
+                if (message) {
+
+                    message.textContent =
+                        "";
+                }
+
+
+                try {
+
+                    await apiRequest(
+                        `/api/tickets/${encodeURIComponent(
+                            ticket.id
+                        )}`,
+                        {
+                            method: "PATCH",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+
+                            body:
+                                JSON.stringify(
+                                    updateData
+                                )
+                        }
+                    );
+
+
+                    if (message) {
+
+                        message.textContent =
+                            "Changes saved successfully.";
+                    }
+
+
+                    await renderTicketDetails();
+
+
+                } catch (error) {
+
+                    if (message) {
+
+                        message.textContent =
+                            error.message;
+                    }
+
+                } finally {
+
+                    saveButton.disabled =
+                        false;
+
+                    saveButton.textContent =
+                        "Save Changes";
+                }
+
+            }
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load support controls:",
+            error
+        );
+
+        management.hidden =
+            true;
+    }
+}
+
+/* =========================================================
    INITIALIZATION
 ========================================================= */
 
@@ -2335,12 +3147,21 @@ document.addEventListener(
                 "ticketTitle"
             );
 
+        const isSupportDashboard =
+            document.getElementById(
+                "supportTicketsList"
+            );
+
 
         try {
 
             if (isTicketDetails) {
 
                 await renderTicketDetails();
+
+            } else if (isSupportDashboard) {
+
+                setupSupportDashboard();
 
             } else if (
                 isDashboard ||

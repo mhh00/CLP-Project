@@ -112,6 +112,7 @@ def create_app():
         app
     )
 
+
     # =====================================================
     # UPLOAD LIMIT
     # =====================================================
@@ -119,6 +120,7 @@ def create_app():
     app.config["MAX_CONTENT_LENGTH"] = (
         6 * 1024 * 1024
     )
+
 
     # =====================================================
     # PROTECTED FRONTEND PAGES
@@ -128,48 +130,74 @@ def create_app():
         "/dashboard.html",
         "/my-tickets.html",
         "/index.html",
-        "/ticket-details.html"
+        "/ticket-details.html",
+        "/support-dashboard.html"
     }
 
 
+    # =====================================================
+    # PAGE ACCESS CONTROL
+    # =====================================================
+
     @app.before_request
-    def protect_frontend_pages():
+    def protect_pages():
 
-        path = request.path
+        # -------------------------------------------------
+        # REQUIRE LOGIN FOR PROTECTED PAGES
+        # -------------------------------------------------
 
+        if request.path in protected_pages:
 
-        # Redirect unauthenticated users
-        # away from protected pages.
-
-        if path in protected_pages:
-
-            user_id = session.get(
-                "user_id"
-            )
-
-
-            if user_id is None:
+            if "user_id" not in session:
 
                 return redirect(
                     "/login.html"
                 )
 
 
-        # Prevent authenticated users from
-        # going back to the login page.
+            # ---------------------------------------------
+            # IT SUPPORT DASHBOARD ACCESS
+            # ---------------------------------------------
 
-        if path == "/login.html":
+            if request.path == "/support-dashboard.html":
 
-            user_id = session.get(
-                "user_id"
+                from auth import get_user_from_session
+
+                user = get_user_from_session()
+
+
+                if user is None:
+
+                    return redirect(
+                        "/login.html"
+                    )
+
+
+                if (
+                    user.role is None
+                    or user.role.name not in {
+                        "IT Support",
+                        "Administrator"
+                    }
+                ):
+
+                    return redirect(
+                        "/dashboard.html"
+                    )
+
+
+        # -------------------------------------------------
+        # PREVENT LOGGED-IN USERS FROM RETURNING TO LOGIN
+        # -------------------------------------------------
+
+        if (
+            request.path == "/login.html"
+            and "user_id" in session
+        ):
+
+            return redirect(
+                "/dashboard.html"
             )
-
-
-            if user_id is not None:
-
-                return redirect(
-                    "/dashboard.html"
-                )
 
 
     # =====================================================
@@ -182,6 +210,7 @@ def create_app():
         auth_bp
     )
 
+
     # =====================================================
     # TICKET API
     # =====================================================
@@ -191,6 +220,7 @@ def create_app():
     app.register_blueprint(
         tickets_bp
     )
+
 
     # =====================================================
     # FRONTEND
@@ -227,4 +257,8 @@ app = create_app()
 
 if __name__ == "__main__":
 
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=True
+    )

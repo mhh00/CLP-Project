@@ -813,6 +813,74 @@ def create_ticket():
 
 
 # =========================================================
+# GET IT SUPPORT AGENTS
+# =========================================================
+
+@tickets_bp.route(
+    "/agents",
+    methods=["GET"]
+)
+def get_support_agents():
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if not has_permission(
+        user,
+        "tickets.assign"
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to view support agents."
+        }), 403
+
+
+    agents = db.session.scalars(
+        select(User)
+        .where(
+            User.role.has(
+                name="IT Support"
+            )
+        )
+        .order_by(
+            User.username.asc()
+        )
+    ).all()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "agents":
+            [
+                {
+                    "id":
+                        agent.id,
+
+                    "username":
+                        agent.username,
+
+                    "email":
+                        agent.email
+                }
+
+                for agent in agents
+            ]
+
+    }), 200
+
+# =========================================================
 # GET SINGLE TICKET
 # =========================================================
 
@@ -883,7 +951,460 @@ def get_ticket(
 
     }), 200
 
+# =========================================================
+# UPDATE TICKET
+# =========================================================
 
+@tickets_bp.route(
+    "/<ticket_number>",
+    methods=["PATCH"]
+)
+def update_ticket(
+    ticket_number
+):
+
+    # -----------------------------------------------------
+    # VALIDATE TICKET NUMBER
+    # -----------------------------------------------------
+
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    # -----------------------------------------------------
+    # AUTHENTICATION
+    # -----------------------------------------------------
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    # -----------------------------------------------------
+    # REQUEST DATA
+    # -----------------------------------------------------
+
+    data = request.get_json(
+        silent=True
+    )
+
+
+    if not isinstance(
+        data,
+        dict
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid request."
+        }), 400
+
+
+    allowed_fields = {
+        "status",
+        "priority",
+        "assigned_agent_id"
+    }
+
+
+    if not any(
+        field in data
+        for field in allowed_fields
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "No valid ticket fields were provided."
+        }), 400
+
+
+    # -----------------------------------------------------
+    # FIND TICKET
+    # -----------------------------------------------------
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    # -----------------------------------------------------
+    # ACCESS CHECK
+    # -----------------------------------------------------
+
+    if not can_access_ticket(
+        user,
+        ticket
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have access to this ticket."
+        }), 403
+
+
+    # -----------------------------------------------------
+    # STATUS
+    # -----------------------------------------------------
+
+    if "status" in data:
+
+        if not has_permission(
+            user,
+            "tickets.update"
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "You do not have permission to update tickets."
+            }), 403
+
+
+        new_status = str(
+            data.get(
+                "status",
+                ""
+            )
+        ).strip()
+
+
+        allowed_statuses = {
+            "Open",
+            "In Progress",
+            "Resolved"
+        }
+
+
+        if new_status not in allowed_statuses:
+
+            return jsonify({
+                "success": False,
+                "message": "Invalid ticket status."
+            }), 400
+
+
+        old_status = ticket.status
+
+
+        if old_status != new_status:
+
+            ticket.status = new_status
+
+
+            history = TicketHistory(
+
+                ticket_id=
+                    ticket.id,
+
+                user_id=
+                    user.id,
+
+                action=
+                    "Status Changed",
+
+                old_value=
+                    old_status,
+
+                new_value=
+                    new_status
+
+            )
+
+
+            db.session.add(
+                history
+            )
+
+
+            # First response timestamp
+            if (
+                new_status in {
+                    "In Progress",
+                    "Resolved"
+                }
+                and ticket.first_response_at is None
+            ):
+
+                ticket.first_response_at = datetime.now(
+                    timezone.utc
+                )
+
+
+            # Resolution timestamp
+            if new_status == "Resolved":
+
+                ticket.resolved_at = datetime.now(
+                    timezone.utc
+                )
+
+            elif (
+                old_status == "Resolved"
+                and new_status != "Resolved"
+            ):
+
+                ticket.resolved_at = None
+
+
+    # -----------------------------------------------------
+    # PRIORITY
+    # -----------------------------------------------------
+
+    if "priority" in data:
+
+        if not has_permission(
+            user,
+            "tickets.update"
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "You do not have permission to update tickets."
+            }), 403
+
+
+        new_priority = str(
+            data.get(
+                "priority",
+                ""
+            )
+        ).strip().capitalize()
+
+
+        allowed_priorities = {
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+        }
+
+
+        if new_priority not in allowed_priorities:
+
+            return jsonify({
+                "success": False,
+                "message": "Invalid priority."
+            }), 400
+
+
+        old_priority = ticket.priority
+
+
+        if old_priority != new_priority:
+
+            ticket.priority = new_priority
+
+
+            history = TicketHistory(
+
+                ticket_id=
+                    ticket.id,
+
+                user_id=
+                    user.id,
+
+                action=
+                    "Priority Changed",
+
+                old_value=
+                    old_priority,
+
+                new_value=
+                    new_priority
+
+            )
+
+
+            db.session.add(
+                history
+            )
+
+
+    # -----------------------------------------------------
+    # ASSIGNMENT
+    # -----------------------------------------------------
+
+    if "assigned_agent_id" in data:
+
+        if not has_permission(
+            user,
+            "tickets.assign"
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "You do not have permission to assign tickets."
+            }), 403
+
+
+        new_agent_id = data.get(
+            "assigned_agent_id"
+        )
+
+
+        # Allow unassigning
+        if (
+            new_agent_id is None
+            or new_agent_id == ""
+        ):
+
+            new_agent = None
+
+        else:
+
+            try:
+
+                new_agent_id = int(
+                    new_agent_id
+                )
+
+            except (
+                ValueError,
+                TypeError
+            ):
+
+                return jsonify({
+                    "success": False,
+                    "message": "Invalid assigned agent ID."
+                }), 400
+
+
+            new_agent = db.session.scalar(
+                select(User).where(
+                    User.id ==
+                    new_agent_id
+                )
+            )
+
+
+            if new_agent is None:
+
+                return jsonify({
+                    "success": False,
+                    "message": "Assigned agent not found."
+                }), 404
+
+
+            if (
+                new_agent.role is None
+                or new_agent.role.name != "IT Support"
+            ):
+
+                return jsonify({
+                    "success": False,
+                    "message": "Tickets can only be assigned to IT Support agents."
+                }), 400
+
+
+        old_agent = ticket.assigned_agent
+
+
+        old_agent_name = (
+            old_agent.username
+            if old_agent
+            else "Not Assigned"
+        )
+
+
+        new_agent_name = (
+            new_agent.username
+            if new_agent
+            else "Not Assigned"
+        )
+
+
+        if (
+            ticket.assigned_agent_id !=
+            (
+                new_agent.id
+                if new_agent
+                else None
+            )
+        ):
+
+            ticket.assigned_agent_id = (
+                new_agent.id
+                if new_agent
+                else None
+            )
+
+
+            history = TicketHistory(
+
+                ticket_id=
+                    ticket.id,
+
+                user_id=
+                    user.id,
+
+                action=
+                    "Assignment Changed",
+
+                old_value=
+                    old_agent_name,
+
+                new_value=
+                    new_agent_name
+
+            )
+
+
+            db.session.add(
+                history
+            )
+
+
+    # -----------------------------------------------------
+    # UPDATE TIMESTAMP
+    # -----------------------------------------------------
+
+    ticket.updated_at = datetime.now(
+        timezone.utc
+    )
+
+
+    # -----------------------------------------------------
+    # SAVE
+    # -----------------------------------------------------
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            "Ticket updated successfully.",
+
+        "ticket":
+            serialize_ticket(ticket)
+
+    }), 200
+
+    
 # =========================================================
 # ADD COMMENT
 # =========================================================
