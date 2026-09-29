@@ -1,11 +1,6 @@
 /* =========================================================
-   SECURE IT HELPDESK - SHARED FRONTEND DATA
+   SECURE IT HELPDESK - DATABASE FRONTEND
 ========================================================= */
-
-const STORAGE_KEY = "secureHelpdeskTickets";
-const ATTACHMENT_DB_NAME = "secureHelpdeskAttachments";
-const ATTACHMENT_DB_VERSION = 1;
-const ATTACHMENT_STORE = "attachments";
 
 
 /* =========================================================
@@ -17,282 +12,96 @@ const dashboardPagination = {
     pageSize: 5
 };
 
+
 const myTicketsPagination = {
     currentPage: 1,
     pageSize: 5
 };
 
-function openAttachmentDB() {
 
-    return new Promise((resolve, reject) => {
+/* =========================================================
+   API REQUEST
+========================================================= */
 
-        const request = indexedDB.open(
-            ATTACHMENT_DB_NAME,
-            ATTACHMENT_DB_VERSION
+async function apiRequest(
+    url,
+    options = {}
+) {
+
+    const requestOptions = {
+        credentials: "same-origin",
+        ...options
+    };
+
+
+    const response =
+        await fetch(
+            url,
+            requestOptions
         );
 
-        request.onupgradeneeded = () => {
 
-            const db = request.result;
+    if (
+        response.status ===
+        401
+    ) {
 
-            if (!db.objectStoreNames.contains(ATTACHMENT_STORE)) {
+        window.location.href =
+            "/login.html";
 
-                db.createObjectStore(
-                    ATTACHMENT_STORE,
-                    {
-                        keyPath: "ticketId"
-                    }
-                );
-            }
-        };
-
-        request.onsuccess = () => {
-            resolve(request.result);
-        };
-
-        request.onerror = () => {
-            reject(request.error);
-        };
-    });
-}
-
-
-function saveAttachment(ticketId, file) {
-
-    return openAttachmentDB().then((db) => {
-
-        return new Promise((resolve, reject) => {
-
-            const transaction = db.transaction(
-                ATTACHMENT_STORE,
-                "readwrite"
-            );
-
-            const store = transaction.objectStore(
-                ATTACHMENT_STORE
-            );
-
-            store.put({
-                ticketId: ticketId,
-                blob: file,
-                name: file.name,
-                type: file.type,
-                size: file.size
-            });
-
-            transaction.oncomplete = () => {
-                db.close();
-                resolve();
-            };
-
-            transaction.onerror = () => {
-                db.close();
-                reject(transaction.error);
-            };
-        });
-    });
-}
-
-
-function getAttachment(ticketId) {
-
-    return openAttachmentDB().then((db) => {
-
-        return new Promise((resolve, reject) => {
-
-            const transaction = db.transaction(
-                ATTACHMENT_STORE,
-                "readonly"
-            );
-
-            const store = transaction.objectStore(
-                ATTACHMENT_STORE
-            );
-
-            const request = store.get(ticketId);
-
-            request.onsuccess = () => {
-                db.close();
-                resolve(request.result || null);
-            };
-
-            request.onerror = () => {
-                db.close();
-                reject(request.error);
-            };
-        });
-    });
-}
-
-
-/* =========================================================
-   SECURE TICKET ID GENERATION
-========================================================= */
-
-/**
- * Generate cryptographically secure random string
- * @param {number} length - Length of random string
- * @returns {string} Random alphanumeric string
- */
-function generateSecureRandomString(length) {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    const bytes = new Uint8Array(length);
-    crypto.getRandomValues(bytes);
-
-    let result = '';
-    for (let i = 0; i < length; i++) {
-        result += chars[bytes[i] % chars.length];
-    }
-    return result;
-}
-
-/**
- * Generate a secure, non-sequential ticket ID
- * Format: TKT-{6 random chars}
- * Example: TKT-K9M7PX
- * 
- * Benefits:
- * - Impossible to enumerate or guess
- * - Cryptographically secure
- * - No sequential pattern
- * - Short and easy to type (10 characters total)
- * 
- * @returns {string} Secure ticket ID
- */
-function generateSecureTicketId() {
-    const randomPart = generateSecureRandomString(6);
-    return `TKT-${randomPart}`;
-}
-
-/**
- * Validate ticket ID format to prevent tampering
- * @param {string} id - Ticket ID to validate
- * @returns {boolean} True if valid format
- */
-function validateTicketId(id) {
-    if (typeof id !== 'string') {
-        return false;
+        return null;
     }
 
-    if (!id.startsWith('TKT-')) {
-        return false;
-    }
 
-    const idPart = id.substring(4);
+    let data = null;
 
-    if (!/^[A-Z0-9]+$/.test(idPart)) {
-        return false;
-    }
-
-    if (idPart.length !== 6) {
-        return false;
-    }
-
-    return true;
-}
-
-/**
- * Generate ticket ID (drop-in replacement for old function)
- * @param {Array} tickets - Array of existing tickets
- * @returns {string} New secure ticket ID
- */
-function generateTicketId(tickets) {
-    const newId = generateSecureTicketId();
-
-    if (tickets.some(ticket => ticket.id === newId)) {
-        console.warn('Rare collision detected, regenerating ticket ID...');
-        return generateTicketId(tickets);
-    }
-
-    return newId;
-}
-
-
-/* =========================================================
-   DATE/TIME UTILITIES (BAHRAIN TIME)
-========================================================= */
-
-const BAHRAIN_TIMEZONE = "Asia/Bahrain";
-
-/**
- * Get current date in Bahrain
- * Example: 28 Sep 2026
- */
-function getCurrentDate() {
-    return new Intl.DateTimeFormat("en-GB", {
-        timeZone: BAHRAIN_TIMEZONE,
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-    }).format(new Date());
-}
-
-/**
- * Get current date and time in Bahrain
- * Example: 28 Sep 2026, 12:44
- */
-function getCurrentDateTime() {
-    return new Intl.DateTimeFormat("en-GB", {
-        timeZone: BAHRAIN_TIMEZONE,
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false
-    }).format(new Date()).replace(" at ", ", ");
-}
-
-
-
-/* =========================================================
-   DATA FUNCTIONS
-========================================================= */
-
-function getTickets() {
-
-    const savedTickets =
-        localStorage.getItem(STORAGE_KEY);
-
-    if (!savedTickets) {
-
-        const initialTickets = [];
-
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(initialTickets)
-        );
-
-        return initialTickets;
-    }
 
     try {
 
-        return JSON.parse(savedTickets);
+        data =
+            await response.json();
 
     } catch (error) {
 
-        console.error(
-            "Unable to read saved tickets:",
-            error
-        );
-
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify([])
-        );
-
-        return [];
+        data = null;
     }
+
+
+    if (!response.ok) {
+
+        const message =
+            data?.message ||
+            "An unexpected server error occurred.";
+
+
+        throw new Error(
+            message
+        );
+    }
+
+
+    return data;
 }
 
 
-function saveTickets(tickets) {
+/* =========================================================
+   LOAD TICKETS
+========================================================= */
 
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(tickets)
-    );
+async function getTickets() {
+
+    const data =
+        await apiRequest(
+            "/api/tickets"
+        );
+
+
+    if (!data) {
+        return [];
+    }
+
+
+    return data.tickets || [];
 }
 
 
@@ -300,99 +109,147 @@ function saveTickets(tickets) {
    STATISTICS
 ========================================================= */
 
-function getTicketStatistics(tickets) {
+function getTicketStatistics(
+    tickets
+) {
 
     return {
-        total: tickets.length,
 
-        open: tickets.filter(
-            ticket => ticket.status === "Open"
-        ).length,
+        total:
+            tickets.length,
 
-        progress: tickets.filter(
-            ticket => ticket.status === "In Progress"
-        ).length,
+        open:
+            tickets.filter(
+                ticket =>
+                    ticket.status === "Open"
+            ).length,
 
-        resolved: tickets.filter(
-            ticket => ticket.status === "Resolved"
-        ).length
+        progress:
+            tickets.filter(
+                ticket =>
+                    ticket.status ===
+                    "In Progress"
+            ).length,
+
+        resolved:
+            tickets.filter(
+                ticket =>
+                    ticket.status === "Resolved"
+            ).length
+
     };
 }
 
 
-function updateStatistics(tickets) {
+function updateStatistics(
+    tickets
+) {
 
     const stats =
-        getTicketStatistics(tickets);
+        getTicketStatistics(
+            tickets
+        );
 
-
-    /* Dashboard */
 
     const dashboardTotal =
-        document.getElementById("dashboardTotal");
+        document.getElementById(
+            "dashboardTotal"
+        );
+
 
     const dashboardOpen =
-        document.getElementById("dashboardOpen");
+        document.getElementById(
+            "dashboardOpen"
+        );
+
 
     const dashboardProgress =
-        document.getElementById("dashboardProgress");
+        document.getElementById(
+            "dashboardProgress"
+        );
+
 
     const dashboardResolved =
-        document.getElementById("dashboardResolved");
+        document.getElementById(
+            "dashboardResolved"
+        );
+
+
+    const ticketsTotal =
+        document.getElementById(
+            "ticketsTotal"
+        );
+
+
+    const ticketsOpen =
+        document.getElementById(
+            "ticketsOpen"
+        );
+
+
+    const ticketsProgress =
+        document.getElementById(
+            "ticketsProgress"
+        );
+
+
+    const ticketsResolved =
+        document.getElementById(
+            "ticketsResolved"
+        );
 
 
     if (dashboardTotal) {
+
         dashboardTotal.textContent =
             stats.total;
     }
 
+
     if (dashboardOpen) {
+
         dashboardOpen.textContent =
             stats.open;
     }
 
+
     if (dashboardProgress) {
+
         dashboardProgress.textContent =
             stats.progress;
     }
 
+
     if (dashboardResolved) {
+
         dashboardResolved.textContent =
             stats.resolved;
     }
 
 
-    /* My Tickets */
-
-    const ticketsTotal =
-        document.getElementById("ticketsTotal");
-
-    const ticketsOpen =
-        document.getElementById("ticketsOpen");
-
-    const ticketsProgress =
-        document.getElementById("ticketsProgress");
-
-    const ticketsResolved =
-        document.getElementById("ticketsResolved");
-
-
     if (ticketsTotal) {
+
         ticketsTotal.textContent =
             stats.total;
     }
 
+
     if (ticketsOpen) {
+
         ticketsOpen.textContent =
             stats.open;
     }
 
+
     if (ticketsProgress) {
+
         ticketsProgress.textContent =
             stats.progress;
     }
 
+
     if (ticketsResolved) {
+
         ticketsResolved.textContent =
             stats.resolved;
     }
@@ -411,7 +268,9 @@ function renderPagination(
 ) {
 
     const container =
-        document.getElementById(containerId);
+        document.getElementById(
+            containerId
+        );
 
 
     if (!container) {
@@ -421,7 +280,8 @@ function renderPagination(
 
     if (totalItems === 0) {
 
-        container.innerHTML = "";
+        container.innerHTML =
+            "";
 
         return;
     }
@@ -471,8 +331,7 @@ function renderPagination(
                 </select>
 
                 <span>
-                    
-                 page
+                    tickets per page
                 </span>
 
             </div>
@@ -488,8 +347,7 @@ function renderPagination(
                     ← Previous
                 </button>
 
-                <div class="pagination-number-list">
-                </div>
+                <div class="pagination-number-list"></div>
 
                 <button
                     type="button"
@@ -528,8 +386,10 @@ function renderPagination(
                     10
                 );
 
+
             pagination.currentPage =
                 1;
+
 
             renderFunction();
         }
@@ -583,6 +443,7 @@ function renderPagination(
 
                 pagination.currentPage =
                     page;
+
 
                 renderFunction();
             }
@@ -641,11 +502,14 @@ function renderPagination(
     );
 }
 
+
 /* =========================================================
    DASHBOARD
 ========================================================= */
 
-function renderDashboard(tickets) {
+function renderDashboard(
+    tickets
+) {
 
     updateStatistics(
         tickets
@@ -691,15 +555,11 @@ function renderDashboard(tickets) {
         dashboardPagination.pageSize;
 
 
-    const endIndex =
-        startIndex +
-        dashboardPagination.pageSize;
-
-
     const pageTickets =
         tickets.slice(
             startIndex,
-            endIndex
+            startIndex +
+            dashboardPagination.pageSize
         );
 
 
@@ -708,7 +568,7 @@ function renderDashboard(tickets) {
 
 
     pageTickets.forEach(
-        (ticket) => {
+        ticket => {
 
             const row =
                 document.createElement(
@@ -798,10 +658,13 @@ function renderDashboard(tickets) {
         "dashboardPagination",
         dashboardPagination,
         tickets.length,
-        () => {
+        async () => {
+
+            const freshTickets =
+                await getTickets();
 
             renderDashboard(
-                getTickets()
+                freshTickets
             );
         }
     );
@@ -812,7 +675,9 @@ function renderDashboard(tickets) {
    MY TICKETS
 ========================================================= */
 
-function renderMyTickets(tickets) {
+async function renderMyTickets(
+    tickets
+) {
 
     const container =
         document.getElementById(
@@ -871,15 +736,19 @@ function renderMyTickets(tickets) {
 
     const filteredTickets =
         tickets.filter(
-            (ticket) => {
+            ticket => {
 
-                const text =
-                    `${ticket.id} ${ticket.title} ${ticket.category}`
-                        .toLowerCase();
+                const searchableText =
+                    (
+                        `${ticket.id} ` +
+                        `${ticket.title} ` +
+                        `${ticket.category}`
+                    )
+                    .toLowerCase();
 
 
                 const matchesSearch =
-                    text.includes(
+                    searchableText.includes(
                         searchValue
                     );
 
@@ -897,25 +766,30 @@ function renderMyTickets(tickets) {
                     ticket.priority.toLowerCase();
 
 
-                const matchesStatus =
-                    statusValue === "all" ||
-                    ticketStatus ===
-                    statusValue;
-
-
-                const matchesPriority =
-                    priorityValue === "all" ||
-                    ticketPriority ===
-                    priorityValue;
-
-
                 return (
+
                     matchesSearch &&
-                    matchesStatus &&
-                    matchesPriority
+
+                    (
+                        statusValue === "all" ||
+                        ticketStatus ===
+                        statusValue
+                    ) &&
+
+                    (
+                        priorityValue === "all" ||
+                        ticketPriority ===
+                        priorityValue
+                    )
+
                 );
             }
         );
+
+
+    updateStatistics(
+        tickets
+    );
 
 
     const totalPages =
@@ -946,15 +820,11 @@ function renderMyTickets(tickets) {
         myTicketsPagination.pageSize;
 
 
-    const endIndex =
-        startIndex +
-        myTicketsPagination.pageSize;
-
-
     const pageTickets =
         filteredTickets.slice(
             startIndex,
-            endIndex
+            startIndex +
+            myTicketsPagination.pageSize
         );
 
 
@@ -963,7 +833,7 @@ function renderMyTickets(tickets) {
 
 
     pageTickets.forEach(
-        (ticket) => {
+        ticket => {
 
             const row =
                 document.createElement(
@@ -1007,6 +877,10 @@ function renderMyTickets(tickets) {
             }
 
 
+            const description =
+                ticket.description || "";
+
+
             row.innerHTML = `
 
                 <div class="ticket-number">
@@ -1022,15 +896,14 @@ function renderMyTickets(tickets) {
                     <span>
 
                         ${escapeHTML(
-                            ticket.description.substring(
+                            description.substring(
                                 0,
                                 55
                             )
                         )}
 
                         ${
-                            ticket.description.length >
-                            55
+                            description.length > 55
                                 ? "..."
                                 : ""
                         }
@@ -1080,10 +953,13 @@ function renderMyTickets(tickets) {
         "ticketsPagination",
         myTicketsPagination,
         filteredTickets.length,
-        () => {
+        async () => {
+
+            const freshTickets =
+                await getTickets();
 
             renderMyTickets(
-                getTickets()
+                freshTickets
             );
         }
     );
@@ -1094,10 +970,12 @@ function renderMyTickets(tickets) {
    TICKET DETAILS
 ========================================================= */
 
-function renderTicketDetails(tickets) {
+async function renderTicketDetails() {
 
     const title =
-        document.getElementById("ticketTitle");
+        document.getElementById(
+            "ticketTitle"
+        );
 
 
     if (!title) {
@@ -1111,212 +989,242 @@ function renderTicketDetails(tickets) {
         );
 
 
-    const requestedId =
-        params.get("id");
-
-
-    if (!requestedId || !validateTicketId(requestedId)) {
-        title.textContent = "Invalid Ticket ID";
-
-        const description =
-            document.getElementById("ticketDescription");
-
-        if (description) {
-            description.textContent =
-                "The ticket ID format is invalid. Please check the URL.";
-        }
-
-        console.warn(`Invalid ticket ID attempted: ${requestedId}`);
-        return;
-    }
-
-
-    const ticket =
-        tickets.find(
-            item => item.id === requestedId
+    const ticketId =
+        params.get(
+            "id"
         );
 
 
-    if (!ticket) {
+    if (!ticketId) {
 
         title.textContent =
             "Ticket Not Found";
 
-
-        const description =
-            document.getElementById("ticketDescription");
-
-
-        if (description) {
-
-            description.textContent =
-                "The requested ticket could not be found.";
-        }
-
-
         return;
     }
 
 
-    /* Header */
+    try {
 
-    document.getElementById("ticketTitle").textContent =
-        ticket.title;
-
-
-    document.getElementById("ticketId").textContent =
-        `#${ticket.id}`;
+        const data =
+            await apiRequest(
+                `/api/tickets/${encodeURIComponent(ticketId)}`
+            );
 
 
-    document.getElementById("ticketCategory").textContent =
-        ticket.category;
-
-
-    document.getElementById("ticketDate").textContent =
-        `Submitted ${ticket.date}`;
-
-
-    
-    /* Ticket Activity - Submitted time */
-
-    const submittedTime =
-        document.getElementById("ticketSubmittedTime");
-
-    if (submittedTime) {
-        submittedTime.textContent =
-            ticket.date;
-    }
-
-    /* Description */
-
-    document.getElementById("ticketDescription").textContent =
-        ticket.description;
-
-
-    /* Header status */
-
-    const statusElement =
-        document.getElementById("ticketStatus");
-
-
-    if (statusElement) {
-
-        let statusClass = "open";
-
-
-        if (ticket.status === "In Progress") {
-            statusClass = "progress";
+        if (!data) {
+            return;
         }
 
 
-        if (ticket.status === "Resolved") {
-            statusClass = "resolved";
-        }
+        const ticket =
+            data.ticket;
 
 
-        statusElement.textContent =
-            ticket.status;
+        document.getElementById(
+            "ticketTitle"
+        ).textContent =
+            ticket.title;
 
 
-        statusElement.className =
-            `my-ticket-status ${statusClass}`;
-    }
+        document.getElementById(
+            "ticketId"
+        ).textContent =
+            `#${ticket.id}`;
 
 
-    /* Header priority */
-
-    const priorityElement =
-        document.getElementById("ticketPriority");
-
-
-    if (priorityElement) {
-
-        priorityElement.textContent =
-            `${ticket.priority} Priority`;
-
-
-        priorityElement.className =
-            `ticket-detail-priority ${ticket.priority.toLowerCase()}`;
-    }
-
-
-    /* Sidebar */
-
-    const sidebarId =
-        document.getElementById("sidebarTicketId");
-
-    const sidebarCategory =
-        document.getElementById("sidebarCategory");
-
-    const sidebarPriority =
-        document.getElementById("sidebarPriority");
-
-    const sidebarStatus =
-        document.getElementById("sidebarStatus");
-
-    const assignedAgent =
-        document.getElementById("assignedAgent");
-
-
-    if (sidebarId) {
-        sidebarId.textContent =
-            ticket.id;
-    }
-
-
-    if (sidebarCategory) {
-        sidebarCategory.textContent =
+        document.getElementById(
+            "ticketCategory"
+        ).textContent =
             ticket.category;
+
+
+        document.getElementById(
+            "ticketDate"
+        ).textContent =
+            `Submitted ${ticket.date}`;
+
+
+        document.getElementById(
+            "ticketDescription"
+        ).textContent =
+            ticket.description;
+
+
+        /* Status */
+
+        const statusElement =
+            document.getElementById(
+                "ticketStatus"
+            );
+
+
+        if (statusElement) {
+
+            let statusClass =
+                "open";
+
+
+            if (
+                ticket.status ===
+                "In Progress"
+            ) {
+
+                statusClass =
+                    "progress";
+            }
+
+
+            if (
+                ticket.status ===
+                "Resolved"
+            ) {
+
+                statusClass =
+                    "resolved";
+            }
+
+
+            statusElement.textContent =
+                ticket.status;
+
+
+            statusElement.className =
+                `my-ticket-status ${statusClass}`;
+        }
+
+
+        /* Priority */
+
+        const priorityElement =
+            document.getElementById(
+                "ticketPriority"
+            );
+
+
+        if (priorityElement) {
+
+            priorityElement.textContent =
+                `${ticket.priority} Priority`;
+
+
+            priorityElement.className =
+                `ticket-detail-priority ${ticket.priority.toLowerCase()}`;
+        }
+
+
+        /* Sidebar */
+
+        const sidebarId =
+            document.getElementById(
+                "sidebarTicketId"
+            );
+
+
+        const sidebarCategory =
+            document.getElementById(
+                "sidebarCategory"
+            );
+
+
+        const sidebarPriority =
+            document.getElementById(
+                "sidebarPriority"
+            );
+
+
+        const sidebarStatus =
+            document.getElementById(
+                "sidebarStatus"
+            );
+
+
+        const assignedAgent =
+            document.getElementById(
+                "assignedAgent"
+            );
+
+
+        if (sidebarId) {
+
+            sidebarId.textContent =
+                ticket.id;
+        }
+
+
+        if (sidebarCategory) {
+
+            sidebarCategory.textContent =
+                ticket.category;
+        }
+
+
+        if (sidebarPriority) {
+
+            sidebarPriority.textContent =
+                ticket.priority;
+
+
+            sidebarPriority.className =
+                `detail-value-${ticket.priority.toLowerCase()}`;
+        }
+
+
+        if (sidebarStatus) {
+
+            sidebarStatus.textContent =
+                ticket.status;
+        }
+
+
+        if (assignedAgent) {
+
+            assignedAgent.textContent =
+                ticket.assignedAgent;
+        }
+
+
+        renderComments(
+            ticket
+        );
+
+
+        updateTimeline(
+            ticket
+        );
+
+
+        renderAttachment(
+            ticket
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load ticket:",
+            error
+        );
+
+
+        title.textContent =
+            "Unable to Load Ticket";
     }
-
-
-    if (sidebarPriority) {
-
-        sidebarPriority.textContent =
-            ticket.priority;
-
-
-        sidebarPriority.className =
-            `detail-value-${ticket.priority.toLowerCase()}`;
-    }
-
-
-    if (sidebarStatus) {
-
-        sidebarStatus.textContent =
-            ticket.status;
-    }
-
-
-    if (assignedAgent) {
-
-        assignedAgent.textContent =
-            ticket.assignedAgent;
-    }
-
-
-    /* Comments */
-
-    renderComments(ticket);
-
-
-    /* Timeline */
-
-    updateTimeline(ticket);
-
-    /* Attachment */
-
-    renderAttachment(ticket);
 }
 
+
 /* =========================================================
-   ATTACHMENT DISPLAY
+   ATTACHMENT
 ========================================================= */
 
-function renderAttachment(ticket) {
+function renderAttachment(
+    ticket
+) {
 
     const container =
-        document.getElementById("attachmentContainer");
+        document.getElementById(
+            "attachmentContainer"
+        );
 
 
     if (!container) {
@@ -1324,600 +1232,337 @@ function renderAttachment(ticket) {
     }
 
 
-    /* No attachment */
-
     if (!ticket.attachment) {
 
         container.innerHTML = `
+
             <div class="attachment-empty">
-                <span>📎</span>
-                <p>No attachments</p>
+
+                <span>
+                    📎
+                </span>
+
+                <p>
+                    No attachments
+                </p>
+
             </div>
+
         `;
 
         return;
     }
 
 
-    getAttachment(ticket.id)
-        .then((attachment) => {
-
-            if (!attachment || !attachment.blob) {
-
-                container.innerHTML = `
-                    <div class="attachment-empty">
-                        <span>📎</span>
-
-                        <div>
-                            <strong class="attachment-name">
-                                ${escapeHTML(ticket.attachment.name)}
-                            </strong>
-
-                            <p>
-                                Attachment data unavailable.
-                            </p>
-                        </div>
-                    </div>
-                `;
-
-                return;
-            }
+    const attachment =
+        ticket.attachment;
 
 
-            const file =
-                attachment.blob;
+    const fileName =
+        attachment.name;
 
 
-            const fileURL =
-                URL.createObjectURL(file);
+    const fileType =
+        attachment.type ||
+        "";
 
 
-            const fileName =
-                attachment.name ||
-                ticket.attachment.name;
+    const fileSize =
+        attachment.size || 0;
 
 
-            const fileType =
-                attachment.type ||
-                ticket.attachment.type ||
-                "";
+    const fileURL =
+        attachment.url;
 
 
-            const fileSize =
-                attachment.size ||
-                ticket.attachment.size ||
-                0;
+    const downloadURL =
+        attachment.downloadUrl;
 
 
-            /* =================================================
-               IMAGE
-            ================================================= */
+    /* IMAGE */
 
-            if (
-                fileType.startsWith("image/")
-            ) {
+    if (
+        fileType.startsWith(
+            "image/"
+        )
+    ) {
 
-                container.innerHTML = `
-                    <div class="attachment-preview-box">
+        container.innerHTML = `
 
-                        <img
-                            src="${fileURL}"
-                            alt="${escapeHTML(fileName)}"
-                            class="attachment-preview"
-                            style="cursor: pointer;"
-                            id="previewImage"
+            <div class="attachment-preview-box">
+
+                <img
+                    src="${fileURL}"
+                    alt="${escapeHTML(fileName)}"
+                    class="attachment-preview"
+                >
+
+                <div class="attachment-info">
+
+                    <strong class="attachment-name">
+                        ${escapeHTML(fileName)}
+                    </strong>
+
+                    <p>
+                        ${escapeHTML(fileType)}
+                        •
+                        ${formatFileSize(fileSize)}
+                    </p>
+
+                    <div class="attachment-actions">
+
+                        <button
+                            type="button"
+                            class="attachment-button"
+                            id="openAttachmentButton"
                         >
+                            Open Image
+                        </button>
 
-                        <div class="attachment-info">
-
-                            <strong class="attachment-name">
-                                ${escapeHTML(fileName)}
-                            </strong>
-
-                            <p>
-                                ${escapeHTML(fileType)}
-                                •
-                                ${formatFileSize(fileSize)}
-                            </p>
-
-                        </div>
+                        <button
+                            type="button"
+                            class="attachment-button secondary"
+                            id="downloadAttachmentButton"
+                        >
+                            Download
+                        </button>
 
                     </div>
 
-                    <div class="image-modal" id="imageModal" style="display: none;">
-                        <div class="image-modal-content">
-                            <button class="image-modal-close" id="closeImageModal">✕</button>
-                            <img src="${fileURL}" alt="${escapeHTML(fileName)}" class="image-modal-image" id="fullImage">
-                            <div class="image-modal-actions">
-                                <button type="button" class="attachment-button" id="downloadFromModal">Download</button>
-                            </div>
-                        </div>
+                </div>
+
+            </div>
+
+        `;
+
+    } else if (
+        fileType ===
+            "application/pdf" ||
+        fileName
+            .toLowerCase()
+            .endsWith(".pdf")
+    ) {
+
+        /* PDF */
+
+        container.innerHTML = `
+
+            <div class="attachment-file-box">
+
+                <div class="attachment-file-icon">
+                    📄
+                </div>
+
+                <div class="attachment-info">
+
+                    <strong class="attachment-name">
+                        ${escapeHTML(fileName)}
+                    </strong>
+
+                    <p>
+                        PDF Document
+                        •
+                        ${formatFileSize(fileSize)}
+                    </p>
+
+                    <div class="attachment-actions">
+
+                        <button
+                            type="button"
+                            class="attachment-button"
+                            id="openAttachmentButton"
+                        >
+                            Open PDF
+                        </button>
+
+                        <button
+                            type="button"
+                            class="attachment-button secondary"
+                            id="downloadAttachmentButton"
+                        >
+                            Download
+                        </button>
+
                     </div>
-                `;
+
+                </div>
+
+            </div>
+
+        `;
+
+    } else if (
+        fileType ===
+            "text/plain" ||
+        fileName
+            .toLowerCase()
+            .endsWith(".txt")
+    ) {
+
+        /* TEXT */
+
+        container.innerHTML = `
+
+            <div class="attachment-file-box">
+
+                <div class="attachment-file-icon">
+                    📝
+                </div>
+
+                <div class="attachment-info">
+
+                    <strong class="attachment-name">
+                        ${escapeHTML(fileName)}
+                    </strong>
+
+                    <p>
+                        Text Document
+                        •
+                        ${formatFileSize(fileSize)}
+                    </p>
+
+                    <div class="attachment-actions">
+
+                        <button
+                            type="button"
+                            class="attachment-button"
+                            id="openAttachmentButton"
+                        >
+                            Open File
+                        </button>
+
+                        <button
+                            type="button"
+                            class="attachment-button secondary"
+                            id="downloadAttachmentButton"
+                        >
+                            Download
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        `;
+
+    } else {
+
+        /* WORD / OTHER */
+
+        const isWord =
+            fileName
+                .toLowerCase()
+                .endsWith(".doc") ||
+            fileName
+                .toLowerCase()
+                .endsWith(".docx") ||
+            fileType ===
+                "application/msword" ||
+            fileType ===
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 
-                const image =
-                    document.getElementById(
-                        "previewImage"
-                    );
+        container.innerHTML = `
 
-                const modal =
-                    document.getElementById(
-                        "imageModal"
-                    );
+            <div class="attachment-file-box">
 
-                const closeButton =
-                    document.getElementById(
-                        "closeImageModal"
-                    );
+                <div class="attachment-file-icon">
+                    ${isWord ? "📘" : "📎"}
+                </div>
 
-                const downloadButton =
-                    document.getElementById(
-                        "downloadFromModal"
-                    );
+                <div class="attachment-info">
 
+                    <strong class="attachment-name">
+                        ${escapeHTML(fileName)}
+                    </strong>
 
-                if (image) {
-
-                    image.addEventListener(
-                        "click",
-                        () => {
-
-                            modal.style.display =
-                                "flex";
+                    <p>
+                        ${
+                            isWord
+                                ? "Word Document"
+                                : escapeHTML(
+                                    fileType ||
+                                    "File"
+                                )
                         }
-                    );
-                }
+                        •
+                        ${formatFileSize(fileSize)}
+                    </p>
 
+                    <div class="attachment-actions">
 
-                if (closeButton) {
-
-                    closeButton.addEventListener(
-                        "click",
-                        () => {
-
-                            modal.style.display =
-                                "none";
-                        }
-                    );
-                }
-
-
-                if (modal) {
-
-                    modal.addEventListener(
-                        "click",
-                        (event) => {
-
-                            if (
-                                event.target === modal
-                            ) {
-
-                                modal.style.display =
-                                    "none";
+                        <button
+                            type="button"
+                            class="attachment-button"
+                            id="downloadAttachmentButton"
+                        >
+                            ${
+                                isWord
+                                    ? "Download Word Document"
+                                    : "Download File"
                             }
-                        }
-                    );
-                }
-
-
-                if (downloadButton) {
-
-                    downloadButton.addEventListener(
-                        "click",
-                        () => {
-
-                            downloadAttachment(
-                                fileURL,
-                                fileName
-                            );
-                        }
-                    );
-                }
-
-
-                return;
-            }
-
-
-            /* =================================================
-               PDF
-            ================================================= */
-
-            if (
-                fileType === "application/pdf" ||
-                fileName.toLowerCase().endsWith(".pdf")
-            ) {
-
-                container.innerHTML = `
-                    <div class="attachment-file-box">
-
-                        <div class="attachment-file-icon">
-                            📄
-                        </div>
-
-                        <div class="attachment-info">
-
-                            <strong class="attachment-name">
-                                ${escapeHTML(fileName)}
-                            </strong>
-
-                            <p>
-                                PDF Document
-                                •
-                                ${formatFileSize(fileSize)}
-                            </p>
-
-                            <div class="attachment-actions">
-
-                                <button
-                                    type="button"
-                                    class="attachment-button"
-                                    id="openAttachmentButton"
-                                >
-                                    Open PDF
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="attachment-button secondary"
-                                    id="downloadAttachmentButton"
-                                >
-                                    Download
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-                `;
-
-
-                const openButton =
-                    document.getElementById(
-                        "openAttachmentButton"
-                    );
-
-
-                const downloadButton =
-                    document.getElementById(
-                        "downloadAttachmentButton"
-                    );
-
-
-                if (openButton) {
-
-                    openButton.addEventListener(
-                        "click",
-                        () => {
-
-                            window.open(
-                                fileURL,
-                                "_blank"
-                            );
-                        }
-                    );
-                }
-
-
-                if (downloadButton) {
-
-                    downloadButton.addEventListener(
-                        "click",
-                        () => {
-
-                            downloadAttachment(
-                                fileURL,
-                                fileName
-                            );
-                        }
-                    );
-                }
-
-
-                return;
-            }
-
-
-            /* =================================================
-               TEXT FILE
-            ================================================= */
-
-            if (
-                fileType === "text/plain" ||
-                fileName.toLowerCase().endsWith(".txt")
-            ) {
-
-                container.innerHTML = `
-                    <div class="attachment-file-box">
-
-                        <div class="attachment-file-icon">
-                            📝
-                        </div>
-
-                        <div class="attachment-info">
-
-                            <strong class="attachment-name">
-                                ${escapeHTML(fileName)}
-                            </strong>
-
-                            <p>
-                                Text Document
-                                •
-                                ${formatFileSize(fileSize)}
-                            </p>
-
-                            <div class="attachment-actions">
-
-                                <button
-                                    type="button"
-                                    class="attachment-button"
-                                    id="openAttachmentButton"
-                                >
-                                    Open File
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="attachment-button secondary"
-                                    id="downloadAttachmentButton"
-                                >
-                                    Download
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-                `;
-
-
-                const openButton =
-                    document.getElementById(
-                        "openAttachmentButton"
-                    );
-
-
-                const downloadButton =
-                    document.getElementById(
-                        "downloadAttachmentButton"
-                    );
-
-
-                if (openButton) {
-
-                    openButton.addEventListener(
-                        "click",
-                        () => {
-
-                            window.open(
-                                fileURL,
-                                "_blank"
-                            );
-                        }
-                    );
-                }
-
-
-                if (downloadButton) {
-
-                    downloadButton.addEventListener(
-                        "click",
-                        () => {
-
-                            downloadAttachment(
-                                fileURL,
-                                fileName
-                            );
-                        }
-                    );
-                }
-
-
-                return;
-            }
-
-
-            /* =================================================
-               WORD DOCUMENT
-            ================================================= */
-
-            const lowerFileName =
-                fileName.toLowerCase();
-
-
-            if (
-                fileType === "application/msword" ||
-                fileType ===
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-                lowerFileName.endsWith(".doc") ||
-                lowerFileName.endsWith(".docx")
-            ) {
-
-                container.innerHTML = `
-                    <div class="attachment-file-box">
-
-                        <div class="attachment-file-icon">
-                            📘
-                        </div>
-
-                        <div class="attachment-info">
-
-                            <strong class="attachment-name">
-                                ${escapeHTML(fileName)}
-                            </strong>
-
-                            <p>
-                                Word Document
-                                •
-                                ${formatFileSize(fileSize)}
-                            </p>
-
-                            <div class="attachment-actions">
-
-                                <button
-                                    type="button"
-                                    class="attachment-button"
-                                    id="downloadAttachmentButton"
-                                >
-                                    Download Word Document
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-                `;
-
-
-                const downloadButton =
-                    document.getElementById(
-                        "downloadAttachmentButton"
-                    );
-
-
-                if (downloadButton) {
-
-                    downloadButton.addEventListener(
-                        "click",
-                        () => {
-
-                            downloadAttachment(
-                                fileURL,
-                                fileName
-                            );
-                        }
-                    );
-                }
-
-
-                return;
-            }
-
-
-            /* =================================================
-               OTHER FILE TYPES
-            ================================================= */
-
-            container.innerHTML = `
-                <div class="attachment-file-box">
-
-                    <div class="attachment-file-icon">
-                        📎
-                    </div>
-
-                    <div class="attachment-info">
-
-                        <strong class="attachment-name">
-                            ${escapeHTML(fileName)}
-                        </strong>
-
-                        <p>
-                            ${escapeHTML(
-                                fileType ||
-                                "Unknown file type"
-                            )}
-                            •
-                            ${formatFileSize(fileSize)}
-                        </p>
-
-                        <div class="attachment-actions">
-
-                            <button
-                                type="button"
-                                class="attachment-button"
-                                id="downloadAttachmentButton"
-                            >
-                                Download File
-                            </button>
-
-                        </div>
+                        </button>
 
                     </div>
 
                 </div>
-            `;
+
+            </div>
+
+        `;
+    }
 
 
-            const downloadButton =
-                document.getElementById(
-                    "downloadAttachmentButton"
-                );
+    const openButton =
+        document.getElementById(
+            "openAttachmentButton"
+        );
 
 
-            if (downloadButton) {
+    const downloadButton =
+        document.getElementById(
+            "downloadAttachmentButton"
+        );
 
-                downloadButton.addEventListener(
-                    "click",
-                    () => {
 
-                        downloadAttachment(
-                            fileURL,
-                            fileName
-                        );
-                    }
+    if (openButton) {
+
+        openButton.addEventListener(
+            "click",
+            () => {
+
+                window.open(
+                    fileURL,
+                    "_blank"
                 );
             }
-
-        })
-        .catch((error) => {
-
-            console.error(
-                "Unable to load attachment:",
-                error
-            );
+        );
+    }
 
 
-            container.innerHTML = `
-                <div class="attachment-empty">
-                    <span>⚠️</span>
-                    <p>Unable to load attachment.</p>
-                </div>
-            `;
-        });
+    if (downloadButton) {
+
+        downloadButton.addEventListener(
+            "click",
+            () => {
+
+                window.location.href =
+                    downloadURL;
+            }
+        );
+    }
 }
 
 
 /* =========================================================
-   ATTACHMENT DOWNLOAD
+   FILE SIZE
 ========================================================= */
 
-function downloadAttachment(fileURL, fileName) {
-
-    const link =
-        document.createElement("a");
-
-
-    link.href =
-        fileURL;
-
-
-    link.download =
-        fileName;
-
-
-    document.body.appendChild(
-        link
-    );
-
-
-    link.click();
-
-
-    document.body.removeChild(
-        link
-    );
-}
-
-
-/* =========================================================
-   FORMAT FILE SIZE
-========================================================= */
-
-function formatFileSize(bytes) {
+function formatFileSize(
+    bytes
+) {
 
     if (!bytes) {
         return "0 B";
@@ -1925,16 +1570,26 @@ function formatFileSize(bytes) {
 
 
     if (bytes < 1024) {
+
         return `${bytes} B`;
     }
 
 
-    if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
+    if (
+        bytes <
+        1024 * 1024
+    ) {
+
+        return `${(
+            bytes / 1024
+        ).toFixed(1)} KB`;
     }
 
 
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(
+        bytes /
+        (1024 * 1024)
+    ).toFixed(1)} MB`;
 }
 
 
@@ -1942,10 +1597,14 @@ function formatFileSize(bytes) {
    COMMENTS
 ========================================================= */
 
-function renderComments(ticket) {
+function renderComments(
+    ticket
+) {
 
     const container =
-        document.getElementById("commentsContainer");
+        document.getElementById(
+            "commentsContainer"
+        );
 
 
     if (!container) {
@@ -1953,7 +1612,8 @@ function renderComments(ticket) {
     }
 
 
-    container.innerHTML = "";
+    container.innerHTML =
+        "";
 
 
     if (
@@ -1962,90 +1622,121 @@ function renderComments(ticket) {
     ) {
 
         container.innerHTML = `
+
             <div class="comment-empty">
                 No comments yet.
             </div>
+
         `;
 
         return;
     }
 
 
-    ticket.comments.forEach((comment) => {
+    ticket.comments.forEach(
+        comment => {
 
-        const element =
-            document.createElement("div");
+            const element =
+                document.createElement(
+                    "div"
+                );
 
 
-        element.className =
-            "comment";
+            element.className =
+                "comment";
 
 
-        element.innerHTML = `
-            <div class="comment-avatar">
-                U
-            </div>
+            element.innerHTML = `
 
-            <div class="comment-body">
+                <div class="comment-avatar">
+                    ${escapeHTML(
+                        comment.author
+                            .charAt(0)
+                            .toUpperCase()
+                    )}
+                </div>
 
-                <div class="comment-header">
+                <div class="comment-body">
 
-                    <strong>
-                        ${escapeHTML(comment.author)}
-                    </strong>
+                    <div class="comment-header">
 
-                    <span>
-                        ${escapeHTML(comment.time)}
-                    </span>
+                        <strong>
+                            ${escapeHTML(
+                                comment.author
+                            )}
+                        </strong>
+
+                        <span>
+                            ${escapeHTML(
+                                comment.time
+                            )}
+                        </span>
+
+                    </div>
+
+                    <p></p>
 
                 </div>
 
-                <p></p>
-
-            </div>
-        `;
+            `;
 
 
-        element
-            .querySelector("p")
-            .textContent =
-                comment.message;
+            element
+                .querySelector(
+                    "p"
+                )
+                .textContent =
+                    comment.message;
 
 
-        container.appendChild(element);
-    });
+            container.appendChild(
+                element
+            );
+        }
+    );
 }
 
 
 /* =========================================================
-   TICKET TIMELINE
+   TIMELINE
 ========================================================= */
 
-function updateTimeline(ticket) {
+function updateTimeline(
+    ticket
+) {
 
     const timelineItems =
-        document.querySelectorAll(".timeline-item");
+        document.querySelectorAll(
+            ".timeline-item"
+        );
 
 
-    if (!timelineItems.length) {
+    if (
+        !timelineItems.length
+    ) {
         return;
     }
 
 
-    let completedCount = 1;
+    let completedCount =
+        1;
 
 
-    if (ticket.status === "Open") {
+    if (
+        ticket.status ===
+        "In Progress"
+    ) {
 
-        completedCount = 1;
+        completedCount =
+            2;
 
-    } else if (ticket.status === "In Progress") {
+    } else if (
+        ticket.status ===
+        "Resolved"
+    ) {
 
-        completedCount = 2;
-
-    } else if (ticket.status === "Resolved") {
-
-        completedCount = 4;
+        completedCount =
+            4;
     }
 
 
@@ -2058,14 +1749,18 @@ function updateTimeline(ticket) {
             );
 
 
-            if (index < completedCount) {
+            if (
+                index <
+                completedCount
+            ) {
 
                 item.classList.add(
                     "completed"
                 );
 
             } else if (
-                index === completedCount
+                index ===
+                completedCount
             ) {
 
                 item.classList.add(
@@ -2084,7 +1779,9 @@ function updateTimeline(ticket) {
 function setupTicketForm() {
 
     const form =
-        document.getElementById("ticketForm");
+        document.getElementById(
+            "ticketForm"
+        );
 
 
     if (!form) {
@@ -2093,31 +1790,45 @@ function setupTicketForm() {
 
 
     const description =
-        document.getElementById("description");
+        document.getElementById(
+            "description"
+        );
 
 
     const characterCount =
-        document.getElementById("characterCount");
+        document.getElementById(
+            "characterCount"
+        );
 
 
     const attachment =
-        document.getElementById("attachment");
+        document.getElementById(
+            "attachment"
+        );
 
 
     const fileName =
-        document.getElementById("fileName");
+        document.getElementById(
+            "fileName"
+        );
 
 
     const successMessage =
-        document.getElementById("successMessage");
+        document.getElementById(
+            "successMessage"
+        );
 
 
     const ticketIdElement =
-        document.getElementById("ticketId");
+        document.getElementById(
+            "ticketId"
+        );
 
 
     const clearButton =
-        document.getElementById("clearButton");
+        document.getElementById(
+            "clearButton"
+        );
 
 
     /* Character count */
@@ -2132,72 +1843,84 @@ function setupTicketForm() {
             () => {
 
                 characterCount.textContent =
-                description.value.length;
+                    description.value.length;
             }
         );
     }
 
 
-    /* Attachment selection */
+    /* File selection */
 
     if (
         attachment &&
         fileName
     ) {
 
-    attachment.addEventListener(
-        "change",
-        () => {
+        attachment.addEventListener(
+            "change",
+            () => {
 
-            if (!attachment.files.length) {
+                if (
+                    !attachment.files.length
+                ) {
+
+                    fileName.textContent =
+                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+
+                    fileName.classList.remove(
+                        "file-selected"
+                    );
+
+                    return;
+                }
+
+
+                const file =
+                    attachment.files[0];
+
+
+                const maxSize =
+                    5 * 1024 * 1024;
+
+
+                if (
+                    file.size >
+                    maxSize
+                ) {
+
+                    alert(
+                        "File is too large. Maximum file size is 5MB."
+                    );
+
+
+                    attachment.value =
+                        "";
+
+
+                    fileName.textContent =
+                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+
+                    fileName.classList.remove(
+                        "file-selected"
+                    );
+
+
+                    return;
+                }
+
 
                 fileName.textContent =
-                    "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+                    file.name;
 
-                fileName.classList.remove("file-selected");
-
-                return;
-            }
-
-
-            const file =
-                attachment.files[0];
-
-
-            const maxSize =
-                5 * 1024 * 1024;
-
-
-            if (file.size > maxSize) {
-
-                alert(
-                    "File is too large. Maximum file size is 5MB."
+                fileName.classList.add(
+                    "file-selected"
                 );
-
-
-                attachment.value =
-                    "";
-
-
-                fileName.textContent =
-                    "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-
-                fileName.classList.remove("file-selected");
-
-                return;
             }
+        );
+    }
 
 
-            fileName.textContent =
-                file.name;
-
-            fileName.classList.add("file-selected");
-        }
-    );
-}
-
-
-    /* Clear button */
+    /* Clear */
 
     if (clearButton) {
 
@@ -2207,22 +1930,31 @@ function setupTicketForm() {
 
                 form.reset();
 
-                fileName.classList.remove("file-selected");
 
                 if (characterCount) {
+
                     characterCount.textContent =
                         "0";
                 }
 
+
                 if (fileName) {
+
                     fileName.textContent =
                         "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+
+                    fileName.classList.remove(
+                        "file-selected"
+                    );
                 }
 
+
                 if (successMessage) {
+
                     successMessage.hidden =
                         true;
                 }
+
             }
         );
     }
@@ -2232,29 +1964,37 @@ function setupTicketForm() {
 
     form.addEventListener(
         "submit",
-        async (event) => {
+        async event => {
 
             event.preventDefault();
 
 
             const title =
-                document.getElementById("title")
-                    .value
-                    .trim();
+                document.getElementById(
+                    "title"
+                )
+                .value
+                .trim();
 
 
             const category =
-                document.getElementById("category")
-                    .value;
+                document.getElementById(
+                    "category"
+                )
+                .value;
 
 
             const priority =
-                document.getElementById("priority")
-                    .value;
+                document.getElementById(
+                    "priority"
+                )
+                .value;
 
 
             const issue =
-                description.value.trim();
+                description
+                    .value
+                    .trim();
 
 
             if (
@@ -2268,137 +2008,149 @@ function setupTicketForm() {
                     "Please complete all required fields."
                 );
 
-
                 return;
             }
 
 
-            const tickets =
-                getTickets();
+            const formData =
+                new FormData();
 
 
-            const id =
-                generateTicketId(tickets);
+            formData.append(
+                "title",
+                title
+            );
 
 
-            /* Selected file information */
+            formData.append(
+                "category",
+                category
+            );
 
-            const selectedFile =
+
+            formData.append(
+                "priority",
+                priority
+            );
+
+
+            formData.append(
+                "description",
+                issue
+            );
+
+
+            if (
                 attachment &&
                 attachment.files.length
-                    ? attachment.files[0]
-                    : null;
+            ) {
+
+                formData.append(
+                    "attachment",
+                    attachment.files[0]
+                );
+            }
 
 
-            const newTicket = {
+            const submitButton =
+                form.querySelector(
+                    'button[type="submit"]'
+                );
 
-                id: id,
 
-                title: title,
+            if (submitButton) {
 
-                category: category,
+                submitButton.disabled =
+                    true;
 
-                priority:
-                    priority.charAt(0).toUpperCase() +
-                    priority.slice(1),
+                submitButton.textContent =
+                    "Submitting...";
+            }
 
-                status: "Open",
 
-                date: getCurrentDateTime(),
+            try {
 
-                description: issue,
-
-                assignedAgent:
-                    "Not Assigned",
-
-                attachment: selectedFile
-                    ? {
-                        name: selectedFile.name,
-                        type: selectedFile.type,
-                        size: selectedFile.size
-                    }
-                    : null,
-
-                comments: []
-
-            };
-
-            /* Save the actual attachment */
-
-            if (selectedFile) {
-
-                try {
-
-                    await saveAttachment(
-                        id,
-                        selectedFile
+                const data =
+                    await apiRequest(
+                        "/api/tickets",
+                        {
+                            method: "POST",
+                            body: formData
+                        }
                     );
 
-                } catch (error) {
 
-                    console.error(
-                        "Unable to save attachment:",
-                        error
-                    );
-
-                    alert(
-                        "The ticket was not submitted because the attachment could not be saved."
-                    );
-
+                if (!data) {
                     return;
+                }
+
+
+                if (ticketIdElement) {
+
+                    ticketIdElement.textContent =
+                        data.ticket.id;
+                }
+
+
+                if (successMessage) {
+
+                    successMessage.hidden =
+                        false;
+                }
+
+
+                form.reset();
+
+
+                if (characterCount) {
+
+                    characterCount.textContent =
+                        "0";
+                }
+
+
+                if (fileName) {
+
+                    fileName.textContent =
+                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+
+                    fileName.classList.remove(
+                        "file-selected"
+                    );
+                }
+
+
+                setTimeout(
+                    () => {
+
+                        window.location.href =
+                            `ticket-details.html?id=${encodeURIComponent(
+                                data.ticket.id
+                            )}`;
+
+                    },
+                    800
+                );
+
+
+            } catch (error) {
+
+                alert(
+                    error.message
+                );
+
+            } finally {
+
+                if (submitButton) {
+
+                    submitButton.disabled =
+                        false;
+
+                    submitButton.textContent =
+                        "Submit Ticket";
                 }
             }
 
-            tickets.unshift(
-                newTicket
-            );
-
-
-            saveTickets(
-                tickets
-            );
-
-
-            if (ticketIdElement) {
-
-                ticketIdElement.textContent =
-                    id;
-            }
-
-
-            if (successMessage) {
-
-                successMessage.hidden =
-                    false;
-            }
-
-
-            form.reset();
-
-
-            if (characterCount) {
-
-                characterCount.textContent =
-                    "0";
-            }
-
-
-            if (fileName) {
-
-                fileName.textContent =
-                    "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-            }
-
-
-            setTimeout(
-                () => {
-
-                    window.location.href =
-                        `ticket-details.html?id=${encodeURIComponent(id)}`;
-
-                },
-                1200
-            );
         }
     );
 }
@@ -2411,7 +2163,9 @@ function setupTicketForm() {
 function setupCommentForm() {
 
     const form =
-        document.getElementById("commentForm");
+        document.getElementById(
+            "commentForm"
+        );
 
 
     if (!form) {
@@ -2420,11 +2174,15 @@ function setupCommentForm() {
 
 
     const comment =
-        document.getElementById("comment");
+        document.getElementById(
+            "comment"
+        );
 
 
     const commentCount =
-        document.getElementById("commentCount");
+        document.getElementById(
+            "commentCount"
+        );
 
 
     if (
@@ -2445,13 +2203,14 @@ function setupCommentForm() {
 
     form.addEventListener(
         "submit",
-        (event) => {
+        async event => {
 
             event.preventDefault();
 
 
             const message =
-                comment.value.trim();
+                comment.value
+                    .trim();
 
 
             if (!message) {
@@ -2465,67 +2224,60 @@ function setupCommentForm() {
                 );
 
 
-            const requestedId =
-                params.get("id");
-
-
-            if (!validateTicketId(requestedId)) {
-                console.warn('Invalid ticket ID in comment form');
-                return;
-            }
-
-
-            const tickets =
-                getTickets();
-
-
-            const ticket =
-                tickets.find(
-                    item => item.id === requestedId
+            const ticketId =
+                params.get(
+                    "id"
                 );
 
 
-            if (!ticket) {
+            if (!ticketId) {
                 return;
             }
 
 
-            if (!ticket.comments) {
+            try {
 
-                ticket.comments = [];
+                await apiRequest(
+                    `/api/tickets/${encodeURIComponent(
+                        ticketId
+                    )}/comments`,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body:
+                            JSON.stringify({
+                                message:
+                                    message
+                            })
+                    }
+                );
+
+
+                comment.value =
+                    "";
+
+
+                if (commentCount) {
+
+                    commentCount.textContent =
+                        "0";
+                }
+
+
+                await renderTicketDetails();
+
+
+            } catch (error) {
+
+                alert(
+                    error.message
+                );
             }
-
-
-            ticket.comments.push({
-
-                author: "Employee",
-
-                time: getCurrentDateTime(),
-
-                message: message
-
-            });
-
-
-            saveTickets(
-                tickets
-            );
-
-
-            comment.value =
-                "";
-
-
-            if (commentCount) {
-
-                commentCount.textContent =
-                    "0";
-            }
-
-
-            renderComments(
-                ticket
-            );
         }
     );
 }
@@ -2535,10 +2287,14 @@ function setupCommentForm() {
    SECURITY HELPER
 ========================================================= */
 
-function escapeHTML(value) {
+function escapeHTML(
+    value
+) {
 
     const element =
-        document.createElement("div");
+        document.createElement(
+            "div"
+        );
 
 
     element.textContent =
@@ -2550,102 +2306,77 @@ function escapeHTML(value) {
 
 
 /* =========================================================
-   PAGE INITIALIZATION
+   INITIALIZATION
 ========================================================= */
 
 document.addEventListener(
     "DOMContentLoaded",
-    () => {
-
-        console.log('📅 Current Date:', getCurrentDate());
-        console.log('🕐 Current Time:', getCurrentDateTime());
-
-        const tickets =
-            getTickets();
-
-
-        renderDashboard(
-            tickets
-        );
-
-
-        renderMyTickets(
-            tickets
-        );
-
-
-        renderTicketDetails(
-            tickets
-        );
-
+    async () => {
 
         setupTicketForm();
-
 
         setupCommentForm();
 
 
-        /* Search / filter listeners */
-
-        const search =
-            document.getElementById("ticketSearch");
-
-
-        const status =
-            document.getElementById("statusFilter");
-
-
-        const priority =
-            document.getElementById("priorityFilter");
-
-
-        if (search) {
-
-            search.addEventListener(
-                "input",
-                () => {
-
-                    myTicketsPagination.currentPage =
-                        1;
-
-                    renderMyTickets(
-                        getTickets()
-                    );
-                }
+        const isDashboard =
+            document.getElementById(
+                "recentTickets"
             );
-        }
 
 
-        if (status) {
-
-            status.addEventListener(
-                "change",
-                () => {
-
-                    myTicketsPagination.currentPage =
-                        1;
-
-                    renderMyTickets(
-                        getTickets()
-                    );
-                }
+        const isMyTickets =
+            document.getElementById(
+                "ticketsList"
             );
-        }
 
 
-        if (priority) {
+        const isTicketDetails =
+            document.getElementById(
+                "ticketTitle"
+            );
 
-            priority.addEventListener(
-                "change",
-                () => {
 
-                    myTicketsPagination.currentPage =
-                        1;
+        try {
 
-                    renderMyTickets(
-                        getTickets()
+            if (isTicketDetails) {
+
+                await renderTicketDetails();
+
+            } else if (
+                isDashboard ||
+                isMyTickets
+            ) {
+
+                const tickets =
+                    await getTickets();
+
+
+                if (isDashboard) {
+
+                    renderDashboard(
+                        tickets
                     );
                 }
+
+
+                if (isMyTickets) {
+
+                    renderMyTickets(
+                        tickets
+                    );
+                }
+            }
+
+
+        } catch (error) {
+
+            console.error(
+                "Unable to initialize page:",
+                error
+            );
+
+            alert(
+                error.message
             );
         }
     }

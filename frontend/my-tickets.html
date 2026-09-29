@@ -56,26 +56,36 @@
         </nav>
 
 
-            <div class="user-area">
+        <div class="user-area">
 
-                <div class="user-avatar">
-                    U
-                </div>
+            <div
+                class="user-avatar"
+                id="userAvatar"
+            >
+                U
+            </div>
 
-                <div class="user-info">
-                    <strong>Employee</strong>
-                    <span>employee@company.com</span>
-                </div>
+            <div class="user-info">
 
-                <button
-                    type="button"
-                    class="logout-button"
-                    onclick="logout()"
-                >
-                    Logout
-                </button>
+                <strong id="userName">
+                    Loading...
+                </strong>
+
+                <span id="userEmail">
+                    Loading...
+                </span>
 
             </div>
+
+            <button
+                type="button"
+                class="logout-button"
+                onclick="logout()"
+            >
+                Logout
+            </button>
+
+        </div>
 
     </header>
 
@@ -352,6 +362,7 @@
 
     </footer>
 
+    <script src="auth.js"></script>
     <script src="logout.js"></script>
     <script src="script.js"></script>
 

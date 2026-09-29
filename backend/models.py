@@ -8,7 +8,8 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
-    Float
+    Float,
+    LargeBinary
 )
 
 from sqlalchemy.orm import (
@@ -378,6 +379,11 @@ class Attachment(db.Model):
     file_size: Mapped[int] = mapped_column(
         Integer,
         nullable=False
+    )
+
+    file_data: Mapped[bytes | None] = mapped_column(
+        LargeBinary,
+        nullable=True
     )
 
     uploaded_at: Mapped[datetime] = mapped_column(

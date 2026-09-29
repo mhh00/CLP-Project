@@ -4,7 +4,7 @@
 
 
 /* =========================================================
-   CHECK CURRENT SESSION
+   CHECK EXISTING SESSION
 ========================================================= */
 
 async function checkExistingSession() {
@@ -24,7 +24,7 @@ async function checkExistingSession() {
         if (response.ok) {
 
             window.location.href =
-                "dashboard.html";
+                "/dashboard.html";
         }
 
     } catch (error) {
@@ -33,6 +33,100 @@ async function checkExistingSession() {
             "Unable to check session:",
             error
         );
+    }
+}
+
+
+/* =========================================================
+   LOAD CURRENT USER
+========================================================= */
+
+async function loadCurrentUser() {
+
+    const userName =
+        document.getElementById("userName");
+
+    const userEmail =
+        document.getElementById("userEmail");
+
+    const userAvatar =
+        document.getElementById("userAvatar");
+
+
+    /*
+       This function only runs on pages
+       that have the navbar user elements.
+    */
+
+    if (
+        !userName &&
+        !userEmail &&
+        !userAvatar
+    ) {
+        return;
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/auth/me",
+                {
+                    method: "GET",
+                    credentials: "same-origin"
+                }
+            );
+
+
+        if (!response.ok) {
+
+            window.location.href =
+                "/login.html";
+
+            return;
+        }
+
+
+        const data =
+            await response.json();
+
+
+        const user =
+            data.user;
+
+
+        if (userName) {
+
+            userName.textContent =
+                user.username;
+        }
+
+
+        if (userEmail) {
+
+            userEmail.textContent =
+                user.email;
+        }
+
+
+        if (userAvatar) {
+
+            userAvatar.textContent =
+                user.username
+                    .charAt(0)
+                    .toUpperCase();
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load current user:",
+            error
+        );
+
+        window.location.href =
+            "/login.html";
     }
 }
 
@@ -166,7 +260,7 @@ function setupLoginForm() {
 
 
                 window.location.href =
-                    "dashboard.html";
+                    "/dashboard.html";
 
             } catch (error) {
 
@@ -204,9 +298,9 @@ document.addEventListener(
     "DOMContentLoaded",
     () => {
 
-        checkExistingSession();
-
         setupLoginForm();
+
+        loadCurrentUser();
 
     }
 );

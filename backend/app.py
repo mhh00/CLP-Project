@@ -7,10 +7,13 @@ from flask import (
     Flask,
     redirect,
     request,
-    session
+    session,
+    jsonify
 )
 
 from extensions import db
+
+from werkzeug.exceptions import RequestEntityTooLarge
 
 
 def create_app():
@@ -110,6 +113,14 @@ def create_app():
     )
 
     # =====================================================
+    # UPLOAD LIMIT
+    # =====================================================
+
+    app.config["MAX_CONTENT_LENGTH"] = (
+        6 * 1024 * 1024
+    )
+
+    # =====================================================
     # PROTECTED FRONTEND PAGES
     # =====================================================
 
@@ -171,6 +182,15 @@ def create_app():
         auth_bp
     )
 
+    # =====================================================
+    # TICKET API
+    # =====================================================
+
+    from ticket_routes import tickets_bp
+
+    app.register_blueprint(
+        tickets_bp
+    )
 
     # =====================================================
     # FRONTEND
@@ -184,6 +204,21 @@ def create_app():
         )
 
 
+    # =====================================================
+    # FILE UPLOAD ERROR HANDLER
+    # =====================================================
+
+    @app.errorhandler(
+        RequestEntityTooLarge
+    )
+    def handle_file_too_large(error):
+
+        return jsonify({
+            "success": False,
+            "message": "Upload is too large."
+        }), 413
+
+
     return app
 
 
@@ -192,6 +227,4 @@ app = create_app()
 
 if __name__ == "__main__":
 
-    app.run(
-        debug=True
-    )
+    app.run(host="0.0.0.0", port=5000, debug=True)

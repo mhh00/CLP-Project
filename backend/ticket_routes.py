@@ -1,0 +1,1178 @@
+from io import BytesIO
+from pathlib import Path
+import secrets
+import string
+import re
+
+from datetime import datetime, timezone
+
+from flask import (
+    Blueprint,
+    jsonify,
+    request,
+    send_file
+)
+
+from sqlalchemy import select
+
+from werkzeug.utils import secure_filename
+
+from extensions import db
+
+from auth import get_user_from_session
+
+from models import (
+    User,
+    Ticket,
+    Comment,
+    Attachment,
+    TicketHistory,
+    AIPrediction
+)
+
+
+tickets_bp = Blueprint(
+    "tickets",
+    __name__,
+    url_prefix="/api/tickets"
+)
+
+
+# =========================================================
+# FILE SETTINGS
+# =========================================================
+
+MAX_FILE_SIZE = 5 * 1024 * 1024
+
+
+ALLOWED_EXTENSIONS = {
+    "png",
+    "jpg",
+    "jpeg",
+    "pdf",
+    "txt",
+    "doc",
+    "docx"
+}
+
+
+ALLOWED_MIME_TYPES = {
+
+    "png": {
+        "image/png"
+    },
+
+    "jpg": {
+        "image/jpeg"
+    },
+
+    "jpeg": {
+        "image/jpeg"
+    },
+
+    "pdf": {
+        "application/pdf"
+    },
+
+    "txt": {
+        "text/plain"
+    },
+
+    "doc": {
+        "application/msword"
+    },
+
+    "docx": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    }
+
+}
+
+
+# =========================================================
+# AUTHORIZATION HELPERS
+# =========================================================
+
+def get_current_user():
+
+    user = get_user_from_session()
+
+    return user
+
+
+def has_permission(user, permission_name):
+
+    return any(
+        permission.name == permission_name
+        for permission in user.role.permissions
+    )
+
+
+def can_access_ticket(user, ticket):
+
+    # Administrator / users with view_all
+    if has_permission(
+        user,
+        "tickets.view_all"
+    ):
+
+        return True
+
+
+    # Ticket creator
+    if ticket.user_id == user.id:
+
+        return True
+
+
+    # Assigned IT support agent
+    if (
+        ticket.assigned_agent_id is not None
+        and ticket.assigned_agent_id == user.id
+    ):
+
+        return True
+
+
+    return False
+
+
+# =========================================================
+# SECURE TICKET NUMBER
+# =========================================================
+
+TICKET_ID_LENGTH = 6
+
+TICKET_ID_CHARACTERS = (
+    string.ascii_uppercase +
+    string.digits
+)
+
+
+def generate_ticket_number():
+
+    for _ in range(10):
+
+        random_part = "".join(
+            secrets.choice(
+                TICKET_ID_CHARACTERS
+            )
+            for _ in range(TICKET_ID_LENGTH)
+        )
+
+
+        ticket_number = (
+            f"TKT-{random_part}"
+        )
+
+
+        existing_ticket = db.session.scalar(
+            select(Ticket.id).where(
+                Ticket.ticket_number ==
+                ticket_number
+            )
+        )
+
+
+        if existing_ticket is None:
+
+            return ticket_number
+
+
+    raise RuntimeError(
+        "Unable to generate a unique ticket number."
+    )
+
+
+# =========================================================
+# TICKET NUMBER VALIDATION
+# =========================================================
+
+TICKET_NUMBER_PATTERN = re.compile(
+    r"^TKT-[A-Z0-9]{6}$"
+)
+
+
+def validate_ticket_number(ticket_number):
+
+    return bool(
+        TICKET_NUMBER_PATTERN.fullmatch(
+            ticket_number
+        )
+    )
+
+
+# =========================================================
+# FILE VALIDATION
+# =========================================================
+
+def process_uploaded_file(file):
+
+    if file is None:
+
+        return None
+
+
+    if not file.filename:
+
+        return None
+
+
+    safe_name = secure_filename(
+        file.filename
+    )
+
+
+    if not safe_name:
+
+        raise ValueError(
+            "Invalid filename."
+        )
+
+
+    extension = Path(
+        safe_name
+    ).suffix.lower().lstrip(".")
+
+
+    if extension not in ALLOWED_EXTENSIONS:
+
+        raise ValueError(
+            "File type is not allowed."
+        )
+
+
+    mime_type = (
+        file.mimetype or ""
+    ).lower()
+
+
+    expected_mime_types = (
+        ALLOWED_MIME_TYPES[
+            extension
+        ]
+    )
+
+
+    if mime_type not in expected_mime_types:
+
+        raise ValueError(
+            "File MIME type does not match the selected file type."
+        )
+
+
+    file_data = file.read()
+
+
+    if len(file_data) > MAX_FILE_SIZE:
+
+        raise ValueError(
+            "File is too large. Maximum size is 5MB."
+        )
+
+
+    if not file_data:
+
+        raise ValueError(
+            "The uploaded file is empty."
+        )
+
+
+    return {
+
+        "original_filename":
+            file.filename,
+
+        "stored_filename":
+            secrets.token_hex(16),
+
+        "mime_type":
+            mime_type,
+
+        "file_size":
+            len(file_data),
+
+        "file_data":
+            file_data
+
+    }
+
+
+# =========================================================
+# SERIALIZATION
+# =========================================================
+
+def serialize_ticket(ticket):
+
+    attachment_data = None
+
+
+    if ticket.attachments:
+
+        attachment = ticket.attachments[0]
+
+
+        attachment_data = {
+
+            "id":
+                attachment.id,
+
+            "name":
+                attachment.original_filename,
+
+            "type":
+                attachment.mime_type,
+
+            "size":
+                attachment.file_size,
+
+            "url":
+                (
+                    f"/api/tickets/"
+                    f"{ticket.ticket_number}/"
+                    f"attachments/"
+                    f"{attachment.id}"
+                ),
+
+            "downloadUrl":
+                (
+                    f"/api/tickets/"
+                    f"{ticket.ticket_number}/"
+                    f"attachments/"
+                    f"{attachment.id}"
+                    f"?download=1"
+                )
+
+        }
+
+
+    comments = []
+
+
+    for comment in ticket.comments:
+
+        comments.append({
+
+            "author":
+                comment.user.username,
+
+            "time":
+                comment.created_at.strftime(
+                    "%d %b %Y, %H:%M"
+                ),
+
+            "message":
+                comment.message
+
+        })
+
+
+    history = []
+
+
+    for item in ticket.history:
+
+        history.append({
+
+            "action":
+                item.action,
+
+            "oldValue":
+                item.old_value,
+
+            "newValue":
+                item.new_value,
+
+            "time":
+                item.created_at.strftime(
+                    "%d %b %Y, %H:%M"
+                ),
+
+            "user":
+                (
+                    item.user.username
+                    if item.user
+                    else "System"
+                )
+
+        })
+
+
+    latest_ai_prediction = None
+
+
+    if ticket.ai_predictions:
+
+        prediction = ticket.ai_predictions[-1]
+
+
+        latest_ai_prediction = {
+
+            "severity":
+                prediction.predicted_severity,
+
+            "confidence":
+                prediction.confidence_score,
+
+            "modelVersion":
+                prediction.model_version
+
+        }
+
+
+    return {
+
+        "id":
+            ticket.ticket_number,
+
+        "title":
+            ticket.title,
+
+        "description":
+            ticket.description,
+
+        "category":
+            ticket.category,
+
+        "priority":
+            ticket.priority,
+
+        "status":
+            ticket.status,
+
+        "date":
+            ticket.created_at.strftime(
+                "%d %b %Y"
+            ),
+
+        "createdAt":
+            ticket.created_at.isoformat(),
+
+        "updatedAt":
+            ticket.updated_at.isoformat(),
+
+        "creator":
+            ticket.creator.username,
+
+        "creatorEmail":
+            ticket.creator.email,
+
+        "assignedAgent":
+            (
+                ticket.assigned_agent.username
+                if ticket.assigned_agent
+                else "Not Assigned"
+            ),
+
+        "slaDeadline":
+            (
+                ticket.sla_deadline.isoformat()
+                if ticket.sla_deadline
+                else None
+            ),
+
+        "firstResponseAt":
+            (
+                ticket.first_response_at.isoformat()
+                if ticket.first_response_at
+                else None
+            ),
+
+        "resolvedAt":
+            (
+                ticket.resolved_at.isoformat()
+                if ticket.resolved_at
+                else None
+            ),
+
+        "attachment":
+            attachment_data,
+
+        "comments":
+            comments,
+
+        "history":
+            history,
+
+        "aiPrediction":
+            latest_ai_prediction
+
+    }
+
+
+# =========================================================
+# GET ALL ACCESSIBLE TICKETS
+# =========================================================
+
+@tickets_bp.route(
+    "",
+    methods=["GET"]
+)
+def get_tickets():
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if has_permission(
+        user,
+        "tickets.view_all"
+    ):
+
+        tickets = db.session.scalars(
+            select(Ticket)
+            .order_by(
+                Ticket.created_at.desc()
+            )
+        ).all()
+
+    else:
+
+        tickets = db.session.scalars(
+            select(Ticket)
+            .where(
+                Ticket.user_id == user.id
+            )
+            .order_by(
+                Ticket.created_at.desc()
+            )
+        ).all()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "tickets":
+            [
+                serialize_ticket(ticket)
+                for ticket in tickets
+            ]
+
+    }), 200
+
+
+# =========================================================
+# CREATE TICKET
+# =========================================================
+
+@tickets_bp.route(
+    "",
+    methods=["POST"]
+)
+def create_ticket():
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if not has_permission(
+        user,
+        "tickets.create"
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to create tickets."
+        }), 403
+
+
+    title = (
+        request.form.get(
+            "title",
+            ""
+        )
+        .strip()
+    )
+
+
+    category = (
+        request.form.get(
+            "category",
+            ""
+        )
+        .strip()
+    )
+
+
+    priority = (
+        request.form.get(
+            "priority",
+            ""
+        )
+        .strip()
+        .capitalize()
+    )
+
+
+    description = (
+        request.form.get(
+            "description",
+            ""
+        )
+        .strip()
+    )
+
+
+    if not title:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket title is required."
+        }), 400
+
+
+    if not category:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket category is required."
+        }), 400
+
+
+    if not description:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket description is required."
+        }), 400
+
+
+    allowed_priorities = {
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+    }
+
+
+    if priority not in allowed_priorities:
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid priority."
+        }), 400
+
+
+    uploaded_file = None
+
+
+    try:
+
+        uploaded_file = process_uploaded_file(
+            request.files.get(
+                "attachment"
+            )
+        )
+
+    except ValueError as error:
+
+        return jsonify({
+            "success": False,
+            "message": str(error)
+        }), 400
+
+
+    ticket = Ticket(
+
+        ticket_number=
+            generate_ticket_number(),
+
+        title=
+            title,
+
+        description=
+            description,
+
+        category=
+            category,
+
+        priority=
+            priority,
+
+        status=
+            "Open",
+
+        user_id=
+            user.id
+
+    )
+
+
+    db.session.add(
+        ticket
+    )
+
+
+    db.session.flush()
+
+
+    # -----------------------------------------------------
+    # ATTACHMENT
+    # -----------------------------------------------------
+
+    if uploaded_file:
+
+        attachment = Attachment(
+
+            ticket_id=
+                ticket.id,
+
+            original_filename=
+                uploaded_file[
+                    "original_filename"
+                ],
+
+            stored_filename=
+                uploaded_file[
+                    "stored_filename"
+                ],
+
+            mime_type=
+                uploaded_file[
+                    "mime_type"
+                ],
+
+            file_size=
+                uploaded_file[
+                    "file_size"
+                ],
+
+            file_data=
+                uploaded_file[
+                    "file_data"
+                ]
+
+        )
+
+
+        db.session.add(
+            attachment
+        )
+
+
+    # -----------------------------------------------------
+    # HISTORY
+    # -----------------------------------------------------
+
+    history = TicketHistory(
+
+        ticket_id=
+            ticket.id,
+
+        user_id=
+            user.id,
+
+        action=
+            "Ticket Created",
+
+        old_value=
+            None,
+
+        new_value=
+            "Open"
+
+    )
+
+
+    db.session.add(
+        history
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            "Ticket created successfully.",
+
+        "ticket":
+            serialize_ticket(ticket)
+
+    }), 201
+
+
+# =========================================================
+# GET SINGLE TICKET
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>",
+    methods=["GET"]
+)
+def get_ticket(
+    ticket_number
+):
+
+    # Validate ticket number format
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    if not can_access_ticket(
+        user,
+        ticket
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have access to this ticket."
+        }), 403
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "ticket":
+            serialize_ticket(ticket)
+
+    }), 200
+
+
+# =========================================================
+# ADD COMMENT
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>/comments",
+    methods=["POST"]
+)
+def add_comment(
+    ticket_number
+):
+
+    # Validate ticket number format
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if not has_permission(
+        user,
+        "comments.create"
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to add comments."
+        }), 403
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    if not can_access_ticket(
+        user,
+        ticket
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have access to this ticket."
+        }), 403
+
+
+    data = request.get_json(
+        silent=True
+    )
+
+
+    if not isinstance(
+        data,
+        dict
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid request."
+        }), 400
+
+
+    message = str(
+        data.get(
+            "message",
+            ""
+        )
+    ).strip()
+
+
+    if not message:
+
+        return jsonify({
+            "success": False,
+            "message": "Comment cannot be empty."
+        }), 400
+
+
+    comment = Comment(
+
+        ticket_id=
+            ticket.id,
+
+        user_id=
+            user.id,
+
+        message=
+            message
+
+    )
+
+
+    db.session.add(
+        comment
+    )
+
+
+    ticket.updated_at = datetime.now(
+        timezone.utc
+    )
+
+
+    history = TicketHistory(
+
+        ticket_id=
+            ticket.id,
+
+        user_id=
+            user.id,
+
+        action=
+            "Comment Added"
+
+    )
+
+
+    db.session.add(
+        history
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            "Comment added successfully."
+
+    }), 201
+
+
+# =========================================================
+# VIEW / DOWNLOAD ATTACHMENT
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>/attachments/<int:attachment_id>",
+    methods=["GET"]
+)
+def get_attachment(
+    ticket_number,
+    attachment_id
+):
+
+    # Validate ticket number format
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    if not can_access_ticket(
+        user,
+        ticket
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have access to this ticket."
+        }), 403
+
+
+    attachment = db.session.scalar(
+        select(Attachment).where(
+            Attachment.id ==
+            attachment_id,
+
+            Attachment.ticket_id ==
+            ticket.id
+        )
+    )
+
+
+    if attachment is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Attachment not found."
+        }), 404
+
+
+    if not attachment.file_data:
+
+        return jsonify({
+            "success": False,
+            "message": "Attachment data is unavailable."
+        }), 404
+
+
+    download = (
+        request.args.get(
+            "download"
+        ) == "1"
+    )
+
+
+    inline_types = {
+        "image/png",
+        "image/jpeg",
+        "application/pdf",
+        "text/plain"
+    }
+
+
+    as_attachment = (
+        download
+        or attachment.mime_type not in inline_types
+    )
+
+
+    return send_file(
+
+        BytesIO(
+            attachment.file_data
+        ),
+
+        mimetype=
+            attachment.mime_type,
+
+        as_attachment=
+            as_attachment,
+
+        download_name=
+            secure_filename(
+                attachment.original_filename
+            ),
+
+        max_age=
+            0
+
+    )

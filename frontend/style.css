@@ -2519,6 +2519,16 @@ footer {
     border: 1px solid var(--border);
 }
 
+.attachment-info a {
+    color: #2563eb;
+    text-decoration: none;
+}
+
+.attachment-info a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
 /* =========================================================
    TICKET PAGINATION
 ========================================================= */

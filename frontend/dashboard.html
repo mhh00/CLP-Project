@@ -58,13 +58,23 @@
 
         <div class="user-area">
 
-            <div class="user-avatar">
+            <div
+                class="user-avatar"
+                id="userAvatar"
+            >
                 U
             </div>
 
             <div class="user-info">
-                <strong>Employee</strong>
-                <span>employee@company.com</span>
+
+                <strong id="userName">
+                    Loading...
+                </strong>
+
+                <span id="userEmail">
+                    Loading...
+                </span>
+
             </div>
 
             <button
@@ -345,6 +355,7 @@
 
     </footer>
 
+    <script src="auth.js"></script>
     <script src="logout.js"></script>
     <script src="script.js"></script>
 
