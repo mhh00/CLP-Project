@@ -1198,6 +1198,7 @@ async function renderTicketDetails() {
             ticket
         );
 
+
         await setupSupportTicketControls(
             ticket
         );
@@ -1214,6 +1215,274 @@ async function renderTicketDetails() {
         title.textContent =
             "Unable to Load Ticket";
     }
+}
+
+
+/* =========================================================
+   IMAGE LIGHTBOX
+========================================================= */
+
+function openImageLightbox(
+    imageUrl,
+    fileName
+) {
+
+    /* Remove existing lightbox */
+
+    const existingModal =
+        document.getElementById(
+            "imageLightbox"
+        );
+
+
+    if (existingModal) {
+
+        existingModal.remove();
+    }
+
+
+    /* Create modal */
+
+    const modal =
+        document.createElement(
+            "div"
+        );
+
+
+    modal.className =
+        "image-modal";
+
+
+    modal.id =
+        "imageLightbox";
+
+
+    /* Create content */
+
+    const content =
+        document.createElement(
+            "div"
+        );
+
+
+    content.className =
+        "image-modal-content";
+
+
+    /* Close button */
+
+    const closeButton =
+        document.createElement(
+            "button"
+        );
+
+
+    closeButton.type =
+        "button";
+
+
+    closeButton.className =
+        "image-modal-close";
+
+
+    closeButton.id =
+        "closeImageLightbox";
+
+
+    closeButton.setAttribute(
+        "aria-label",
+        "Close image viewer"
+    );
+
+
+    closeButton.textContent =
+        "×";
+
+
+    /* Image */
+
+    const image =
+        document.createElement(
+            "img"
+        );
+
+
+    image.src =
+        imageUrl;
+
+
+    image.alt =
+        fileName ||
+        "Attachment";
+
+
+    image.className =
+        "image-modal-image";
+
+
+    /* Actions */
+
+    const actions =
+        document.createElement(
+            "div"
+        );
+
+
+    actions.className =
+        "image-modal-actions";
+
+
+    /* Download button */
+
+    const downloadButton =
+        document.createElement(
+            "button"
+        );
+
+
+    downloadButton.type =
+        "button";
+
+
+    downloadButton.className =
+        "attachment-button";
+
+
+    downloadButton.id =
+        "downloadImageLightbox";
+
+
+    downloadButton.textContent =
+        "Download";
+
+
+    /* Build modal */
+
+    actions.appendChild(
+        downloadButton
+    );
+
+
+    content.appendChild(
+        closeButton
+    );
+
+
+    content.appendChild(
+        image
+    );
+
+
+    content.appendChild(
+        actions
+    );
+
+
+    modal.appendChild(
+        content
+    );
+
+
+    document.body.appendChild(
+        modal
+    );
+
+
+    /* Close function */
+
+    function closeLightbox() {
+
+        modal.remove();
+
+
+        document.removeEventListener(
+            "keydown",
+            handleKeyboard
+        );
+    }
+
+
+    /* Keyboard */
+
+    function handleKeyboard(
+        event
+    ) {
+
+        if (
+            event.key ===
+            "Escape"
+        ) {
+
+            closeLightbox();
+        }
+    }
+
+
+    /* Close button */
+
+    closeButton.addEventListener(
+        "click",
+        closeLightbox
+    );
+
+
+    /* Download */
+
+    downloadButton.addEventListener(
+        "click",
+        () => {
+
+            const link =
+                document.createElement(
+                    "a"
+                );
+
+
+            link.href =
+                imageUrl;
+
+
+            link.download =
+                fileName ||
+                "attachment";
+
+
+            document.body.appendChild(
+                link
+            );
+
+
+            link.click();
+
+
+            link.remove();
+        }
+    );
+
+
+    /* Close when clicking background */
+
+    modal.addEventListener(
+        "click",
+        event => {
+
+            if (
+                event.target ===
+                modal
+            ) {
+
+                closeLightbox();
+            }
+        }
+    );
+
+
+    /* Escape key */
+
+    document.addEventListener(
+        "keydown",
+        handleKeyboard
+    );
 }
 
 
@@ -1235,6 +1504,8 @@ function renderAttachment(
         return;
     }
 
+
+    /* No attachment */
 
     if (!ticket.attachment) {
 
@@ -1263,7 +1534,8 @@ function renderAttachment(
 
 
     const fileName =
-        attachment.name;
+        attachment.name ||
+        "Attachment";
 
 
     const fileType =
@@ -1272,7 +1544,8 @@ function renderAttachment(
 
 
     const fileSize =
-        attachment.size || 0;
+        attachment.size ||
+        0;
 
 
     const fileURL =
@@ -1280,10 +1553,13 @@ function renderAttachment(
 
 
     const downloadURL =
-        attachment.downloadUrl;
+        attachment.downloadUrl ||
+        fileURL;
 
 
-    /* IMAGE */
+    /* =====================================================
+       IMAGE
+    ===================================================== */
 
     if (
         fileType.startsWith(
@@ -1295,11 +1571,16 @@ function renderAttachment(
 
             <div class="attachment-preview-box">
 
-                <img
-                    src="${fileURL}"
-                    alt="${escapeHTML(fileName)}"
-                    class="attachment-preview"
-                >
+                <div class="attachment-image-wrapper">
+
+                    <img
+                        id="attachmentImagePreview"
+                        class="attachment-preview"
+                        alt="${escapeHTML(fileName)}"
+                    >
+
+                </div>
+
 
                 <div class="attachment-info">
 
@@ -1307,31 +1588,15 @@ function renderAttachment(
                         ${escapeHTML(fileName)}
                     </strong>
 
+
                     <p>
                         ${escapeHTML(fileType)}
                         •
                         ${formatFileSize(fileSize)}
                     </p>
 
-                    <div class="attachment-actions">
 
-                        <button
-                            type="button"
-                            class="attachment-button"
-                            id="openAttachmentButton"
-                        >
-                            Open Image
-                        </button>
-
-                        <button
-                            type="button"
-                            class="attachment-button secondary"
-                            id="downloadAttachmentButton"
-                        >
-                            Download
-                        </button>
-
-                    </div>
+                   
 
                 </div>
 
@@ -1339,15 +1604,57 @@ function renderAttachment(
 
         `;
 
-    } else if (
+
+        const imagePreview =
+            document.getElementById(
+                "attachmentImagePreview"
+            );
+
+
+        if (imagePreview) {
+
+            imagePreview.src =
+                fileURL;
+
+
+            imagePreview.title =
+                "Click to view image";
+
+
+            imagePreview.style.cursor =
+                "pointer";
+
+
+            imagePreview.addEventListener(
+                "click",
+                () => {
+
+                    openImageLightbox(
+                        fileURL,
+                        fileName
+                    );
+
+                }
+            );
+        }
+
+    }
+
+
+    /* =====================================================
+       PDF
+    ===================================================== */
+
+    else if (
+
         fileType ===
             "application/pdf" ||
+
         fileName
             .toLowerCase()
             .endsWith(".pdf")
-    ) {
 
-        /* PDF */
+    ) {
 
         container.innerHTML = `
 
@@ -1357,17 +1664,20 @@ function renderAttachment(
                     📄
                 </div>
 
+
                 <div class="attachment-info">
 
                     <strong class="attachment-name">
                         ${escapeHTML(fileName)}
                     </strong>
 
+
                     <p>
                         PDF Document
                         •
                         ${formatFileSize(fileSize)}
                     </p>
+
 
                     <div class="attachment-actions">
 
@@ -1379,6 +1689,7 @@ function renderAttachment(
                             Open PDF
                         </button>
 
+
                         <button
                             type="button"
                             class="attachment-button secondary"
@@ -1395,15 +1706,23 @@ function renderAttachment(
 
         `;
 
-    } else if (
+    }
+
+
+    /* =====================================================
+       TEXT
+    ===================================================== */
+
+    else if (
+
         fileType ===
             "text/plain" ||
+
         fileName
             .toLowerCase()
             .endsWith(".txt")
-    ) {
 
-        /* TEXT */
+    ) {
 
         container.innerHTML = `
 
@@ -1413,17 +1732,20 @@ function renderAttachment(
                     📝
                 </div>
 
+
                 <div class="attachment-info">
 
                     <strong class="attachment-name">
                         ${escapeHTML(fileName)}
                     </strong>
 
+
                     <p>
                         Text Document
                         •
                         ${formatFileSize(fileSize)}
                     </p>
+
 
                     <div class="attachment-actions">
 
@@ -1435,6 +1757,7 @@ function renderAttachment(
                             Open File
                         </button>
 
+
                         <button
                             type="button"
                             class="attachment-button secondary"
@@ -1451,19 +1774,27 @@ function renderAttachment(
 
         `;
 
-    } else {
+    }
 
-        /* WORD / OTHER */
+
+    /* =====================================================
+       WORD / OTHER FILES
+    ===================================================== */
+
+    else {
 
         const isWord =
             fileName
                 .toLowerCase()
                 .endsWith(".doc") ||
+
             fileName
                 .toLowerCase()
                 .endsWith(".docx") ||
+
             fileType ===
                 "application/msword" ||
+
             fileType ===
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -1476,13 +1807,16 @@ function renderAttachment(
                     ${isWord ? "📘" : "📎"}
                 </div>
 
+
                 <div class="attachment-info">
 
                     <strong class="attachment-name">
                         ${escapeHTML(fileName)}
                     </strong>
 
+
                     <p>
+
                         ${
                             isWord
                                 ? "Word Document"
@@ -1491,9 +1825,12 @@ function renderAttachment(
                                     "File"
                                 )
                         }
+
                         •
                         ${formatFileSize(fileSize)}
+
                     </p>
+
 
                     <div class="attachment-actions">
 
@@ -1502,11 +1839,13 @@ function renderAttachment(
                             class="attachment-button"
                             id="downloadAttachmentButton"
                         >
+
                             ${
                                 isWord
                                     ? "Download Word Document"
                                     : "Download File"
                             }
+
                         </button>
 
                     </div>
@@ -1519,32 +1858,11 @@ function renderAttachment(
     }
 
 
-    const openButton =
-        document.getElementById(
-            "openAttachmentButton"
-        );
+    /* =====================================================
+       ATTACHMENT BUTTONS
+    ===================================================== */
 
-
-    const downloadButton =
-        document.getElementById(
-            "downloadAttachmentButton"
-        );
-
-
-    if (openButton) {
-
-        openButton.addEventListener(
-            "click",
-            () => {
-
-                window.open(
-                    fileURL,
-                    "_blank"
-                );
-            }
-        );
-    }
-
+    /* Download file */
 
     if (downloadButton) {
 
@@ -1552,8 +1870,14 @@ function renderAttachment(
             "click",
             () => {
 
-                window.location.href =
-                    downloadURL;
+                if (
+                    downloadURL
+                ) {
+
+                    window.location.href =
+                        downloadURL;
+                }
+
             }
         );
     }
@@ -1573,7 +1897,10 @@ function formatFileSize(
     }
 
 
-    if (bytes < 1024) {
+    if (
+        bytes <
+        1024
+    ) {
 
         return `${bytes} B`;
     }
@@ -1653,12 +1980,15 @@ function renderComments(
             element.innerHTML = `
 
                 <div class="comment-avatar">
+
                     ${escapeHTML(
                         comment.author
                             .charAt(0)
                             .toUpperCase()
                     )}
+
                 </div>
+
 
                 <div class="comment-body">
 
@@ -1670,6 +2000,7 @@ function renderComments(
                             )}
                         </strong>
 
+
                         <span>
                             ${escapeHTML(
                                 comment.time
@@ -1677,6 +2008,7 @@ function renderComments(
                         </span>
 
                     </div>
+
 
                     <p></p>
 
@@ -1915,6 +2247,7 @@ function setupTicketForm() {
 
                 fileName.textContent =
                     file.name;
+
 
                 fileName.classList.add(
                     "file-selected"
@@ -2546,7 +2879,8 @@ function renderSupportDashboard(
 
     const startIndex =
         (
-            supportPagination.currentPage - 1
+            supportPagination.currentPage -
+            1
         ) *
         supportPagination.pageSize;
 
@@ -2613,16 +2947,20 @@ function renderSupportDashboard(
 
 
                 <div>
+
                     <span class="support-priority ${priorityClass}">
                         ${escapeHTML(ticket.priority)}
                     </span>
+
                 </div>
 
 
                 <div>
+
                     <span class="support-status ${statusClass}">
                         ${escapeHTML(ticket.status)}
                     </span>
+
                 </div>
 
 
@@ -2804,6 +3142,7 @@ function setupSupportDashboard() {
                     error
                 );
 
+
                 alert(
                     error.message
                 );
@@ -2811,6 +3150,7 @@ function setupSupportDashboard() {
             }
         );
 }
+
 
 /* =========================================================
    IT SUPPORT TICKET MANAGEMENT
@@ -2949,12 +3289,14 @@ async function setupSupportTicketControls(
                     Array.isArray(
                         agentData.agents
                     )
-                    ) {
+                ) {
 
                     agentSelect.innerHTML = `
+
                         <option value="">
                             Not Assigned
                         </option>
+
                     `;
 
 
@@ -3112,10 +3454,12 @@ async function setupSupportTicketControls(
             error
         );
 
+
         management.hidden =
             true;
     }
 }
+
 
 /* =========================================================
    INITIALIZATION
@@ -3146,6 +3490,7 @@ document.addEventListener(
             document.getElementById(
                 "ticketTitle"
             );
+
 
         const isSupportDashboard =
             document.getElementById(
@@ -3195,6 +3540,7 @@ document.addEventListener(
                 "Unable to initialize page:",
                 error
             );
+
 
             alert(
                 error.message
