@@ -1859,8 +1859,19 @@ function renderAttachment(
 
 
     /* =====================================================
-       ATTACHMENT BUTTONS
+    ATTACHMENT BUTTONS
     ===================================================== */
+
+    const downloadButton =
+        document.getElementById(
+            "downloadAttachmentButton"
+        );
+
+    const openButton =
+        document.getElementById(
+            "openAttachmentButton"
+        );
+
 
     /* Download file */
 
@@ -1870,17 +1881,38 @@ function renderAttachment(
             "click",
             () => {
 
-                if (
-                    downloadURL
-                ) {
+                if (downloadURL) {
 
                     window.location.href =
                         downloadURL;
+
                 }
 
             }
         );
     }
+
+
+/* Open PDF / file */
+
+if (openButton) {
+
+    openButton.addEventListener(
+        "click",
+        () => {
+
+            if (fileURL) {
+
+                window.open(
+                    fileURL,
+                    "_blank"
+                );
+
+            }
+
+        }
+    );
+}
 }
 
 
