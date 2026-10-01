@@ -139,8 +139,7 @@ def login():
 
     session["user_id"] = user.id
 
-    session["session_version"] =
-        user.session_version
+    session["session_version"] = user.session_version
 
 
     # -----------------------------------------------------
