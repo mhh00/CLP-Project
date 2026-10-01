@@ -732,10 +732,10 @@ function setupPasswordRevealButtons() {
 
 
 /* =========================================================
-   CHANGE PASSWORD UI
+   ACCOUNT DROPDOWN
 ========================================================= */
 
-function injectChangePasswordUI() {
+function setupAccountDropdown() {
 
     const userArea =
         document.querySelector(
@@ -743,70 +743,160 @@ function injectChangePasswordUI() {
         );
 
 
-    if (!userArea) {
-        return;
-    }
+    const profileButton =
+        document.getElementById(
+            "userProfileButton"
+        );
+
+
+    const dropdown =
+        document.getElementById(
+            "userDropdown"
+        );
 
 
     if (
-        document.getElementById(
-            "changePasswordButton"
-        )
+        !userArea ||
+        !profileButton ||
+        !dropdown
     ) {
 
         return;
     }
 
 
-    const logoutButton =
-        userArea.querySelector(
-            ".logout-button"
-        );
+    if (
+        profileButton.dataset.bound ===
+        "true"
+    ) {
 
-
-    const button =
-        document.createElement(
-            "button"
-        );
-
-
-    button.type =
-        "button";
-
-    button.id =
-        "changePasswordButton";
-
-    button.className =
-        "change-password-button";
-
-    button.textContent =
-        "Change Password";
-
-    button.addEventListener(
-        "click",
-        openChangePasswordModal
-    );
-
-
-    if (logoutButton) {
-
-        userArea.insertBefore(
-            button,
-            logoutButton
-        );
-
-    } else {
-
-        userArea.appendChild(
-            button
-        );
+        return;
     }
 
 
-    createChangePasswordModal();
+    profileButton.dataset.bound =
+        "true";
+
+
+    const closeDropdown = () => {
+
+        dropdown.hidden =
+            true;
+
+        profileButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+        userArea.classList.remove(
+            "open"
+        );
+    };
+
+
+    const openDropdown = () => {
+
+        dropdown.hidden =
+            false;
+
+        profileButton.setAttribute(
+            "aria-expanded",
+            "true"
+        );
+
+        userArea.classList.add(
+            "open"
+        );
+    };
+
+
+    const toggleDropdown = () => {
+
+        if (dropdown.hidden) {
+
+            openDropdown();
+
+        } else {
+
+            closeDropdown();
+        }
+    };
+
+
+    profileButton.addEventListener(
+        "click",
+        event => {
+
+            event.stopPropagation();
+
+            toggleDropdown();
+        }
+    );
+
+
+    document.addEventListener(
+        "click",
+        event => {
+
+            if (
+                !userArea.contains(
+                    event.target
+                )
+            ) {
+
+                closeDropdown();
+            }
+        }
+    );
+
+
+    document.addEventListener(
+        "keydown",
+        event => {
+
+            if (
+                event.key ===
+                "Escape"
+            ) {
+
+                closeDropdown();
+            }
+        }
+    );
+
+
+    document
+        .getElementById(
+            "changePasswordButton"
+        )
+        ?.addEventListener(
+            "click",
+            event => {
+
+                event.stopPropagation();
+
+                closeDropdown();
+
+                createChangePasswordModal();
+
+                openChangePasswordModal();
+            }
+        );
 
 
     setupPasswordRevealButtons();
+}
+
+
+/* =========================================================
+   CHANGE PASSWORD UI
+========================================================= */
+
+function injectChangePasswordUI() {
+
+    createChangePasswordModal();
+
+    setupAccountDropdown();
 }
 
 
