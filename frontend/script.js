@@ -1373,7 +1373,11 @@ function openTicketUserModal(
         }
 
 
-        if (ticket.creatorOfficeName) {
+        if (
+            ticket.creatorOfficeName &&
+            ticket.creatorOfficeName !==
+                ticket.creatorOffice
+        ) {
 
             officeParts.push(
                 ticket.creatorOfficeName
