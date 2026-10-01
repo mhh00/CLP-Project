@@ -4637,3 +4637,15 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+.user-action-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.user-action-button:disabled:hover {
+    background: #ffffff;
+    border-color: #d1d5db;
+    color: #475569;
+}
