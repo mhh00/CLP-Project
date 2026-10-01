@@ -4787,3 +4787,192 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+
+/* =========================================================
+   NAVBAR ACCOUNT DROPDOWN
+========================================================= */
+
+.user-area {
+    position: relative;
+}
+
+
+.user-profile-button {
+    display: flex;
+
+    align-items: center;
+
+    gap: 10px;
+
+    padding: 5px 7px;
+
+    border: 1px solid transparent;
+
+    border-radius: 10px;
+
+    background: transparent;
+
+    color: inherit;
+
+    font-family: inherit;
+
+    cursor: pointer;
+
+    text-align: left;
+
+    transition:
+        background 0.2s,
+        border-color 0.2s;
+}
+
+
+.user-profile-button:hover,
+.user-area.open .user-profile-button {
+    background: #f8fafc;
+
+    border-color: var(--border);
+}
+
+
+.user-profile-button .user-info {
+    pointer-events: none;
+}
+
+
+.user-profile-chevron {
+    margin-left: 2px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    transition:
+        transform 0.2s ease;
+}
+
+
+.user-area.open .user-profile-chevron {
+    transform: rotate(180deg);
+}
+
+
+.user-dropdown {
+    position: absolute;
+
+    top: calc(100% + 9px);
+
+    right: 0;
+
+    min-width: 180px;
+
+    padding: 6px;
+
+    background: white;
+
+    border: 1px solid var(--border);
+
+    border-radius: 11px;
+
+    box-shadow:
+        0 12px 28px rgba(16, 24, 40, 0.12);
+
+    z-index: 1000;
+}
+
+
+.user-dropdown[hidden] {
+    display: none;
+}
+
+
+.user-dropdown .change-password-button,
+.user-dropdown .logout-button {
+    display: block;
+
+    width: 100%;
+
+    margin: 0;
+
+    padding: 10px 11px;
+
+    border: 0;
+
+    border-radius: 7px;
+
+    background: transparent;
+
+    color: var(--text);
+
+    font-family: inherit;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+
+.user-dropdown .change-password-button:hover {
+    background: #eff6ff;
+
+    color: var(--primary);
+}
+
+
+.user-dropdown .logout-button:hover {
+    background: #fef2f2;
+
+    color: var(--danger);
+}
+
+
+/* =========================================================
+   TICKET DESCRIPTION VISIBILITY
+========================================================= */
+
+.description-content {
+    margin: 0 21px 21px;
+
+    padding: 18px 19px;
+
+    background: #f8fafc;
+
+    border: 1px solid #d8dee8;
+
+    border-left: 4px solid var(--primary);
+
+    border-radius: 9px;
+}
+
+
+.description-content p {
+    color: #1f2937;
+
+    font-size: 13px;
+
+    line-height: 1.75;
+
+    font-weight: 500;
+
+    white-space: pre-wrap;
+}
+
+
+@media (max-width: 700px) {
+
+    .user-dropdown {
+        right: -2px;
+
+        min-width: 170px;
+    }
+
+}
