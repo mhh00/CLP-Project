@@ -1307,13 +1307,3 @@ document.addEventListener(
 );
 
 
-document.addEventListener(
-    "DOMContentLoaded",
-    () => {
-
-        setupLoginForm();
-
-        loadCurrentUser();
-
-    }
-);
