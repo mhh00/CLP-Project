@@ -5,6 +5,7 @@ import string
 import re
 
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from flask import (
     Blueprint,
@@ -45,6 +46,61 @@ tickets_bp = Blueprint(
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
 MAX_COMMENT_LENGTH = 1000
+
+
+# =========================================================
+# DISPLAY TIMEZONE
+# =========================================================
+
+BAHRAIN_TIMEZONE = ZoneInfo(
+    "Asia/Bahrain"
+)
+
+
+def to_bahrain_time(value):
+
+    if value is None:
+        return None
+
+    # SQLite may return timezone-aware values as naive
+    # datetimes. Our application stores these timestamps as UTC.
+    if value.tzinfo is None:
+        value = value.replace(
+            tzinfo=timezone.utc
+        )
+
+    return value.astimezone(
+        BAHRAIN_TIMEZONE
+    )
+
+
+def format_bahrain_datetime(
+    value,
+    format_string="%d %b %Y, %H:%M"
+):
+
+    local_value = to_bahrain_time(
+        value
+    )
+
+    if local_value is None:
+        return None
+
+    return local_value.strftime(
+        format_string
+    )
+
+
+def serialize_datetime(value):
+
+    local_value = to_bahrain_time(
+        value
+    )
+
+    if local_value is None:
+        return None
+
+    return local_value.isoformat()
 
 
 ALLOWED_EXTENSIONS = {
@@ -394,8 +450,8 @@ def serialize_ticket(ticket):
                 item.new_value,
 
             "time":
-                item.created_at.strftime(
-                    "%d %b %Y, %H:%M"
+                format_bahrain_datetime(
+                    item.created_at
                 ),
 
             "user":
@@ -451,15 +507,20 @@ def serialize_ticket(ticket):
             ticket.status,
 
         "date":
-            ticket.created_at.strftime(
+            format_bahrain_datetime(
+                ticket.created_at,
                 "%d %b %Y"
             ),
 
         "createdAt":
-            ticket.created_at.isoformat(),
+            serialize_datetime(
+                ticket.created_at
+            ),
 
         "updatedAt":
-            ticket.updated_at.isoformat(),
+            serialize_datetime(
+                ticket.updated_at
+            ),
 
         "creator":
             ticket.creator.username,
@@ -478,24 +539,18 @@ def serialize_ticket(ticket):
             ticket.assigned_agent_id,
 
         "slaDeadline":
-            (
-                ticket.sla_deadline.isoformat()
-                if ticket.sla_deadline
-                else None
+            serialize_datetime(
+                ticket.sla_deadline
             ),
 
         "firstResponseAt":
-            (
-                ticket.first_response_at.isoformat()
-                if ticket.first_response_at
-                else None
+            serialize_datetime(
+                ticket.first_response_at
             ),
 
         "resolvedAt":
-            (
-                ticket.resolved_at.isoformat()
-                if ticket.resolved_at
-                else None
+            serialize_datetime(
+                ticket.resolved_at
             ),
 
         "attachment":
@@ -1083,6 +1138,43 @@ def get_ticket(
             "success": False,
             "message": "Ticket not found."
         }), 404
+
+
+    # Opening an unassigned ticket from the IT Support queue
+    # automatically makes the viewing support agent its owner.
+    # Other IT Support agents can still access the ticket because
+    # their role has tickets.view_all permission.
+    if (
+        user.role is not None
+        and user.role.name == "IT Support"
+        and ticket.assigned_agent_id is None
+    ):
+
+        ticket.assigned_agent_id = user.id
+        ticket.updated_at = datetime.now(
+            timezone.utc
+        )
+
+        db.session.add(
+            TicketHistory(
+                ticket_id=
+                    ticket.id,
+
+                user_id=
+                    user.id,
+
+                action=
+                    "Assignment Changed",
+
+                old_value=
+                    "Not Assigned",
+
+                new_value=
+                    user.username
+            )
+        )
+
+        db.session.commit()
 
 
     if not can_access_ticket(
