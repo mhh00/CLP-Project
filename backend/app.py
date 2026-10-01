@@ -62,14 +62,40 @@ def create_app():
 
     if not secret_key:
 
-        secret_key = (
-            "development-only-change-this-secret-key"
+        secret_file = (
+            Path(app.instance_path) /
+            "secret_key"
         )
 
-        print(
-            "[WARNING] SECRET_KEY environment variable "
-            "is not set. Using development key."
-        )
+
+        if secret_file.exists():
+
+            secret_key = (
+                secret_file
+                .read_text(
+                    encoding="utf-8"
+                )
+                .strip()
+            )
+
+        else:
+
+            import secrets
+
+            secret_key = (
+                secrets.token_urlsafe(64)
+            )
+
+
+            secret_file.write_text(
+                secret_key,
+                encoding="utf-8"
+            )
+
+
+            print(
+                "[INFO] Generated a new Flask secret key."
+            )
 
 
     app.config[
@@ -327,8 +353,21 @@ app = create_app()
 
 if __name__ == "__main__":
 
+    debug_mode = (
+        os.environ.get(
+            "FLASK_DEBUG",
+            "0"
+        ).lower()
+        in {
+            "1",
+            "true",
+            "yes"
+        }
+    )
+
+
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True
+        debug=debug_mode
     )
