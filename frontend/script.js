@@ -4290,17 +4290,33 @@ function renderSupportDashboard() {
                 </div>
 
 
-                <div class="support-submitted">
+                <div class="support-ticket-subject">
 
-                    ${escapeHTML(
-                        ticket.creator ||
-                        "Unknown User"
-                    )}
+                    <strong>
+                        ${escapeHTML(
+                            ticket.title
+                        )}
+                    </strong>
+
+                    <span class="support-ticket-creator">
+                        ${escapeHTML(
+                            ticket.creator ||
+                            "Unknown User"
+                        )}
+                    </span>
+
+                    <span>
+                        ${escapeHTML(
+                            ticket.category
+                        )}
+                    </span>
 
                 </div>
 
 
-                <div class="support-assigned">
+                <div>
+
+                    <span class="support-priority ${priorityClass}>
 
                     ${escapeHTML(
                         ticket.assignedAgent ||
