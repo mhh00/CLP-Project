@@ -1075,10 +1075,9 @@ def get_ticket(
 
         if changed:
 
-            ticket.updated_at =
-                datetime.now(
-                    timezone.utc
-                )
+            ticket.updated_at = datetime.now(
+                timezone.utc
+            )
 
             db.session.commit()
 
