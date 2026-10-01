@@ -3375,11 +3375,40 @@ async function setupSupportTicketControls(
             !canAssign
         ) {
 
-            saveButton.disabled =
+            management.hidden =
                 true;
 
             return;
         }
+
+
+        if (!saveButton) {
+
+            console.error(
+                "Support management save button was not found."
+            );
+
+            return;
+        }
+
+
+        /*
+           renderTicketDetails() can run more than once.
+           Do not attach multiple click handlers to
+           the same Save Changes button.
+        */
+
+        if (
+            saveButton.dataset.managementBound ===
+            "true"
+        ) {
+
+            return;
+        }
+
+
+        saveButton.dataset.managementBound =
+            "true";
 
 
         saveButton.addEventListener(
