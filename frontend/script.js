@@ -2684,6 +2684,17 @@ const supportPagination = {
 };
 
 
+/* =========================================================
+   SUPPORT DASHBOARD STATE
+========================================================= */
+
+let supportTickets = [];
+
+
+/* =========================================================
+   SUPPORT STATUS CLASS
+========================================================= */
+
 function getSupportStatusClass(
     status
 ) {
@@ -2707,6 +2718,10 @@ function getSupportStatusClass(
     return "open";
 }
 
+
+/* =========================================================
+   SUPPORT STATISTICS
+========================================================= */
 
 function updateSupportStatistics(
     tickets
@@ -2769,26 +2784,18 @@ function updateSupportStatistics(
         resolved.textContent =
             tickets.filter(
                 ticket =>
-                    ticket.status === "Resolved"
+                    ticket.status ===
+                    "Resolved"
             ).length;
     }
 }
 
 
-function renderSupportDashboard(
-    tickets
-) {
+/* =========================================================
+   FILTER SUPPORT TICKETS
+========================================================= */
 
-    const container =
-        document.getElementById(
-            "supportTicketsList"
-        );
-
-
-    if (!container) {
-        return;
-    }
-
+function getFilteredSupportTickets() {
 
     const searchInput =
         document.getElementById(
@@ -2806,17 +2813,6 @@ function renderSupportDashboard(
         document.getElementById(
             "supportPriorityFilter"
         );
-
-
-    const noTickets =
-        document.getElementById(
-            "supportNoTickets"
-        );
-
-
-    updateSupportStatistics(
-        tickets
-    );
 
 
     const searchValue =
@@ -2839,54 +2835,91 @@ function renderSupportDashboard(
             : "all";
 
 
-    const filteredTickets =
-        tickets.filter(
-            ticket => {
+    return supportTickets.filter(
+        ticket => {
 
-                const searchableText =
-                    (
-                        `${ticket.id} ` +
-                        `${ticket.title} ` +
-                        `${ticket.category} ` +
-                        `${ticket.creator} ` +
-                        `${ticket.assignedAgent}`
-                    )
-                    .toLowerCase();
-
-
-                const matchesSearch =
-                    searchableText.includes(
-                        searchValue
-                    );
-
-
-                const statusClass =
-                    getSupportStatusClass(
-                        ticket.status
-                    );
+            const searchableText =
+                [
+                    ticket.id,
+                    ticket.title,
+                    ticket.category,
+                    ticket.creator,
+                    ticket.creatorEmail,
+                    ticket.assignedAgent
+                ]
+                .filter(
+                    value =>
+                        value !== null &&
+                        value !== undefined
+                )
+                .join(" ")
+                .toLowerCase();
 
 
-                const priorityClass =
-                    ticket.priority.toLowerCase();
-
-
-                const matchesStatus =
-                    statusValue === "all" ||
-                    statusClass === statusValue;
-
-
-                const matchesPriority =
-                    priorityValue === "all" ||
-                    priorityClass === priorityValue;
-
-
-                return (
-                    matchesSearch &&
-                    matchesStatus &&
-                    matchesPriority
+            const matchesSearch =
+                searchValue === "" ||
+                searchableText.includes(
+                    searchValue
                 );
-            }
+
+
+            const statusClass =
+                getSupportStatusClass(
+                    ticket.status
+                );
+
+
+            const priorityClass =
+                String(
+                    ticket.priority || ""
+                ).toLowerCase();
+
+
+            const matchesStatus =
+                statusValue === "all" ||
+                statusClass === statusValue;
+
+
+            const matchesPriority =
+                priorityValue === "all" ||
+                priorityClass ===
+                    priorityValue;
+
+
+            return (
+                matchesSearch &&
+                matchesStatus &&
+                matchesPriority
+            );
+        }
+    );
+}
+
+
+/* =========================================================
+   RENDER SUPPORT DASHBOARD
+========================================================= */
+
+function renderSupportDashboard() {
+
+    const container =
+        document.getElementById(
+            "supportTicketsList"
         );
+
+
+    if (!container) {
+        return;
+    }
+
+
+    updateSupportStatistics(
+        supportTickets
+    );
+
+
+    const filteredTickets =
+        getFilteredSupportTickets();
 
 
     const totalPages =
@@ -2949,7 +2982,9 @@ function renderSupportDashboard(
 
 
             const priorityClass =
-                ticket.priority.toLowerCase();
+                String(
+                    ticket.priority || ""
+                ).toLowerCase();
 
 
             const statusClass =
@@ -2968,11 +3003,15 @@ function renderSupportDashboard(
                 <div class="support-ticket-subject">
 
                     <strong>
-                        ${escapeHTML(ticket.title)}
+                        ${escapeHTML(
+                            ticket.title
+                        )}
                     </strong>
 
                     <span>
-                        ${escapeHTML(ticket.category)}
+                        ${escapeHTML(
+                            ticket.category
+                        )}
                     </span>
 
                 </div>
@@ -2981,7 +3020,9 @@ function renderSupportDashboard(
                 <div>
 
                     <span class="support-priority ${priorityClass}">
-                        ${escapeHTML(ticket.priority)}
+                        ${escapeHTML(
+                            ticket.priority
+                        )}
                     </span>
 
                 </div>
@@ -2990,7 +3031,9 @@ function renderSupportDashboard(
                 <div>
 
                     <span class="support-status ${statusClass}">
-                        ${escapeHTML(ticket.status)}
+                        ${escapeHTML(
+                            ticket.status
+                        )}
                     </span>
 
                 </div>
@@ -3024,6 +3067,12 @@ function renderSupportDashboard(
     );
 
 
+    const noTickets =
+        document.getElementById(
+            "supportNoTickets"
+        );
+
+
     if (noTickets) {
 
         noTickets.hidden =
@@ -3035,22 +3084,20 @@ function renderSupportDashboard(
         "supportPagination",
         supportPagination,
         filteredTickets.length,
-        async () => {
+        () => {
 
-            const freshTickets =
-                await getTickets();
-
-
-            renderSupportDashboard(
-                freshTickets
-            );
+            renderSupportDashboard();
 
         }
     );
 }
 
 
-function setupSupportDashboard() {
+/* =========================================================
+   SETUP SUPPORT DASHBOARD
+========================================================= */
+
+async function setupSupportDashboard() {
 
     const container =
         document.getElementById(
@@ -3081,11 +3128,14 @@ function setupSupportDashboard() {
         );
 
 
-    const resetPagination =
+    const applyFilters =
         () => {
 
             supportPagination.currentPage =
                 1;
+
+
+            renderSupportDashboard();
 
         };
 
@@ -3094,20 +3144,7 @@ function setupSupportDashboard() {
 
         searchInput.addEventListener(
             "input",
-            async () => {
-
-                resetPagination();
-
-
-                const tickets =
-                    await getTickets();
-
-
-                renderSupportDashboard(
-                    tickets
-                );
-
-            }
+            applyFilters
         );
     }
 
@@ -3116,20 +3153,7 @@ function setupSupportDashboard() {
 
         statusFilter.addEventListener(
             "change",
-            async () => {
-
-                resetPagination();
-
-
-                const tickets =
-                    await getTickets();
-
-
-                renderSupportDashboard(
-                    tickets
-                );
-
-            }
+            applyFilters
         );
     }
 
@@ -3138,49 +3162,37 @@ function setupSupportDashboard() {
 
         priorityFilter.addEventListener(
             "change",
-            async () => {
-
-                resetPagination();
-
-
-                const tickets =
-                    await getTickets();
-
-
-                renderSupportDashboard(
-                    tickets
-                );
-
-            }
+            applyFilters
         );
     }
 
 
-    getTickets()
-        .then(
-            tickets => {
+    try {
 
-                renderSupportDashboard(
-                    tickets
-                );
-
-            }
-        )
-        .catch(
-            error => {
-
-                console.error(
-                    "Unable to load support dashboard:",
-                    error
-                );
+        supportTickets =
+            await getTickets();
 
 
-                alert(
-                    error.message
-                );
+        supportPagination.currentPage =
+            1;
 
-            }
+
+        renderSupportDashboard();
+
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load support dashboard:",
+            error
         );
+
+
+        alert(
+            error.message
+        );
+
+    }
 }
 
 
