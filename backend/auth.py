@@ -1,6 +1,9 @@
 from flask import Blueprint, jsonify, request, session
 from sqlalchemy import or_
-from werkzeug.security import check_password_hash
+from werkzeug.security import (
+    check_password_hash,
+    generate_password_hash
+)
 
 from extensions import db
 from models import User
@@ -209,6 +212,106 @@ def current_user():
             "officeLocation": user.office_location,
             "permissions": permissions
         }
+    }), 200
+
+
+# =========================================================
+# CHANGE PASSWORD
+# =========================================================
+
+@auth_bp.route(
+    "/change-password",
+    methods=["POST"]
+)
+def change_password():
+
+    user = get_user_from_session()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    data = request.get_json(
+        silent=True
+    )
+
+
+    if not isinstance(data, dict):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid request."
+        }), 400
+
+
+    current_password = str(
+        data.get("currentPassword", "")
+    )
+
+
+    new_password = str(
+        data.get("newPassword", "")
+    )
+
+
+    if not current_password or not new_password:
+
+        return jsonify({
+            "success": False,
+            "message": "Current and new passwords are required."
+        }), 400
+
+
+    if not check_password_hash(
+        user.password_hash,
+        current_password
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Current password is incorrect."
+        }), 401
+
+
+    if len(new_password) < 8:
+
+        return jsonify({
+            "success": False,
+            "message": "New password must contain at least 8 characters."
+        }), 400
+
+
+    if new_password == current_password:
+
+        return jsonify({
+            "success": False,
+            "message": "New password must be different from the current password."
+        }), 400
+
+
+    user.password_hash = generate_password_hash(
+        new_password
+    )
+
+    # Invalidate other active sessions while keeping
+    # the current authenticated session active.
+    user.session_version += 1
+
+
+    db.session.commit()
+
+
+    session["session_version"] = user.session_version
+
+
+    return jsonify({
+        "success": True,
+        "message": "Password changed successfully."
     }), 200
 
 
