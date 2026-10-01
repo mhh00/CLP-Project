@@ -4273,8 +4273,11 @@ async function setupSupportTicketControls(
             Number(ticket.assignedAgentId) ===
                 Number(currentUserId);
 
+        const isITSupport =
+            userData.user?.role === "IT Support";
+
         const canStart =
-            userData.user?.role === "IT Support" &&
+            isITSupport &&
             isAssignedToCurrentUser &&
             ticket.status === "Open";
 
@@ -4492,8 +4495,25 @@ async function setupSupportTicketControls(
 
         if (startWorkingButton) {
 
+            const showStartButton =
+                isITSupport &&
+                ticket.status === "Open";
+
             startWorkingButton.hidden =
+                !showStartButton;
+
+            startWorkingButton.disabled =
                 !canStart;
+
+            startWorkingButton.title =
+                canStart
+                    ? "Start working on this ticket"
+                    : "This ticket must be assigned to you before you can start working.";
+
+            startWorkingButton.textContent =
+                canStart
+                    ? "Start Working"
+                    : "Assigned to Another Agent";
 
 
             if (
@@ -4550,11 +4570,7 @@ async function setupSupportTicketControls(
 
                         } finally {
 
-                            startWorkingButton.disabled =
-                                false;
-
-                            startWorkingButton.textContent =
-                                "Start Working";
+                            await renderTicketDetails();
 
                         }
                     }
