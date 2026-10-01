@@ -747,38 +747,76 @@ function renderDashboard(
 
             row.innerHTML = `
 
-                <div class="ticket-id">
+                <div class="support-ticket-id">
                     #${escapeHTML(ticket.id)}
                 </div>
 
-                <div class="ticket-details">
+
+                <div class="support-ticket-subject">
 
                     <strong>
-                        ${escapeHTML(ticket.title)}
+                        ${escapeHTML(
+                            ticket.title
+                        )}
                     </strong>
 
+                    <span class="support-ticket-creator">
+                        ${escapeHTML(
+                            ticket.creator ||
+                            "Unknown User"
+                        )}
+                    </span>
+
                     <span>
-                        ${escapeHTML(ticket.category)}
-                        •
-                        ${escapeHTML(ticket.date)}
+                        ${escapeHTML(
+                            ticket.category
+                        )}
                     </span>
 
                 </div>
 
-                <div class="ticket-priority ${priorityClass}">
-                    ${escapeHTML(ticket.priority)}
+
+                <div>
+
+                    <span class="support-priority ${priorityClass}">
+                        ${escapeHTML(
+                            ticket.priority
+                        )}
+                    </span>
+
                 </div>
 
-                <div class="ticket-status ${statusClass}">
-                    ${escapeHTML(ticket.status)}
+
+                <div>
+
+                    <span class="support-status ${statusClass}">
+                        ${escapeHTML(
+                            ticket.status
+                        )}
+                    </span>
+
                 </div>
 
-                <div class="ticket-arrow">
-                    →
+
+                <div class="support-assigned">
+
+                    ${escapeHTML(
+                        ticket.assignedAgent ||
+                        "Not Assigned"
+                    )}
+
+                </div>
+
+
+                <div class="support-date">
+
+                    ${escapeHTML(
+                        ticket.date
+                    )}
+
                 </div>
 
             `;
-
 
             container.appendChild(
                 row
