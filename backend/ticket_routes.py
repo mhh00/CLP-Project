@@ -531,6 +531,19 @@ def serialize_ticket(ticket):
         "creatorEmail":
             ticket.creator.email,
 
+        "creatorId":
+            ticket.user_id,
+
+        "creatorRole":
+            (
+                ticket.creator.role.name
+                if ticket.creator.role
+                else "Employee"
+            ),
+
+        "creatorOffice":
+            None,
+
         "assignedAgent":
             (
                 ticket.assigned_agent.username
