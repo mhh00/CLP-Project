@@ -4,8 +4,11 @@ import secrets
 import string
 import re
 
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
+from datetime import (
+    datetime,
+    timezone,
+    timedelta
+)
 
 from flask import (
     Blueprint,
@@ -52,8 +55,8 @@ MAX_COMMENT_LENGTH = 1000
 # DISPLAY TIMEZONE
 # =========================================================
 
-BAHRAIN_TIMEZONE = ZoneInfo(
-    "Asia/Bahrain"
+BAHRAIN_TIMEZONE = timezone(
+    timedelta(hours=3)
 )
 
 
