@@ -3269,6 +3269,34 @@ footer {
         background 0.15s ease;
 }
 
+
+.support-start-button {
+    margin-top: 18px;
+    padding: 10px 17px;
+    border: none;
+    border-radius: 8px;
+    background: #16a34a;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        opacity 0.15s ease;
+}
+
+
+.support-start-button:hover {
+    background: #15803d;
+}
+
+
+.support-start-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .support-save-button:hover {
     background: #1d4ed8;
 }
