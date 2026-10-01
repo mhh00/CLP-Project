@@ -61,6 +61,29 @@ with app.app_context():
     }
 
 
+    if "session_version" not in user_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN session_version INTEGER "
+                    "NOT NULL DEFAULT 0"
+                )
+            )
+
+        print(
+            "[OK] Added session_version column to users."
+        )
+
+    else:
+
+        print(
+            "[OK] session_version column already exists."
+        )
+
+
     if "is_active" not in user_column_names:
 
         with db.engine.begin() as connection:
