@@ -34,6 +34,14 @@ def get_user_from_session():
 
         return None
 
+
+    if not user.is_active:
+
+        session.clear()
+
+        return None
+
+
     return user
 
 
@@ -98,6 +106,7 @@ def login():
 
     if (
         user is None
+        or not user.is_active
         or not check_password_hash(
             user.password_hash,
             password
@@ -139,6 +148,10 @@ def login():
             "username": user.username,
             "email": user.email,
             "role": user.role.name,
+            "isActive": user.is_active,
+            "officeNumber": user.office_number,
+            "officeName": user.office_name,
+            "officeLocation": user.office_location,
             "permissions": permissions
         }
     }), 200
@@ -178,6 +191,10 @@ def current_user():
             "username": user.username,
             "email": user.email,
             "role": user.role.name,
+            "isActive": user.is_active,
+            "officeNumber": user.office_number,
+            "officeName": user.office_name,
+            "officeLocation": user.office_location,
             "permissions": permissions
         }
     }), 200
