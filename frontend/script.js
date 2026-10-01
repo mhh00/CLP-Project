@@ -4296,6 +4296,13 @@ function renderSupportDashboard() {
                         )}
                     </strong>
 
+                    <span class="support-ticket-creator">
+                        ${escapeHTML(
+                            ticket.creator ||
+                            "Unknown User"
+                        )}
+                    </span>
+
                     <span>
                         ${escapeHTML(
                             ticket.category
@@ -4327,33 +4334,7 @@ function renderSupportDashboard() {
                 </div>
 
 
-                <div class="support-ticket-subject">
-
-                    <strong>
-                        ${escapeHTML(
-                            ticket.title
-                        )}
-                    </strong>
-
-                    <span class="support-ticket-creator">
-                        ${escapeHTML(
-                            ticket.creator ||
-                            "Unknown User"
-                        )}
-                    </span>
-
-                    <span>
-                        ${escapeHTML(
-                            ticket.category
-                        )}
-                    </span>
-
-                </div>
-
-
-                <div>
-
-                    <span class="support-priority ${priorityClass}>
+                <div class="support-assigned">
 
                     ${escapeHTML(
                         ticket.assignedAgent ||
@@ -4372,7 +4353,6 @@ function renderSupportDashboard() {
                 </div>
 
             `;
-
 
             container.appendChild(
                 row
