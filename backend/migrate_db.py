@@ -10,18 +10,22 @@ with app.app_context():
         db.engine
     )
 
-    columns = inspector.get_columns(
+
+    # =====================================================
+    # ATTACHMENT COLUMNS
+    # =====================================================
+
+    attachment_columns = inspector.get_columns(
         "attachments"
     )
 
-
-    column_names = {
+    attachment_column_names = {
         column["name"]
-        for column in columns
+        for column in attachment_columns
     }
 
 
-    if "file_data" not in column_names:
+    if "file_data" not in attachment_column_names:
 
         with db.engine.begin() as connection:
 
@@ -40,4 +44,107 @@ with app.app_context():
 
         print(
             "[OK] file_data column already exists."
+        )
+
+
+    # =====================================================
+    # USER COLUMNS
+    # =====================================================
+
+    user_columns = inspector.get_columns(
+        "users"
+    )
+
+    user_column_names = {
+        column["name"]
+        for column in user_columns
+    }
+
+
+    if "is_active" not in user_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN is_active BOOLEAN "
+                    "NOT NULL DEFAULT 1"
+                )
+            )
+
+        print(
+            "[OK] Added is_active column to users."
+        )
+
+    else:
+
+        print(
+            "[OK] is_active column already exists."
+        )
+
+
+    if "office_number" not in user_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN office_number VARCHAR(30)"
+                )
+            )
+
+        print(
+            "[OK] Added office_number column to users."
+        )
+
+    else:
+
+        print(
+            "[OK] office_number column already exists."
+        )
+
+
+    if "office_name" not in user_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN office_name VARCHAR(100)"
+                )
+            )
+
+        print(
+            "[OK] Added office_name column to users."
+        )
+
+    else:
+
+        print(
+            "[OK] office_name column already exists."
+        )
+
+
+    if "office_location" not in user_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN office_location VARCHAR(100)"
+                )
+            )
+
+        print(
+            "[OK] Added office_location column to users."
+        )
+
+    else:
+
+        print(
+            "[OK] office_location column already exists."
         )
