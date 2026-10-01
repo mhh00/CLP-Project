@@ -6,7 +6,7 @@
 
     <title>My Tickets - Secure IT Helpdesk</title>
 
-    <link rel="stylesheet" href="style.css?v=20261001-6">
+    <link rel="stylesheet" href="style.css?v=20261001-7">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,32 +72,66 @@
 
         <div class="user-area">
 
-            <div
-                class="user-avatar"
-                id="userAvatar"
-            >
-                U
-            </div>
-
-            <div class="user-info">
-
-                <strong id="userName">
-                    Loading...
-                </strong>
-
-                <span id="userEmail">
-                    Loading...
-                </span>
-
-            </div>
-
             <button
                 type="button"
-                class="logout-button"
-                onclick="logout()"
+                class="user-profile-button"
+                id="userProfileButton"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="userDropdown"
             >
-                Logout
+
+                <span
+                    class="user-avatar"
+                    id="userAvatar"
+                >
+                    U
+                </span>
+
+                <span class="user-info">
+
+                    <strong id="userName">
+                        Loading...
+                    </strong>
+
+                    <span id="userEmail">
+                        Loading...
+                    </span>
+
+                </span>
+
+                <span
+                    class="user-profile-chevron"
+                    aria-hidden="true"
+                >
+                    ▾
+                </span>
+
             </button>
+
+            <div
+                class="user-dropdown"
+                id="userDropdown"
+                hidden
+            >
+
+                <button
+                    type="button"
+                    class="change-password-button"
+                    id="changePasswordButton"
+                >
+                    Change Password
+                </button>
+
+                <button
+                    type="button"
+                    class="logout-button"
+                    onclick="logout()"
+                >
+                    Logout
+                </button>
+
+            </div>
 
         </div>
 
@@ -376,7 +410,7 @@
 
     </footer>
 
-    <script src="auth.js?v=20261001-2"></script>
+    <script src="auth.js?v=20261001-3"></script>
     <script src="logout.js"></script>
     <script src="script.js?v=20261001-4"></script>
 
