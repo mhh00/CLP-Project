@@ -141,6 +141,26 @@ class User(db.Model):
         nullable=False
     )
 
+    is_active: Mapped[bool] = mapped_column(
+        default=True,
+        nullable=False
+    )
+
+    office_number: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True
+    )
+
+    office_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
+    office_location: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
