@@ -998,27 +998,17 @@ async function renderMyTickets(
                         ${escapeHTML(ticket.title)}
                     </strong>
 
-                    <span>
-
+                    <span class="support-ticket-creator">
                         ${escapeHTML(
-                            description.substring(
-                                0,
-                                55
-                            )
+                            ticket.creator ||
+                            "Unknown User"
                         )}
-
-                        ${
-                            description.length > 55
-                                ? "..."
-                                : ""
-                        }
-
                     </span>
 
-                </div>
+                    <span>
+                        ${escapeHTML(ticket.category)}
+                    </span>
 
-                <div class="my-ticket-category">
-                    ${escapeHTML(ticket.category)}
                 </div>
 
                 <div class="my-ticket-priority ${priorityClass}">
@@ -1030,6 +1020,15 @@ async function renderMyTickets(
                     <span class="my-ticket-status ${statusClass}">
                         ${escapeHTML(ticket.status)}
                     </span>
+
+                </div>
+
+                <div class="support-assigned">
+
+                    ${escapeHTML(
+                        ticket.assignedAgent ||
+                        "Not Assigned"
+                    )}
 
                 </div>
 
