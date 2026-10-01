@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>User Management - Secure IT Helpdesk</title>
+
+    <link rel="stylesheet" href="style.css?v=20261001-5">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+</head>
+
+<body class="user-management-page">
+
+    <header class="navbar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                🛡
+            </div>
+
+            <div class="brand-text">
+
+                <strong>
+                    Secure IT Helpdesk
+                </strong>
+
+                <span>
+                    Administrator
+                </span>
+
+            </div>
+
+        </div>
+
+        <nav class="main-navigation">
+
+            <a
+                href="admin-dashboard.html"
+                id="navDashboard"
+                class="nav-link"
+            >
+                Dashboard
+            </a>
+
+            <a
+                href="support-dashboard.html#ticketQueue"
+                id="navTickets"
+                class="nav-link"
+            >
+                Ticket Queue
+            </a>
+
+            <a
+                href="user-management.html"
+                id="navAdminUsers"
+                class="nav-link active"
+            >
+                User Management
+            </a>
+
+            <a
+                href="index.html"
+                id="navSubmit"
+                class="nav-link"
+                hidden
+            >
+                Submit Ticket
+            </a>
+
+        </nav>
+
+        <div class="user-area">
+
+            <div
+                class="user-avatar"
+                id="userAvatar"
+            >
+                A
+            </div>
+
+            <div class="user-info">
+
+                <strong id="userName">
+                    Loading...
+                </strong>
+
+                <span id="userEmail">
+                    Loading...
+                </span>
+
+            </div>
+
+            <button
+                type="button"
+                class="logout-button"
+                onclick="logout()"
+            >
+                Logout
+            </button>
+
+        </div>
+
+    </header>
+
+    <main class="user-management">
+
+        <section class="user-management-header">
+
+            <div>
+
+                <p class="eyebrow">
+                    SYSTEM ADMINISTRATION
+                </p>
+
+                <h1>
+                    User Management
+                </h1>
+
+                <p>
+                    Create and manage helpdesk user accounts, roles and office information.
+                </p>
+
+            </div>
+
+            <div class="user-management-actions">
+
+                <button
+                    type="button"
+                    id="addUserButton"
+                    class="user-add-button"
+                >
+                    + Add User
+                </button>
+
+            </div>
+
+        </section>
+
+        <section class="user-management-card">
+
+            <div class="user-management-toolbar">
+
+                <input
+                    type="text"
+                    id="userManagementSearch"
+                    class="user-management-search"
+                    placeholder="Search by username, email or office..."
+                >
+
+                <select
+                    id="userManagementFilter"
+                    class="user-management-filter"
+                >
+
+                    <option value="all">
+                        All Users
+                    </option>
+
+                    <option value="Employee">
+                        Employees
+                    </option>
+
+                    <option value="IT Support">
+                        IT Support
+                    </option>
+
+                    <option value="Administrator">
+                        Administrators
+                    </option>
+
+                    <option value="active">
+                        Active
+                    </option>
+
+                    <option value="disabled">
+                        Disabled
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="user-management-table">
+
+                <div class="user-table-header">
+
+                    <span>
+                        User
+                    </span>
+
+                    <span>
+                        Email
+                    </span>
+
+                    <span>
+                        Role
+                    </span>
+
+                    <span>
+                        Office
+                    </span>
+
+                    <span>
+                        Status
+                    </span>
+
+                    <span>
+                        Actions
+                    </span>
+
+                </div>
+
+                <div
+                    id="userManagementList"
+                    class="user-table-body"
+                ></div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <div
+        id="userEditorModal"
+        class="user-modal"
+        hidden
+    >
+
+        <div class="user-modal-card">
+
+            <div class="user-modal-header">
+
+                <div>
+
+                    <h2 id="userEditorTitle">
+                        Create User
+                    </h2>
+
+                    <p id="userEditorDescription">
+                        Create a new helpdesk account.
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="closeUserEditor"
+                    class="user-modal-close"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <form
+                id="userEditorForm"
+                class="user-form"
+            >
+
+                <div class="user-form-field">
+
+                    <label for="userUsername">
+                        Username
+                    </label>
+
+                    <input
+                        type="text"
+                        id="userUsername"
+                        maxlength="50"
+                        required
+                    >
+
+                </div>
+
+                <div class="user-form-field">
+
+                    <label for="userEmailAddress">
+                        Email
+                    </label>
+
+                    <input
+                        type="email"
+                        id="userEmailAddress"
+                        maxlength="120"
+                        required
+                    >
+
+                </div>
+
+                <div
+                    id="userPasswordField"
+                    class="user-form-field full"
+                >
+
+                    <label for="userPassword">
+                        Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="userPassword"
+                        minlength="8"
+                        autocomplete="new-password"
+                    >
+
+                    <p class="user-form-help">
+                        Minimum 8 characters.
+                    </p>
+
+                </div>
+
+                <div class="user-form-field">
+
+                    <label for="userRole">
+                        Role
+                    </label>
+
+                    <select
+                        id="userRole"
+                        required
+                    >
+
+                        <option value="Employee">
+                            Employee
+                        </option>
+
+                        <option value="IT Support">
+                            IT Support
+                        </option>
+
+                        <option value="Administrator">
+                            Administrator
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="user-form-field">
+
+                    <label for="userOfficeNumber">
+                        Office Number
+                    </label>
+
+                    <input
+                        type="text"
+                        id="userOfficeNumber"
+                        maxlength="30"
+                        placeholder="e.g. 204"
+                    >
+
+                </div>
+
+                <div class="user-form-field">
+
+                    <label for="userOfficeName">
+                        Office Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="userOfficeName"
+                        maxlength="100"
+                        placeholder="e.g. IT Department"
+                    >
+
+                </div>
+
+                <div class="user-form-field">
+
+                    <label for="userOfficeLocation">
+                        Location
+                    </label>
+
+                    <input
+                        type="text"
+                        id="userOfficeLocation"
+                        maxlength="100"
+                        placeholder="e.g. Capital Governorate"
+                    >
+
+                </div>
+
+                <div class="user-modal-actions user-form-field full">
+
+                    <div
+                        id="userEditorMessage"
+                        class="user-modal-message"
+                        aria-live="polite"
+                    ></div>
+
+                    <button
+                        type="button"
+                        id="cancelUserEditor"
+                        class="user-cancel-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="userEditorSaveButton"
+                        class="user-save-button"
+                    >
+                        Save User
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div
+        id="resetPasswordModal"
+        class="user-modal"
+        hidden
+    >
+
+        <div class="user-modal-card">
+
+            <div class="user-modal-header">
+
+                <div>
+
+                    <h2 id="resetPasswordTitle">
+                        Reset Password
+                    </h2>
+
+                    <p>
+                        Set a new password for this account.
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="closeResetPassword"
+                    class="user-modal-close"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <form
+                id="resetPasswordForm"
+                class="user-form"
+            >
+
+                <input
+                    type="hidden"
+                    id="resetPasswordUserId"
+                >
+
+                <div class="user-form-field full">
+
+                    <label for="resetPassword">
+                        New Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="resetPassword"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <p class="user-form-help">
+                        Minimum 8 characters.
+                    </p>
+
+                </div>
+
+                <div class="user-form-field full">
+
+                    <label for="resetPasswordConfirm">
+                        Confirm New Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="resetPasswordConfirm"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+                <div class="user-modal-actions user-form-field full">
+
+                    <div
+                        id="resetPasswordMessage"
+                        class="user-modal-message"
+                        aria-live="polite"
+                    ></div>
+
+                    <button
+                        type="button"
+                        id="cancelResetPassword"
+                        class="user-cancel-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="resetPasswordSaveButton"
+                        class="user-save-button"
+                    >
+                        Reset Password
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="logout.js"></script>
+    <script src="script.js?v=20261001-4"></script>
+    <script src="user-management.js"></script>
+
+</body>
+</html>
