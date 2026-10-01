@@ -384,15 +384,6 @@
                         </div>
 
 
-                        <button
-                            type="button"
-                            id="startWorkingButton"
-                            class="support-start-button"
-                            hidden
-                        >
-                            Start Working
-                        </button>
-
                     </section>
 
 
@@ -481,6 +472,24 @@
                         <strong id="sidebarTicketId">
                             TKT-1024
                         </strong>
+
+                    </div>
+
+
+                    <div class="ticket-info-item">
+
+                        <span>
+                            Submitted By
+                        </span>
+
+                        <button
+                            type="button"
+                            id="ticketCreator"
+                            class="ticket-user-link"
+                            title="View user information"
+                        >
+                            Loading...
+                        </button>
 
                     </div>
 
@@ -690,6 +699,103 @@
     </div>
 
 </main>
+
+
+<div
+    id="ticketUserModal"
+    class="ticket-user-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ticketUserModalTitle"
+    hidden
+>
+
+    <div class="ticket-user-modal-card">
+
+        <div class="ticket-user-modal-header">
+
+            <div>
+
+                <p class="ticket-user-modal-eyebrow">
+                    USER INFORMATION
+                </p>
+
+                <h3 id="ticketUserModalTitle">
+                    User Information
+                </h3>
+
+            </div>
+
+
+            <button
+                type="button"
+                id="ticketUserModalClose"
+                class="ticket-user-modal-close"
+                aria-label="Close user information"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="ticket-user-profile">
+
+            <div
+                id="ticketUserAvatar"
+                class="ticket-user-avatar"
+            >
+                U
+            </div>
+
+
+            <div>
+
+                <strong id="ticketUserName">
+                    Loading...
+                </strong>
+
+                <span id="ticketUserRole">
+                    Employee
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="ticket-user-details">
+
+            <div>
+
+                <span>
+                    Email
+                </span>
+
+                <strong id="ticketUserEmail">
+                    —
+                </strong>
+
+            </div>
+
+
+            <div>
+
+                <span>
+                    Office
+                </span>
+
+                <strong id="ticketUserOffice">
+                    Not assigned yet
+                </strong>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
 
 
 <footer>
