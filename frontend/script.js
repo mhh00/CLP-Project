@@ -1463,6 +1463,10 @@ async function renderTicketDetails() {
         );
 
 
+        renderActivity(
+            ticket
+        );
+
         updateTimeline(
             ticket
         );
@@ -2343,6 +2347,352 @@ function renderComments(
    TIMELINE
 ========================================================= */
 
+/* =========================================================
+   TICKET STATUS HELPERS
+========================================================= */
+
+const UNASSIGNED_LABEL =
+    "Not Assigned";
+
+function isTicketAssigned(
+    ticket
+) {
+
+    return Boolean(
+        ticket.assignedAgent
+    ) &&
+    ticket.assignedAgent !==
+        UNASSIGNED_LABEL;
+}
+
+/* Most recent history entry matching an action (+ optional test) */
+
+function findLatestHistory(
+    ticket,
+    action,
+    predicate = () => true
+) {
+
+    const items =
+        Array.isArray(
+            ticket.history
+        )
+            ? ticket.history
+            : [];
+
+    for (
+        let i = items.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        if (
+            items[i].action ===
+                action &&
+            predicate(items[i])
+        ) {
+
+            return items[i];
+        }
+    }
+
+    return null;
+}
+
+/* =========================================================
+   TICKET ACTIVITY (real history)
+========================================================= */
+
+function describeHistoryItem(
+    item
+) {
+
+    const user =
+        item.user || "System";
+
+    const oldValue =
+        item.oldValue || "—";
+
+    const newValue =
+        item.newValue || "—";
+
+    switch (item.action) {
+
+        case "Ticket Created":
+
+            return {
+                marker: "✓",
+                title: "Ticket Submitted",
+                text: `Ticket submitted by ${user}.`
+            };
+
+        case "Status Changed":
+
+            return {
+                marker: "↻",
+                title: `Status changed to ${newValue}`,
+                text: `${user} changed the status from ${oldValue} to ${newValue}.`
+            };
+
+        case "Priority Changed":
+
+            return {
+                marker: "▲",
+                title: `Priority changed to ${newValue}`,
+                text: `${user} changed the priority from ${oldValue} to ${newValue}.`
+            };
+
+        case "Assignment Changed":
+
+            if (
+                newValue ===
+                UNASSIGNED_LABEL
+            ) {
+
+                return {
+                    marker: "➜",
+                    title: "Ticket unassigned",
+                    text: `${user} removed ${oldValue} from this ticket.`
+                };
+            }
+
+            return {
+                marker: "➜",
+                title: `Assigned to ${newValue}`,
+                text:
+                    oldValue ===
+                    UNASSIGNED_LABEL
+                        ? `${user} assigned this ticket to ${newValue}.`
+                        : `${user} reassigned this ticket from ${oldValue} to ${newValue}.`
+            };
+
+        case "Comment Added":
+
+            return {
+                marker: "✎",
+                title: "Comment added",
+                text: `${user} commented on this ticket.`
+            };
+
+        default:
+
+            return {
+                marker: "•",
+                title: item.action,
+                text: `By ${user}.`
+            };
+    }
+}
+
+/* What is the ticket doing right now? (the "Current" entry) */
+
+function getCurrentActivity(
+    ticket
+) {
+
+    const agent =
+        ticket.assignedAgent;
+
+    if (
+        ticket.status ===
+        "Resolved"
+    ) {
+
+        return null;
+    }
+
+    if (
+        ticket.status ===
+        "In Progress"
+    ) {
+
+        return {
+            title: "In Progress",
+            text:
+                isTicketAssigned(ticket)
+                    ? `${agent} is working on this ticket.`
+                    : "An IT support agent is working on this ticket."
+        };
+    }
+
+    if (isTicketAssigned(ticket)) {
+
+        return {
+            title: "Assigned — awaiting action",
+            text: `${agent} has been assigned and will start work soon.`
+        };
+    }
+
+    return {
+        title: "Waiting for IT Support",
+        text: "This ticket is waiting to be reviewed by an IT support agent."
+    };
+}
+
+function createActivityItem({
+    marker,
+    title,
+    time,
+    text,
+    pending = false
+}) {
+
+    const item =
+        document.createElement(
+            "div"
+        );
+
+    item.className =
+        "activity-item";
+
+    const markerElement =
+        document.createElement(
+            "div"
+        );
+
+    markerElement.className =
+        pending
+            ? "activity-marker pending"
+            : "activity-marker";
+
+    markerElement.textContent =
+        marker;
+
+    const content =
+        document.createElement(
+            "div"
+        );
+
+    content.className =
+        "activity-content";
+
+    const top =
+        document.createElement(
+            "div"
+        );
+
+    top.className =
+        "activity-top";
+
+    const strong =
+        document.createElement(
+            "strong"
+        );
+
+    strong.textContent =
+        title;
+
+    const timeElement =
+        document.createElement(
+            "span"
+        );
+
+    timeElement.textContent =
+        time;
+
+    top.append(
+        strong,
+        timeElement
+    );
+
+    const paragraph =
+        document.createElement(
+            "p"
+        );
+
+    paragraph.textContent =
+        text;
+
+    content.append(
+        top,
+        paragraph
+    );
+
+    item.append(
+        markerElement,
+        content
+    );
+
+    return item;
+}
+
+function renderActivity(
+    ticket
+) {
+
+    const list =
+        document.getElementById(
+            "activityList"
+        );
+
+    if (!list) {
+        return;
+    }
+
+    list.innerHTML =
+        "";
+
+    const history =
+        Array.isArray(
+            ticket.history
+        )
+            ? ticket.history
+            : [];
+
+    /* Older tickets may have no history rows at all */
+
+    if (history.length === 0) {
+
+        list.appendChild(
+            createActivityItem({
+                marker: "✓",
+                title: "Ticket Submitted",
+                time: ticket.date || "",
+                text: `Ticket submitted by ${ticket.creator || "the employee"}.`
+            })
+        );
+    }
+
+    history.forEach(
+        item => {
+
+            const details =
+                describeHistoryItem(
+                    item
+                );
+
+            list.appendChild(
+                createActivityItem({
+                    ...details,
+                    time: item.time
+                })
+            );
+        }
+    );
+
+    const current =
+        getCurrentActivity(
+            ticket
+        );
+
+    if (current) {
+
+        list.appendChild(
+            createActivityItem({
+                marker: "•",
+                title: current.title,
+                time: "Current",
+                text: current.text,
+                pending: true
+            })
+        );
+    }
+}
+
+/* =========================================================
+   TICKET PROGRESS (sidebar steps)
+========================================================= */
+
 function updateTimeline(
     ticket
 ) {
@@ -2352,35 +2702,142 @@ function updateTimeline(
             ".timeline-item"
         );
 
-
     if (
-        !timelineItems.length
+        timelineItems.length < 4
     ) {
         return;
     }
 
+    const status =
+        ticket.status;
 
-    let completedCount =
-        1;
+    const assigned =
+        isTicketAssigned(
+            ticket
+        );
 
+    const created =
+        findLatestHistory(
+            ticket,
+            "Ticket Created"
+        );
+
+    const assignedEntry =
+        findLatestHistory(
+            ticket,
+            "Assignment Changed",
+            h => h.newValue !==
+                UNASSIGNED_LABEL
+        );
+
+    const progressEntry =
+        findLatestHistory(
+            ticket,
+            "Status Changed",
+            h => h.newValue ===
+                "In Progress"
+        );
+
+    const resolvedEntry =
+        findLatestHistory(
+            ticket,
+            "Status Changed",
+            h => h.newValue ===
+                "Resolved"
+        );
+
+    /*
+       Steps: 0 Submitted, 1 Assigned, 2 In Progress, 3 Resolved
+       completedCount = how many steps are finished; the next
+       one (if any) is highlighted as the current step.
+    */
+
+    let completedCount = 1;
 
     if (
-        ticket.status ===
-        "In Progress"
+        assigned ||
+        status !== "Open"
     ) {
 
-        completedCount =
-            2;
-
-    } else if (
-        ticket.status ===
-        "Resolved"
-    ) {
-
-        completedCount =
-            4;
+        completedCount = 2;
     }
 
+    if (
+        status === "Resolved"
+    ) {
+
+        completedCount = 4;
+    }
+
+    const withTime = (
+        label,
+        entry
+    ) =>
+        entry
+            ? `${label} · ${entry.time}`
+            : label;
+
+    const steps = [
+
+        {
+            title: "Submitted",
+
+            text: withTime(
+                "Ticket created",
+                created ||
+                    (
+                        ticket.date
+                            ? { time: ticket.date }
+                            : null
+                    )
+            )
+        },
+
+        {
+            title: "Assigned",
+
+            text:
+                assigned
+                    ? withTime(
+                        `Assigned to ${ticket.assignedAgent}`,
+                        assignedEntry
+                    )
+                    : status === "Open"
+                        ? "Waiting for assignment"
+                        : "No agent assigned"
+        },
+
+        {
+            title: "In Progress",
+
+            text:
+                status === "In Progress"
+                    ? withTime(
+                        "Support is investigating",
+                        progressEntry
+                    )
+                    : status === "Resolved"
+                        ? withTime(
+                            "Investigation completed",
+                            progressEntry
+                        )
+                        : assigned
+                            ? "Waiting for work to start"
+                            : "Support investigation"
+        },
+
+        {
+            title: "Resolved",
+
+            text:
+                status === "Resolved"
+                    ? withTime(
+                        "Issue resolved",
+                        resolvedEntry
+                    )
+                    : "Issue resolved"
+        }
+    ];
 
     timelineItems.forEach(
         (item, index) => {
@@ -2389,7 +2846,6 @@ function updateTimeline(
                 "completed",
                 "current"
             );
-
 
             if (
                 index <
@@ -2408,6 +2864,44 @@ function updateTimeline(
                 item.classList.add(
                     "current"
                 );
+            }
+
+            const dot =
+                item.querySelector(
+                    ".timeline-dot"
+                );
+
+            const title =
+                item.querySelector(
+                    "strong"
+                );
+
+            const text =
+                item.querySelector(
+                    "span"
+                );
+
+            if (dot) {
+
+                dot.textContent =
+                    index <
+                    completedCount
+                        ? "✓"
+                        : String(
+                            index + 1
+                        );
+            }
+
+            if (title) {
+
+                title.textContent =
+                    steps[index].title;
+            }
+
+            if (text) {
+
+                text.textContent =
+                    steps[index].text;
             }
         }
     );
@@ -2803,6 +3297,159 @@ function setupTicketForm() {
    COMMENT FORM
 ========================================================= */
 
+/*
+   State shared between the support controls and the unified form.
+   Set by setupSupportTicketControls() on every ticket render;
+   stays null for users who cannot manage tickets (employees).
+*/
+let supportFormState = null;
+
+/* Which ticket fields has the agent changed since the last load? */
+
+function getPendingTicketChanges() {
+
+    const changes = {};
+
+    if (!supportFormState) {
+        return changes;
+    }
+
+    const {
+        canUpdate,
+        canAssign,
+        initial
+    } = supportFormState;
+
+    if (canUpdate) {
+
+        const status =
+            document.getElementById(
+                "supportStatus"
+            ).value;
+
+        const priority =
+            document.getElementById(
+                "supportPriority"
+            ).value;
+
+        if (status !== initial.status) {
+            changes.status = status;
+        }
+
+        if (priority !== initial.priority) {
+            changes.priority = priority;
+        }
+    }
+
+    if (canAssign) {
+
+        const agent =
+            document.getElementById(
+                "supportAgent"
+            ).value;
+
+        if (agent !== initial.agent) {
+
+            changes.assigned_agent_id =
+                agent === ""
+                    ? null
+                    : Number(agent);
+        }
+    }
+
+    return changes;
+}
+
+/* Keep the button label honest about what a click will do */
+
+function refreshUnifiedSubmitLabel() {
+
+    const label =
+        document.getElementById(
+            "commentSubmitLabel"
+        );
+
+    const comment =
+        document.getElementById(
+            "comment"
+        );
+
+    const commentLabel =
+        document.getElementById(
+            "commentLabel"
+        );
+
+    if (!label || !comment) {
+        return;
+    }
+
+    if (!supportFormState) {
+
+        label.textContent =
+            "Send Comment";
+
+        return;
+    }
+
+    const hasChanges =
+        Object.keys(
+            getPendingTicketChanges()
+        ).length > 0;
+
+    const hasComment =
+        comment.value.trim() !== "";
+
+    if (commentLabel) {
+
+        commentLabel.textContent =
+            "Add a Comment (optional)";
+    }
+
+    if (hasChanges && hasComment) {
+
+        label.textContent =
+            "Save & Send Comment";
+
+    } else if (hasChanges) {
+
+        label.textContent =
+            "Save Changes";
+
+    } else if (hasComment) {
+
+        label.textContent =
+            "Send Comment";
+
+    } else {
+
+        label.textContent =
+            "Update Ticket";
+    }
+}
+
+function setFormMessage(
+    text,
+    isError = false
+) {
+
+    const element =
+        document.getElementById(
+            "commentFormMessage"
+        );
+
+    if (!element) {
+        return;
+    }
+
+    element.textContent =
+        text;
+
+    element.className =
+        isError
+            ? "form-message error"
+            : "form-message";
+}
+
 function setupCommentForm() {
 
     const form =
@@ -2810,39 +3457,61 @@ function setupCommentForm() {
             "commentForm"
         );
 
-
     if (!form) {
         return;
     }
-
 
     const comment =
         document.getElementById(
             "comment"
         );
 
-
     const commentCount =
         document.getElementById(
             "commentCount"
         );
 
+    const submitButton =
+        document.getElementById(
+            "commentSubmit"
+        );
 
-    if (
-        comment &&
-        commentCount
-    ) {
+    const submitLabel =
+        document.getElementById(
+            "commentSubmitLabel"
+        );
 
-        comment.addEventListener(
-            "input",
-            () => {
+    comment.addEventListener(
+        "input",
+        () => {
+
+            if (commentCount) {
 
                 commentCount.textContent =
                     comment.value.length;
             }
-        );
-    }
 
+            refreshUnifiedSubmitLabel();
+        }
+    );
+
+    [
+        "supportStatus",
+        "supportPriority",
+        "supportAgent"
+    ].forEach(id => {
+
+        const select =
+            document.getElementById(id);
+
+        if (select) {
+
+            select.addEventListener(
+                "change",
+                refreshUnifiedSubmitLabel
+            );
+        }
+    });
 
     form.addEventListener(
         "submit",
@@ -2850,42 +3519,99 @@ function setupCommentForm() {
 
             event.preventDefault();
 
-
             const message =
-                comment.value
-                    .trim();
+                comment.value.trim();
 
+            const changes =
+                getPendingTicketChanges();
 
-            if (!message) {
+            const hasChanges =
+                Object.keys(changes).length > 0;
+
+            if (
+                !message &&
+                !hasChanges
+            ) {
+
+                setFormMessage(
+                    supportFormState
+                        ? "Change a field or write a comment first."
+                        : "Please write a comment first.",
+                    true
+                );
+
                 return;
             }
-
 
             const params =
                 new URLSearchParams(
                     window.location.search
                 );
 
-
             const ticketId =
                 params.get(
                     "id"
                 );
 
-
             if (!ticketId) {
                 return;
             }
 
+            /*
+               Field changes (with an optional comment) go to the
+               ticket PATCH endpoint as ONE atomic request.
+               A plain comment keeps using the comments endpoint,
+               which is also what employees use.
+            */
+
+            let url;
+            let method;
+            let payload;
+
+            if (hasChanges) {
+
+                url =
+                    `/api/tickets/${encodeURIComponent(ticketId)}`;
+
+                method =
+                    "PATCH";
+
+                payload =
+                    { ...changes };
+
+                if (message) {
+                    payload.comment = message;
+                }
+
+            } else {
+
+                url =
+                    `/api/tickets/${encodeURIComponent(ticketId)}/comments`;
+
+                method =
+                    "POST";
+
+                payload =
+                    { message };
+            }
+
+            const idleLabel =
+                submitLabel.textContent;
+
+            submitButton.disabled =
+                true;
+
+            submitLabel.textContent =
+                "Saving...";
+
+            setFormMessage("");
 
             try {
 
                 await apiRequest(
-                    `/api/tickets/${encodeURIComponent(
-                        ticketId
-                    )}/comments`,
+                    url,
                     {
-                        method: "POST",
+                        method,
 
                         headers: {
                             "Content-Type":
@@ -2893,17 +3619,14 @@ function setupCommentForm() {
                         },
 
                         body:
-                            JSON.stringify({
-                                message:
-                                    message
-                            })
+                            JSON.stringify(
+                                payload
+                            )
                     }
                 );
 
-
                 comment.value =
                     "";
-
 
                 if (commentCount) {
 
@@ -2911,20 +3634,39 @@ function setupCommentForm() {
                         "0";
                 }
 
-
+                /* Reloads the ticket and resets the change baseline */
                 await renderTicketDetails();
 
+                setFormMessage(
+                    hasChanges && message
+                        ? "Ticket updated and comment sent."
+                        : hasChanges
+                            ? "Changes saved successfully."
+                            : "Comment sent."
+                );
 
             } catch (error) {
 
-                alert(
-                    error.message
+                /* Nothing is cleared on failure, so the agent
+                   keeps their comment text and field edits. */
+                submitLabel.textContent =
+                    idleLabel;
+
+                setFormMessage(
+                    error.message,
+                    true
                 );
+
+            } finally {
+
+                submitButton.disabled =
+                    false;
+
+                refreshUnifiedSubmitLabel();
             }
         }
     );
 }
-
 
 /* =========================================================
    SECURITY HELPER
@@ -3556,18 +4298,6 @@ async function setupSupportTicketControls(
             );
 
 
-        const saveButton =
-            document.getElementById(
-                "saveSupportChanges"
-            );
-
-
-        const message =
-            document.getElementById(
-                "supportUpdateMessage"
-            );
-
-
         if (statusSelect) {
 
             statusSelect.value =
@@ -3668,131 +4398,39 @@ async function setupSupportTicketControls(
         }
 
 
-        if (!saveButton) {
-
-            console.error(
-                "Support management save button was not found."
-            );
-
-            return;
-        }
-
-
         /*
-           renderTicketDetails() can run more than once.
-           Do not attach multiple click handlers to
-           the same Save Changes button.
+           Record what the controls looked like on load so the
+           unified form can tell which fields the agent changed.
+           (renderTicketDetails() runs again after every save,
+           which refreshes this baseline.)
         */
 
-        if (
-            saveButton.dataset.managementBound ===
-            "true"
-        ) {
+        supportFormState = {
 
-            return;
-        }
+            canUpdate,
 
+            canAssign,
 
-        saveButton.dataset.managementBound =
-            "true";
+            initial: {
 
+                status:
+                    statusSelect
+                        ? statusSelect.value
+                        : "",
 
-        saveButton.addEventListener(
-            "click",
-            async () => {
+                priority:
+                    prioritySelect
+                        ? prioritySelect.value
+                        : "",
 
-                const updateData =
-                    {};
-
-
-                if (canUpdate) {
-
-                    updateData.status =
-                        statusSelect.value;
-
-                    updateData.priority =
-                        prioritySelect.value;
-                }
-
-
-                if (canAssign) {
-
-                    updateData.assigned_agent_id =
-                        agentSelect.value === ""
-                            ? null
-                            : Number(
-                                agentSelect.value
-                            );
-                }
-
-
-                saveButton.disabled =
-                    true;
-
-
-                saveButton.textContent =
-                    "Saving...";
-
-
-                if (message) {
-
-                    message.textContent =
-                        "";
-                }
-
-
-                try {
-
-                    await apiRequest(
-                        `/api/tickets/${encodeURIComponent(
-                            ticket.id
-                        )}`,
-                        {
-                            method: "PATCH",
-
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify(
-                                    updateData
-                                )
-                        }
-                    );
-
-
-                    if (message) {
-
-                        message.textContent =
-                            "Changes saved successfully.";
-                    }
-
-
-                    await renderTicketDetails();
-
-
-                } catch (error) {
-
-                    if (message) {
-
-                        message.textContent =
-                            error.message;
-                    }
-
-                } finally {
-
-                    saveButton.disabled =
-                        false;
-
-                    saveButton.textContent =
-                        "Save Changes";
-                }
-
+                agent:
+                    agentSelect
+                        ? agentSelect.value
+                        : ""
             }
-        );
+        };
 
+        refreshUnifiedSubmitLabel();
 
     } catch (error) {
 

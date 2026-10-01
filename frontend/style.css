@@ -3284,6 +3284,32 @@ footer {
 }
 
 
+/* Management fields now live inside the comment form */
+
+.comment-form .support-management {
+    margin: 0 0 20px;
+}
+
+.comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.form-message {
+    font-size: 12px;
+    color: #166534;
+}
+
+.form-message.error {
+    color: #b91c1c;
+}
+
+.submit-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* =========================================================
    RESPONSIVE
 ========================================================= */

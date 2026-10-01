@@ -44,6 +44,8 @@ tickets_bp = Blueprint(
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
+MAX_COMMENT_LENGTH = 1000
+
 
 ALLOWED_EXTENSIONS = {
     "png",
@@ -370,7 +372,15 @@ def serialize_ticket(ticket):
     history = []
 
 
-    for item in ticket.history:
+    # The relationship has no ORDER BY, so sort explicitly:
+    # the activity feed must be chronological.
+    for item in sorted(
+        ticket.history,
+        key=lambda h: (
+            h.created_at,
+            h.id
+        )
+    ):
 
         history.append({
 
@@ -1015,7 +1025,8 @@ def update_ticket(
     allowed_fields = {
         "status",
         "priority",
-        "assigned_agent_id"
+        "assigned_agent_id",
+        "comment"
     }
 
 
@@ -1372,6 +1383,71 @@ def update_ticket(
 
             db.session.add(
                 history
+            )
+
+
+    # -----------------------------------------------------
+    # OPTIONAL COMMENT (unified update)
+    # -----------------------------------------------------
+    # Lets the UI save field changes and post a comment in one
+    # request. Everything below is committed together, so a
+    # failure never leaves the ticket half-updated.
+
+    if "comment" in data:
+
+        comment_text = str(
+            data.get(
+                "comment"
+            ) or ""
+        ).strip()
+
+
+        if comment_text:
+
+            if not has_permission(
+                user,
+                "comments.create"
+            ):
+
+                return jsonify({
+                    "success": False,
+                    "message": "You do not have permission to add comments."
+                }), 403
+
+
+            if len(comment_text) > MAX_COMMENT_LENGTH:
+
+                return jsonify({
+                    "success": False,
+                    "message": "Comment is too long. Maximum is 1000 characters."
+                }), 400
+
+
+            db.session.add(
+                Comment(
+                    ticket_id=
+                        ticket.id,
+
+                    user_id=
+                        user.id,
+
+                    message=
+                        comment_text
+                )
+            )
+
+
+            db.session.add(
+                TicketHistory(
+                    ticket_id=
+                        ticket.id,
+
+                    user_id=
+                        user.id,
+
+                    action=
+                        "Comment Added"
+                )
             )
 
 

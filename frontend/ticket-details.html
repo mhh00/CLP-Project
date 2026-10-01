@@ -244,67 +244,10 @@
                 </div>
 
 
-                <div class="activity-list">
-
-
-                    <div class="activity-item">
-
-                        <div class="activity-marker">
-                            ✓
-                        </div>
-
-                        <div class="activity-content">
-
-                            <div class="activity-top">
-
-                                <strong>
-                                    Ticket Submitted
-                                </strong>
-
-                                <span id="ticketSubmittedTime">
-                                    —
-                                </span>
-
-                            </div>
-
-                            <p>
-                                Ticket submitted by Employee.
-                            </p>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="activity-item">
-
-                        <div class="activity-marker pending">
-                            •
-                        </div>
-
-                        <div class="activity-content">
-
-                            <div class="activity-top">
-
-                                <strong>
-                                    Waiting for IT Support
-                                </strong>
-
-                                <span>
-                                    Current
-                                </span>
-
-                            </div>
-
-                            <p>
-                                Your ticket is currently waiting
-                                to be reviewed by an IT support agent.
-                            </p>
-
-                        </div>
-
-                    </div>
-
+                <div
+                    id="activityList"
+                    class="activity-list"
+                >
                 </div>
 
             </section>
@@ -328,123 +271,6 @@
 
                 </div>
 
-                <!-- =====================================================
-                IT SUPPORT MANAGEMENT
-                ====================================================== -->
-
-                <section
-                    id="supportManagement"
-                    class="support-management"
-                    hidden
-                >
-
-                    <h3>
-                        Ticket Management
-                    </h3>
-
-
-                    <div class="support-management-grid">
-
-                        <div class="support-management-field">
-
-                            <label for="supportStatus">
-                                Status
-                            </label>
-
-                            <select
-                                id="supportStatus"
-                            >
-
-                                <option value="Open">
-                                    Open
-                                </option>
-
-                                <option value="In Progress">
-                                    In Progress
-                                </option>
-
-                                <option value="Resolved">
-                                    Resolved
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <div class="support-management-field">
-
-                            <label for="supportPriority">
-                                Priority
-                            </label>
-
-                            <select
-                                id="supportPriority"
-                            >
-
-                                <option value="Low">
-                                    Low
-                                </option>
-
-                                <option value="Medium">
-                                    Medium
-                                </option>
-
-                                <option value="High">
-                                    High
-                                </option>
-
-                                <option value="Critical">
-                                    Critical
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <div class="support-management-field">
-
-                            <label for="supportAgent">
-                                Assigned Agent
-                            </label>
-
-                            <select
-                                id="supportAgent"
-                            >
-
-                                <option value="">
-                                    Not Assigned
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="support-management-actions">
-
-                        <button
-                            type="button"
-                            id="saveSupportChanges"
-                            class="support-save-button"
-                        >
-                            Save Changes
-                        </button>
-
-
-                        <span
-                            id="supportUpdateMessage"
-                            class="support-update-message"
-                        ></span>
-
-                    </div>
-
-                </section>
-
-
                 <div
                     id="commentsContainer"
                     class="comments-container"
@@ -452,12 +278,106 @@
                 </div>
 
 
+                <!-- Single form: ticket management fields (IT support
+                     only) and the comment box share one submit button. -->
+
                 <form
                     id="commentForm"
                     class="comment-form"
                 >
 
-                    <label for="comment">
+                    <section
+                        id="supportManagement"
+                        class="support-management"
+                        hidden
+                    >
+
+                        <h3>
+                            Ticket Management
+                        </h3>
+
+
+                        <div class="support-management-grid">
+
+                            <div class="support-management-field">
+
+                                <label for="supportStatus">
+                                    Status
+                                </label>
+
+                                <select id="supportStatus">
+
+                                    <option value="Open">
+                                        Open
+                                    </option>
+
+                                    <option value="In Progress">
+                                        In Progress
+                                    </option>
+
+                                    <option value="Resolved">
+                                        Resolved
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="support-management-field">
+
+                                <label for="supportPriority">
+                                    Priority
+                                </label>
+
+                                <select id="supportPriority">
+
+                                    <option value="Low">
+                                        Low
+                                    </option>
+
+                                    <option value="Medium">
+                                        Medium
+                                    </option>
+
+                                    <option value="High">
+                                        High
+                                    </option>
+
+                                    <option value="Critical">
+                                        Critical
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="support-management-field">
+
+                                <label for="supportAgent">
+                                    Assigned Agent
+                                </label>
+
+                                <select id="supportAgent">
+
+                                    <option value="">
+                                        Not Assigned
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+
+                    <label
+                        for="comment"
+                        id="commentLabel"
+                    >
                         Add a Comment
                     </label>
 
@@ -465,7 +385,6 @@
                         id="comment"
                         placeholder="Write a message to the IT support team..."
                         maxlength="1000"
-                        required
                     ></textarea>
 
                     <div class="comment-footer">
@@ -480,17 +399,30 @@
 
                         </span>
 
-                        <button
-                            type="submit"
-                            class="submit-button"
-                        >
-                            Send Comment
+                        <div class="comment-actions">
 
-                            <span class="arrow">
-                                →
-                            </span>
+                            <span
+                                id="commentFormMessage"
+                                class="form-message"
+                                role="status"
+                            ></span>
 
-                        </button>
+                            <button
+                                type="submit"
+                                id="commentSubmit"
+                                class="submit-button"
+                            >
+                                <span id="commentSubmitLabel">
+                                    Send Comment
+                                </span>
+
+                                <span class="arrow">
+                                    →
+                                </span>
+
+                            </button>
+
+                        </div>
 
                     </div>
 
