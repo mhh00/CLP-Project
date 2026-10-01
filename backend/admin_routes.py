@@ -1,9 +1,13 @@
-from flask import Blueprint, jsonify
+from datetime import datetime, timezone
 
-from sqlalchemy import func
+from flask import Blueprint, jsonify, request
+
+from sqlalchemy import func, or_
+
+from werkzeug.security import generate_password_hash
 
 from extensions import db
-from models import User, Role, Ticket
+from models import User, Role, Ticket, AuditLog
 
 from auth import get_user_from_session
 
@@ -36,7 +40,126 @@ def get_admin_user():
         return None
 
 
+    permissions = {
+        permission.name
+        for permission in user.role.permissions
+    }
+
+
+    if "users.manage" not in permissions:
+        return None
+
+
     return user
+
+
+# =========================================================
+# AUDIT LOG HELPER
+# =========================================================
+
+def create_audit_log(
+    user,
+    action,
+    details
+):
+
+    audit_log = AuditLog(
+        user_id=user.id,
+        action=action,
+        details=details,
+        ip_address=request.remote_addr,
+        user_agent=request.headers.get(
+            "User-Agent"
+        ),
+        created_at=datetime.now(timezone.utc)
+    )
+
+
+    db.session.add(
+        audit_log
+    )
+
+
+# =========================================================
+# USER SERIALIZATION
+# =========================================================
+
+def serialize_user(
+    user
+):
+
+    return {
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "role": (
+            user.role.name
+            if user.role
+            else "Unknown"
+        ),
+        "isActive": user.is_active,
+        "officeNumber": user.office_number,
+        "officeName": user.office_name,
+        "officeLocation": user.office_location,
+        "createdAt": (
+            user.created_at.isoformat()
+            if user.created_at
+            else None
+        )
+    }
+
+
+# =========================================================
+# VALIDATION HELPERS
+# =========================================================
+
+ALLOWED_ROLES = {
+    "Employee",
+    "IT Support",
+    "Administrator"
+}
+
+
+def get_request_data():
+
+    data = request.get_json(
+        silent=True
+    )
+
+
+    if not isinstance(data, dict):
+
+        return None, (
+            jsonify({
+                "success": False,
+                "message": "Invalid request."
+            }),
+            400
+        )
+
+
+    return data, None
+
+
+def clean_optional_text(
+    value,
+    maximum_length
+):
+
+    if value is None:
+        return None
+
+
+    value = str(
+        value
+    ).strip()
+
+
+    if not value:
+        return None
+
+
+    return value[:maximum_length]
 
 
 # =========================================================
@@ -60,10 +183,6 @@ def dashboard_stats():
         }), 403
 
 
-    # -----------------------------------------------------
-    # FIND ROLE IDS
-    # -----------------------------------------------------
-
     employee_role = db.session.scalar(
         db.select(Role).where(
             Role.name == "Employee"
@@ -84,10 +203,6 @@ def dashboard_stats():
         )
     )
 
-
-    # -----------------------------------------------------
-    # USER COUNTS
-    # -----------------------------------------------------
 
     total_users = db.session.scalar(
         db.select(
@@ -135,10 +250,6 @@ def dashboard_stats():
         ) or 0
 
 
-    # -----------------------------------------------------
-    # TICKET COUNTS
-    # -----------------------------------------------------
-
     total_tickets = db.session.scalar(
         db.select(
             func.count(Ticket.id)
@@ -173,10 +284,6 @@ def dashboard_stats():
     ) or 0
 
 
-    # -----------------------------------------------------
-    # RESPONSE
-    # -----------------------------------------------------
-
     return jsonify({
         "success": True,
 
@@ -193,4 +300,745 @@ def dashboard_stats():
             "inProgress": in_progress_tickets,
             "resolved": resolved_tickets
         }
+    }), 200
+
+
+# =========================================================
+# LIST USERS
+# =========================================================
+
+@admin_bp.route(
+    "/users",
+    methods=["GET"]
+)
+def list_users():
+
+    admin = get_admin_user()
+
+
+    if admin is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    users = db.session.scalars(
+        db.select(User)
+        .order_by(
+            User.username.asc()
+        )
+    ).all()
+
+
+    return jsonify({
+        "success": True,
+        "users": [
+            serialize_user(user)
+            for user in users
+        ]
+    }), 200
+
+
+# =========================================================
+# CREATE USER
+# =========================================================
+
+@admin_bp.route(
+    "/users",
+    methods=["POST"]
+)
+def create_user():
+
+    admin = get_admin_user()
+
+
+    if admin is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    data, error = get_request_data()
+
+    if error is not None:
+        return error
+
+
+    username = str(
+        data.get("username", "")
+    ).strip()
+
+
+    email = str(
+        data.get("email", "")
+    ).strip()
+
+
+    password = str(
+        data.get("password", "")
+    )
+
+
+    role_name = str(
+        data.get("role", "")
+    ).strip()
+
+
+    if not username or not email or not password:
+
+        return jsonify({
+            "success": False,
+            "message": "Username, email and password are required."
+        }), 400
+
+
+    if len(username) > 50:
+
+        return jsonify({
+            "success": False,
+            "message": "Username cannot exceed 50 characters."
+        }), 400
+
+
+    if len(email) > 120 or "@" not in email:
+
+        return jsonify({
+            "success": False,
+            "message": "Enter a valid email address."
+        }), 400
+
+
+    if len(password) < 8:
+
+        return jsonify({
+            "success": False,
+            "message": "Password must contain at least 8 characters."
+        }), 400
+
+
+    if role_name not in ALLOWED_ROLES:
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid role selected."
+        }), 400
+
+
+    existing_username = db.session.scalar(
+        db.select(User).where(
+            User.username == username
+        )
+    )
+
+
+    if existing_username is not None:
+
+        return jsonify({
+            "success": False,
+            "message": "Username is already in use."
+        }), 409
+
+
+    existing_email = db.session.scalar(
+        db.select(User).where(
+            User.email == email
+        )
+    )
+
+
+    if existing_email is not None:
+
+        return jsonify({
+            "success": False,
+            "message": "Email is already in use."
+        }), 409
+
+
+    role = db.session.scalar(
+        db.select(Role).where(
+            Role.name == role_name
+        )
+    )
+
+
+    if role is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Selected role does not exist."
+        }), 400
+
+
+    user = User(
+        username=username,
+        email=email,
+        password_hash=generate_password_hash(
+            password
+        ),
+        role_id=role.id,
+        is_active=True,
+        office_number=clean_optional_text(
+            data.get("officeNumber"),
+            30
+        ),
+        office_name=clean_optional_text(
+            data.get("officeName"),
+            100
+        ),
+        office_location=clean_optional_text(
+            data.get("officeLocation"),
+            100
+        )
+    )
+
+
+    db.session.add(
+        user
+    )
+
+
+    db.session.flush()
+
+
+    create_audit_log(
+        admin,
+        "User Created",
+        (
+            f"Created user '{user.username}' "
+            f"with role '{role.name}'."
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+        "success": True,
+        "message": "User created successfully.",
+        "user": serialize_user(user)
+    }), 201
+
+
+# =========================================================
+# UPDATE USER
+# =========================================================
+
+@admin_bp.route(
+    "/users/<int:user_id>",
+    methods=["PATCH"]
+)
+def update_user(
+    user_id
+):
+
+    admin = get_admin_user()
+
+
+    if admin is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    user = db.session.get(
+        User,
+        user_id
+    )
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "User not found."
+        }), 404
+
+
+    data, error = get_request_data()
+
+    if error is not None:
+        return error
+
+
+    changes = []
+
+
+    if "username" in data:
+
+        username = str(
+            data.get("username", "")
+        ).strip()
+
+
+        if not username:
+
+            return jsonify({
+                "success": False,
+                "message": "Username cannot be empty."
+            }), 400
+
+
+        if len(username) > 50:
+
+            return jsonify({
+                "success": False,
+                "message": "Username cannot exceed 50 characters."
+            }), 400
+
+
+        duplicate = db.session.scalar(
+            db.select(User).where(
+                User.username == username,
+                User.id != user.id
+            )
+        )
+
+
+        if duplicate is not None:
+
+            return jsonify({
+                "success": False,
+                "message": "Username is already in use."
+            }), 409
+
+
+        if username != user.username:
+
+            changes.append(
+                f"username: {user.username} -> {username}"
+            )
+
+            user.username = username
+
+
+    if "email" in data:
+
+        email = str(
+            data.get("email", "")
+        ).strip()
+
+
+        if len(email) > 120 or "@" not in email:
+
+            return jsonify({
+                "success": False,
+                "message": "Enter a valid email address."
+            }), 400
+
+
+        duplicate = db.session.scalar(
+            db.select(User).where(
+                User.email == email,
+                User.id != user.id
+            )
+        )
+
+
+        if duplicate is not None:
+
+            return jsonify({
+                "success": False,
+                "message": "Email is already in use."
+            }), 409
+
+
+        if email != user.email:
+
+            changes.append(
+                f"email: {user.email} -> {email}"
+            )
+
+            user.email = email
+
+
+    if "role" in data:
+
+        role_name = str(
+            data.get("role", "")
+        ).strip()
+
+
+        if role_name not in ALLOWED_ROLES:
+
+            return jsonify({
+                "success": False,
+                "message": "Invalid role selected."
+            }), 400
+
+
+        if user.role is None:
+
+            current_role_name = None
+
+        else:
+
+            current_role_name = user.role.name
+
+
+        if role_name != current_role_name:
+
+            if (
+                user.id == admin.id
+                and role_name != "Administrator"
+            ):
+
+                return jsonify({
+                    "success": False,
+                    "message": "You cannot remove your own Administrator role."
+                }), 400
+
+
+            if current_role_name == "Administrator":
+
+                administrator_count = db.session.scalar(
+                    db.select(
+                        func.count(User.id)
+                    ).where(
+                        User.role_id == user.role_id
+                    )
+                ) or 0
+
+
+                if administrator_count <= 1:
+
+                    return jsonify({
+                        "success": False,
+                        "message": "The system must keep at least one Administrator account."
+                    }), 400
+
+
+            new_role = db.session.scalar(
+                db.select(Role).where(
+                    Role.name == role_name
+                )
+            )
+
+
+            if new_role is None:
+
+                return jsonify({
+                    "success": False,
+                    "message": "Selected role does not exist."
+                }), 400
+
+
+            changes.append(
+                f"role: {current_role_name} -> {role_name}"
+            )
+
+            user.role_id = new_role.id
+
+
+    office_fields = [
+        (
+            "officeNumber",
+            "office_number",
+            30,
+            "office number"
+        ),
+        (
+            "officeName",
+            "office_name",
+            100,
+            "office name"
+        ),
+        (
+            "officeLocation",
+            "office_location",
+            100,
+            "office location"
+        )
+    ]
+
+
+    for request_key, model_field, maximum_length, display_name in office_fields:
+
+        if request_key not in data:
+            continue
+
+
+        value = clean_optional_text(
+            data.get(request_key),
+            maximum_length
+        )
+
+
+        old_value = getattr(
+            user,
+            model_field
+        )
+
+
+        if value != old_value:
+
+            changes.append(
+                f"{display_name} updated"
+            )
+
+            setattr(
+                user,
+                model_field,
+                value
+            )
+
+
+    if not changes:
+
+        return jsonify({
+            "success": True,
+            "message": "No changes were made.",
+            "user": serialize_user(user)
+        }), 200
+
+
+    create_audit_log(
+        admin,
+        "User Updated",
+        (
+            f"Updated user '{user.username}': "
+            + "; ".join(changes)
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+        "success": True,
+        "message": "User updated successfully.",
+        "user": serialize_user(user)
+    }), 200
+
+
+# =========================================================
+# CHANGE USER STATUS
+# =========================================================
+
+@admin_bp.route(
+    "/users/<int:user_id>/status",
+    methods=["PATCH"]
+)
+def change_user_status(
+    user_id
+):
+
+    admin = get_admin_user()
+
+
+    if admin is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    user = db.session.get(
+        User,
+        user_id
+    )
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "User not found."
+        }), 404
+
+
+    data, error = get_request_data()
+
+    if error is not None:
+        return error
+
+
+    if "isActive" not in data:
+
+        return jsonify({
+            "success": False,
+            "message": "Account status is required."
+        }), 400
+
+
+    is_active = data.get(
+        "isActive"
+    )
+
+
+    if not isinstance(
+        is_active,
+        bool
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Account status must be true or false."
+        }), 400
+
+
+    if user.id == admin.id and not is_active:
+
+        return jsonify({
+            "success": False,
+            "message": "You cannot disable your own Administrator account."
+        }), 400
+
+
+    if (
+        user.role is not None
+        and user.role.name == "Administrator"
+        and user.is_active
+        and not is_active
+    ):
+
+        active_administrators = db.session.scalar(
+            db.select(
+                func.count(User.id)
+            ).where(
+                User.role_id == user.role_id,
+                User.is_active.is_(True)
+            )
+        ) or 0
+
+
+        if active_administrators <= 1:
+
+            return jsonify({
+                "success": False,
+                "message": "The system must keep at least one active Administrator."
+            }), 400
+
+
+    if user.is_active == is_active:
+
+        return jsonify({
+            "success": True,
+            "message": "Account status is already set.",
+            "user": serialize_user(user)
+        }), 200
+
+
+    old_status = (
+        "Active"
+        if user.is_active
+        else "Disabled"
+    )
+
+    new_status = (
+        "Active"
+        if is_active
+        else "Disabled"
+    )
+
+
+    user.is_active = is_active
+
+
+    create_audit_log(
+        admin,
+        "User Status Changed",
+        (
+            f"Changed user '{user.username}' "
+            f"status from '{old_status}' "
+            f"to '{new_status}'."
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+        "success": True,
+        "message": f"User {new_status.lower()} successfully.",
+        "user": serialize_user(user)
+    }), 200
+
+
+# =========================================================
+# RESET PASSWORD
+# =========================================================
+
+@admin_bp.route(
+    "/users/<int:user_id>/reset-password",
+    methods=["POST"]
+)
+def reset_password(
+    user_id
+):
+
+    admin = get_admin_user()
+
+
+    if admin is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    user = db.session.get(
+        User,
+        user_id
+    )
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "User not found."
+        }), 404
+
+
+    data, error = get_request_data()
+
+    if error is not None:
+        return error
+
+
+    password = str(
+        data.get("password", "")
+    )
+
+
+    if len(password) < 8:
+
+        return jsonify({
+            "success": False,
+            "message": "Password must contain at least 8 characters."
+        }), 400
+
+
+    user.password_hash = generate_password_hash(
+        password
+    )
+
+
+    create_audit_log(
+        admin,
+        "Password Reset",
+        (
+            f"Reset password for user "
+            f"'{user.username}'."
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+        "success": True,
+        "message": "Password reset successfully."
     }), 200
