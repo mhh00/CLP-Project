@@ -26,85 +26,94 @@
          NAVBAR
     ====================================================== -->
 
-    <nav class="navbar">
+    <header class="navbar">
 
-        <div class="navbar-left">
+    <div class="brand">
 
-            <a
-                href="support-dashboard.html"
-                class="brand"
-            >
-
-                <div class="brand-icon">
-                    🛡
-                </div>
-
-                <div class="brand-text">
-
-                    <strong>
-                        Secure IT Helpdesk
-                    </strong>
-
-                    <span>
-                        IT Support
-                    </span>
-
-                </div>
-
-            </a>
-
-
-            <div class="nav-links">
-
-                <a
-                    href="support-dashboard.html"
-                    class="nav-link active"
-                >
-                    Dashboard
-                </a>
-
-                <a
-                    href="support-dashboard.html#ticketQueue"
-                    class="nav-link"
-                >
-                    Ticket Queue
-                </a>
-
-            </div>
-
+        <div class="brand-icon">
+            🛡
         </div>
 
 
-        <div class="user-area">
+        <div class="brand-text">
 
-            <div
-                class="user-avatar"
-                id="userAvatar"
-            ></div>
+            <strong>
+                Secure IT Helpdesk
+            </strong>
 
-            <div class="user-info">
-
-                <strong id="userName">
-                    Loading...
-                </strong>
-
-                <span id="userEmail">
-                    Loading...
-                </span>
-
-            </div>
-
-            <button
-                type="button"
-                class="logout-button"
-                onclick="logout()"
-            >
-                Logout
-            </button>
+            <span>
+                IT Support
+            </span>
 
         </div>
+
+    </div>
+
+
+    <nav class="main-navigation">
+
+        <a
+            href="support-dashboard.html"
+            id="navDashboard"
+            class="nav-link"
+        >
+            Dashboard
+        </a>
+
+
+        <a
+            href="support-dashboard.html#ticketQueue"
+            id="navTickets"
+            class="nav-link"
+        >
+            Ticket Queue
+        </a>
+
+
+        <a
+            href="index.html"
+            id="navSubmit"
+            class="nav-link"
+            hidden
+        >
+            Submit Ticket
+        </a>
 
     </nav>
+
+
+    <div class="user-area">
+
+        <div
+            class="user-avatar"
+            id="userAvatar"
+        ></div>
+
+
+        <div class="user-info">
+
+            <strong id="userName">
+                Loading...
+            </strong>
+
+            <span id="userEmail">
+                Loading...
+            </span>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="logout-button"
+            onclick="logout()"
+        >
+            Logout
+        </button>
+
+    </div>
+
+</header>
 
 
     <!-- =====================================================
