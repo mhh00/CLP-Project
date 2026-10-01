@@ -35,6 +35,16 @@ def get_user_from_session():
         return None
 
 
+    if (
+        session.get("session_version")
+        != user.session_version
+    ):
+
+        session.clear()
+
+        return None
+
+
     if not user.is_active:
 
         session.clear()
@@ -128,6 +138,9 @@ def login():
     session.permanent = True
 
     session["user_id"] = user.id
+
+    session["session_version"] =
+        user.session_version
 
 
     # -----------------------------------------------------
