@@ -1047,10 +1047,9 @@ def get_ticket(
 
             if ticket.first_response_at is None:
 
-                ticket.first_response_at =
-                    datetime.now(
-                        timezone.utc
-                    )
+                ticket.first_response_at = datetime.now(
+                    timezone.utc
+                )
 
             db.session.add(
                 TicketHistory(
