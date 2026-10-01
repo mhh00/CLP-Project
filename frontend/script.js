@@ -25,6 +25,9 @@ let dashboardTickets = [];
 let myTickets = [];
 
 
+let currentTicketUser = null;
+
+
 /* =========================================================
    API REQUEST
 ========================================================= */
@@ -1241,6 +1244,226 @@ async function setupMyTickets() {
 
 
 /* =========================================================
+   TICKET USER INFORMATION
+========================================================= */
+
+function closeTicketUserModal() {
+
+    const modal =
+        document.getElementById(
+            "ticketUserModal"
+        );
+
+    if (modal) {
+        modal.hidden = true;
+    }
+}
+
+
+function openTicketUserModal(
+    ticket
+) {
+
+    const modal =
+        document.getElementById(
+            "ticketUserModal"
+        );
+
+    if (!modal || !ticket) {
+        return;
+    }
+
+    const name =
+        document.getElementById(
+            "ticketUserName"
+        );
+
+    const role =
+        document.getElementById(
+            "ticketUserRole"
+        );
+
+    const email =
+        document.getElementById(
+            "ticketUserEmail"
+        );
+
+    const office =
+        document.getElementById(
+            "ticketUserOffice"
+        );
+
+    const avatar =
+        document.getElementById(
+            "ticketUserAvatar"
+        );
+
+    const username =
+        ticket.creator ||
+        "Unknown User";
+
+    if (name) {
+        name.textContent =
+            username;
+    }
+
+    if (role) {
+        role.textContent =
+            ticket.creatorRole ||
+            "Employee";
+    }
+
+    if (email) {
+        email.textContent =
+            ticket.creatorEmail ||
+            "—";
+    }
+
+    if (office) {
+        office.textContent =
+            ticket.creatorOffice ||
+            "Not assigned yet";
+    }
+
+    if (avatar) {
+        avatar.textContent =
+            username
+                .charAt(0)
+                .toUpperCase();
+    }
+
+    modal.hidden = false;
+}
+
+
+function setupTicketUser(
+    ticket
+) {
+
+    const userButton =
+        document.getElementById(
+            "ticketCreator"
+        );
+
+    if (!userButton) {
+        return;
+    }
+
+    currentTicketUser =
+        ticket;
+
+    const username =
+        ticket.creator ||
+        "Unknown User";
+
+    userButton.textContent =
+        username;
+
+    userButton.dataset.userId =
+        ticket.creatorId
+            ? String(ticket.creatorId)
+            : "";
+
+    userButton.setAttribute(
+        "aria-label",
+        "View information for " +
+        username
+    );
+
+    if (
+        userButton.dataset.bound !==
+        "true"
+    ) {
+
+        userButton.dataset.bound =
+            "true";
+
+        userButton.addEventListener(
+            "click",
+            () => {
+
+                openTicketUserModal(
+                    currentTicketUser
+                );
+
+            }
+        );
+    }
+}
+
+
+function setupTicketUserModal() {
+
+    const modal =
+        document.getElementById(
+            "ticketUserModal"
+        );
+
+    const closeButton =
+        document.getElementById(
+            "ticketUserModalClose"
+        );
+
+    if (!modal) {
+        return;
+    }
+
+    if (
+        closeButton &&
+        closeButton.dataset.bound !==
+            "true"
+    ) {
+
+        closeButton.dataset.bound =
+            "true";
+
+        closeButton.addEventListener(
+            "click",
+            closeTicketUserModal
+        );
+    }
+
+    if (
+        modal.dataset.bound !==
+        "true"
+    ) {
+
+        modal.dataset.bound =
+            "true";
+
+        modal.addEventListener(
+            "click",
+            event => {
+
+                if (
+                    event.target ===
+                    modal
+                ) {
+                    closeTicketUserModal();
+                }
+
+            }
+        );
+
+        document.addEventListener(
+            "keydown",
+            event => {
+
+                if (
+                    event.key ===
+                    "Escape" &&
+                    !modal.hidden
+                ) {
+                    closeTicketUserModal();
+                }
+
+            }
+        );
+    }
+}
+
+
+/* =========================================================
    TICKET DETAILS
 ========================================================= */
 
@@ -1418,6 +1641,11 @@ async function renderTicketDetails() {
                 "assignedAgent"
             );
 
+        const ticketCreator =
+            document.getElementById(
+                "ticketCreator"
+            );
+
 
         if (sidebarId) {
 
@@ -1455,6 +1683,13 @@ async function renderTicketDetails() {
 
             assignedAgent.textContent =
                 ticket.assignedAgent;
+        }
+
+        if (ticketCreator) {
+
+            setupTicketUser(
+                ticket
+            );
         }
 
 
@@ -4467,6 +4702,8 @@ document.addEventListener(
         setupTicketForm();
 
         setupCommentForm();
+
+        setupTicketUserModal();
 
 
         const isDashboard =
