@@ -153,10 +153,16 @@ function getLandingPage(
 
     if (
         user &&
-        (
-            user.role === "IT Support" ||
-            user.role === "Administrator"
-        )
+        user.role === "Administrator"
+    ) {
+
+        return "/admin-dashboard.html";
+    }
+
+
+    if (
+        user &&
+        user.role === "IT Support"
     ) {
 
         return "/support-dashboard.html";
@@ -311,7 +317,31 @@ function setupRoleBasedNavigation(
         window.location.hash;
 
 
-    if (isSupportRole) {
+    if (isAdministrator) {
+
+        if (
+            currentPage ===
+            "admin-dashboard.html"
+        ) {
+
+            dashboardLink.classList.add(
+                "active"
+            );
+
+        } else if (
+            currentPage ===
+            "support-dashboard.html"
+            &&
+            currentHash ===
+            "#ticketQueue"
+        ) {
+
+            ticketsLink.classList.add(
+                "active"
+            );
+        }
+
+    } else if (isSupportRole) {
 
         if (
             currentPage ===
@@ -379,7 +409,10 @@ function setupRoleBasedNavigation(
 
     if (backLink) {
 
-        if (isSupportRole) {
+        if (
+            isAdministrator ||
+            isSupportRole
+        ) {
 
             backLink.href =
                 "support-dashboard.html#ticketQueue";
