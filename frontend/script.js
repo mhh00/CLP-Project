@@ -4264,6 +4264,21 @@ async function setupSupportTicketControls(
             );
 
 
+        const currentUserId =
+            userData.user?.id;
+
+        const isAssignedToCurrentUser =
+            ticket.assignedAgentId !== null &&
+            ticket.assignedAgentId !== undefined &&
+            Number(ticket.assignedAgentId) ===
+                Number(currentUserId);
+
+        const canStart =
+            userData.user?.role === "IT Support" &&
+            isAssignedToCurrentUser &&
+            ticket.status === "Open";
+
+
         if (
             !canUpdate &&
             !canAssign
@@ -4298,6 +4313,12 @@ async function setupSupportTicketControls(
             );
 
 
+        const startWorkingButton =
+            document.getElementById(
+                "startWorkingButton"
+            );
+
+
         if (statusSelect) {
 
             statusSelect.value =
@@ -4305,6 +4326,40 @@ async function setupSupportTicketControls(
 
             statusSelect.disabled =
                 !canUpdate;
+
+
+            const inProgressOption =
+                Array.from(
+                    statusSelect.options
+                ).find(
+                    option =>
+                        option.value ===
+                        "In Progress"
+                );
+
+
+            const resolvedOption =
+                Array.from(
+                    statusSelect.options
+                ).find(
+                    option =>
+                        option.value ===
+                        "Resolved"
+                );
+
+
+            if (inProgressOption) {
+
+                inProgressOption.disabled =
+                    true;
+            }
+
+
+            if (resolvedOption) {
+
+                resolvedOption.disabled =
+                    ticket.status === "Open";
+            }
         }
 
 
@@ -4411,6 +4466,8 @@ async function setupSupportTicketControls(
 
             canAssign,
 
+            canStart,
+
             initial: {
 
                 status:
@@ -4431,6 +4488,79 @@ async function setupSupportTicketControls(
         };
 
         refreshUnifiedSubmitLabel();
+
+
+        if (startWorkingButton) {
+
+            startWorkingButton.hidden =
+                !canStart;
+
+
+            if (
+                startWorkingButton.dataset.startBound !==
+                "true"
+            ) {
+
+                startWorkingButton.dataset.startBound =
+                    "true";
+
+
+                startWorkingButton.addEventListener(
+                    "click",
+                    async () => {
+
+                        startWorkingButton.disabled =
+                            true;
+
+                        startWorkingButton.textContent =
+                            "Starting...";
+
+
+                        setFormMessage(
+                            ""
+                        );
+
+
+                        try {
+
+                            await apiRequest(
+                                `/api/tickets/${encodeURIComponent(
+                                    ticket.id
+                                )}/start`,
+                                {
+                                    method: "POST"
+                                }
+                            );
+
+
+                            await renderTicketDetails();
+
+
+                            setFormMessage(
+                                "You started working on this ticket."
+                            );
+
+
+                        } catch (error) {
+
+                            setFormMessage(
+                                error.message,
+                                true
+                            );
+
+                        } finally {
+
+                            startWorkingButton.disabled =
+                                false;
+
+                            startWorkingButton.textContent =
+                                "Start Working";
+
+                        }
+                    }
+                );
+            }
+        }
 
     } catch (error) {
 
