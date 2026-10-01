@@ -4290,6 +4290,16 @@ function renderSupportDashboard() {
                 </div>
 
 
+                <div class="support-submitted">
+
+                    ${escapeHTML(
+                        ticket.creator ||
+                        "Unknown User"
+                    )}
+
+                </div>
+
+
                 <div class="support-assigned">
 
                     ${escapeHTML(
