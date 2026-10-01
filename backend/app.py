@@ -131,7 +131,8 @@ def create_app():
         "/my-tickets.html",
         "/index.html",
         "/ticket-details.html",
-        "/support-dashboard.html"
+        "/support-dashboard.html",
+        "/admin-dashboard.html"
     }
 
 
@@ -185,6 +186,39 @@ def create_app():
                         "/dashboard.html"
                     )
 
+            # ---------------------------------------------
+            # ADMINISTRATOR DASHBOARD ACCESS
+            # ---------------------------------------------
+
+            if request.path == "/admin-dashboard.html":
+
+                from auth import get_user_from_session
+
+                user = get_user_from_session()
+
+
+                if user is None:
+
+                    return redirect(
+                        "/login.html"
+                    )
+
+
+                if (
+                    user.role is None
+                    or user.role.name != "Administrator"
+                ):
+
+                    if user.role is not None and user.role.name == "IT Support":
+
+                        return redirect(
+                            "/support-dashboard.html"
+                        )
+
+                    return redirect(
+                        "/dashboard.html"
+                    )
+
 
         # -------------------------------------------------
         # PREVENT LOGGED-IN USERS FROM RETURNING TO LOGIN
@@ -221,6 +255,15 @@ def create_app():
         tickets_bp
     )
 
+    # =====================================================
+    # ADMINISTRATOR API
+    # =====================================================
+
+    from admin_routes import admin_bp
+
+    app.register_blueprint(
+        admin_bp
+    )
 
     # =====================================================
     # FRONTEND

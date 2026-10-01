@@ -199,19 +199,43 @@ function setupRoleBasedNavigation(
     }
 
 
+    const isAdministrator =
+    user &&
+    user.role === "Administrator";
+
+
     const isSupportRole =
-        user &&
-        (
-            user.role === "IT Support" ||
-            user.role === "Administrator"
-        );
+    user &&
+    user.role === "IT Support";
 
 
     /* =====================================================
        SUPPORT / ADMINISTRATOR NAVIGATION
     ====================================================== */
 
-    if (isSupportRole) {
+    if (isAdministrator) {
+
+        dashboardLink.textContent =
+            "Dashboard";
+
+        dashboardLink.href =
+            "admin-dashboard.html";
+
+
+        ticketsLink.textContent =
+            "Ticket Queue";
+
+        ticketsLink.href =
+            "support-dashboard.html#ticketQueue";
+
+
+        submitLink.hidden =
+            true;
+
+    }
+
+
+    else if (isSupportRole) {
 
         dashboardLink.textContent =
             "Dashboard";
@@ -232,10 +256,6 @@ function setupRoleBasedNavigation(
 
     }
 
-
-    /* =====================================================
-       EMPLOYEE NAVIGATION
-    ====================================================== */
 
     else {
 

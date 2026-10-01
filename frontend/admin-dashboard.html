@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Administrator Dashboard - Secure IT Helpdesk</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css?v=20261001-4"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+</head>
+
+
+<body class="admin-dashboard-page">
+
+
+    <!-- =====================================================
+         NAVBAR
+    ====================================================== -->
+
+    <header class="navbar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                🛡
+            </div>
+
+
+            <div class="brand-text">
+
+                <strong>
+                    Secure IT Helpdesk
+                </strong>
+
+                <span>
+                    Administrator
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <nav class="main-navigation">
+
+            <a
+                href="admin-dashboard.html"
+                id="navDashboard"
+                class="nav-link"
+            >
+                Dashboard
+            </a>
+
+
+            <a
+                href="support-dashboard.html#ticketQueue"
+                id="navTickets"
+                class="nav-link"
+            >
+                Ticket Queue
+            </a>
+
+
+            <a
+                href="index.html"
+                id="navSubmit"
+                class="nav-link"
+                hidden
+            >
+                Submit Ticket
+            </a>
+
+        </nav>
+
+
+        <div class="user-area">
+
+            <div
+                class="user-avatar"
+                id="userAvatar"
+            >
+                A
+            </div>
+
+
+            <div class="user-info">
+
+                <strong id="userName">
+                    Loading...
+                </strong>
+
+                <span id="userEmail">
+                    Loading...
+                </span>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="logout-button"
+                onclick="logout()"
+            >
+                Logout
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- =====================================================
+         MAIN
+    ====================================================== -->
+
+    <main class="admin-dashboard">
+
+
+        <!-- =================================================
+             HEADER
+        ================================================== -->
+
+        <section class="admin-header">
+
+            <div>
+
+                <p class="eyebrow">
+                    SYSTEM ADMINISTRATION
+                </p>
+
+                <h1>
+                    Administrator Dashboard
+                </h1>
+
+                <p>
+                    Monitor users and helpdesk activity across the system.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             USER STATISTICS
+        ================================================== -->
+
+        <section class="admin-section">
+
+            <div class="admin-section-heading">
+
+                <h2>
+                    User Overview
+                </h2>
+
+                <p>
+                    Current user distribution by role.
+                </p>
+
+            </div>
+
+
+            <div class="admin-stat-grid">
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        Total Users
+                    </span>
+
+                    <strong
+                        id="adminTotalUsers"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        Employees
+                    </span>
+
+                    <strong
+                        id="adminEmployees"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        IT Support
+                    </span>
+
+                    <strong
+                        id="adminSupport"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        Administrators
+                    </span>
+
+                    <strong
+                        id="adminAdministrators"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             TICKET STATISTICS
+        ================================================== -->
+
+        <section class="admin-section">
+
+            <div class="admin-section-heading">
+
+                <h2>
+                    Ticket Overview
+                </h2>
+
+                <p>
+                    Current helpdesk ticket activity.
+                </p>
+
+            </div>
+
+
+            <div class="admin-stat-grid">
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        Total Tickets
+                    </span>
+
+                    <strong
+                        id="adminTotalTickets"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        Open
+                    </span>
+
+                    <strong
+                        id="adminOpenTickets"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        In Progress
+                    </span>
+
+                    <strong
+                        id="adminProgressTickets"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+
+                <div class="admin-stat-card">
+
+                    <span class="admin-stat-label">
+                        Resolved
+                    </span>
+
+                    <strong
+                        id="adminResolvedTickets"
+                        class="admin-stat-number"
+                    >
+                        0
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             ADMINISTRATION AREAS
+        ================================================== -->
+
+        <section class="admin-section">
+
+            <div class="admin-section-heading">
+
+                <h2>
+                    Administration
+                </h2>
+
+                <p>
+                    System management areas.
+                </p>
+
+            </div>
+
+
+            <div class="admin-management-grid">
+
+                <div class="admin-management-card">
+
+                    <div class="admin-management-icon">
+                        👤
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            User Management
+                        </h3>
+
+                        <p>
+                            Create, update, disable and manage user accounts.
+                        </p>
+
+                        <span class="admin-coming-soon">
+                            Coming next
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="admin-management-card">
+
+                    <div class="admin-management-icon">
+                        🔐
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            Roles & Permissions
+                        </h3>
+
+                        <p>
+                            Manage system roles and access permissions.
+                        </p>
+
+                        <span class="admin-coming-soon">
+                            Coming next
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="admin-management-card">
+
+                    <div class="admin-management-icon">
+                        🏢
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            Office Management
+                        </h3>
+
+                        <p>
+                            Manage office information and user assignments.
+                        </p>
+
+                        <span class="admin-coming-soon">
+                            Coming next
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="admin-management-card">
+
+                    <div class="admin-management-icon">
+                        📋
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            Audit Logs
+                        </h3>
+
+                        <p>
+                            Review important administrative and system activity.
+                        </p>
+
+                        <span class="admin-coming-soon">
+                            Coming next
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =====================================================
+         SCRIPTS
+    ====================================================== -->
+
+    <script src="auth.js"></script>
+
+    <script src="logout.js"></script>
+
+    <script src="script.js?v=20261001-4"></script>
+
+    <script src="admin-dashboard.js"></script>
+
+</body>
+
+</html>
