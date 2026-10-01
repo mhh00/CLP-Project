@@ -190,7 +190,10 @@ def create_app():
             # ADMINISTRATOR DASHBOARD ACCESS
             # ---------------------------------------------
 
-            if request.path == "/admin-dashboard.html":
+            if request.path in {
+                "/admin-dashboard.html",
+                "/user-management.html"
+            }:
 
                 from auth import get_user_from_session
 
