@@ -146,6 +146,11 @@ class User(db.Model):
         nullable=False
     )
 
+    session_version: Mapped[int] = mapped_column(
+        default=0,
+        nullable=False
+    )
+
     office_number: Mapped[str | None] = mapped_column(
         String(30),
         nullable=True
