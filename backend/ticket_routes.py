@@ -543,10 +543,18 @@ def serialize_ticket(ticket):
 
         "creatorOffice":
             (
-                "Office " +
-                ticket.creator.office_number
-                if ticket.creator.office_number
-                else ""
+                (
+                    "Office " +
+                    ticket.creator.office_number
+                    if ticket.creator.office_number
+                    else None
+                )
+                or
+                ticket.creator.office_name
+                or
+                ticket.creator.office_location
+                or
+                "Not assigned yet"
             ),
 
         "creatorOfficeName":
