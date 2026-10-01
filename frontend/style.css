@@ -3196,6 +3196,39 @@ footer {
    SUPPORT MANAGEMENT
 ========================================================= */
 
+.ticket-management-toggle {
+    display: block;
+    margin: 20px 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #475569;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.ticket-management-toggle:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #111827;
+}
+
+.ticket-management-toggle[aria-expanded="true"] {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #2563eb;
+}
+
+
 .support-management {
     margin-top: 24px;
     padding: 22px;
@@ -3269,33 +3302,6 @@ footer {
         background 0.15s ease;
 }
 
-
-.support-start-button {
-    margin-top: 18px;
-    padding: 10px 17px;
-    border: none;
-    border-radius: 8px;
-    background: #16a34a;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-        background 0.15s ease,
-        opacity 0.15s ease;
-}
-
-
-.support-start-button:hover {
-    background: #15803d;
-}
-
-
-.support-start-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
 
 .support-save-button:hover {
     background: #1d4ed8;
