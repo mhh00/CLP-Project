@@ -1357,9 +1357,42 @@ function openTicketUserModal(
     }
 
     if (office) {
+
+        const officeParts = [];
+
+
+        if (
+            ticket.creatorOffice &&
+            ticket.creatorOffice !==
+                "Not assigned yet"
+        ) {
+
+            officeParts.push(
+                ticket.creatorOffice
+            );
+        }
+
+
+        if (ticket.creatorOfficeName) {
+
+            officeParts.push(
+                ticket.creatorOfficeName
+            );
+        }
+
+
+        if (ticket.creatorOfficeLocation) {
+
+            officeParts.push(
+                ticket.creatorOfficeLocation
+            );
+        }
+
+
         office.textContent =
-            ticket.creatorOffice ||
-            "Not assigned yet";
+            officeParts.length > 0
+                ? officeParts.join(" — ")
+                : "Not assigned yet";
     }
 
     if (avatar) {
