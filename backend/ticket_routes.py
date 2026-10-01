@@ -542,7 +542,26 @@ def serialize_ticket(ticket):
             ),
 
         "creatorOffice":
-            None,
+            (
+                "Office " +
+                ticket.creator.office_number
+                if ticket.creator.office_number
+                else ""
+            ),
+
+        "creatorOfficeName":
+            (
+                ticket.creator.office_name
+                if ticket.creator.office_name
+                else None
+            ),
+
+        "creatorOfficeLocation":
+            (
+                ticket.creator.office_location
+                if ticket.creator.office_location
+                else None
+            ),
 
         "assignedAgent":
             (
