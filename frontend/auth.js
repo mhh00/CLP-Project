@@ -23,8 +23,14 @@ async function checkExistingSession() {
 
         if (response.ok) {
 
+            const data =
+                await response.json();
+
+
             window.location.href =
-                "/dashboard.html";
+                getLandingPage(
+                    data.user
+                );
         }
 
     } catch (error) {
@@ -118,6 +124,11 @@ async function loadCurrentUser() {
                     .toUpperCase();
         }
 
+
+        setupRoleBasedNavigation(
+            user
+        );
+
     } catch (error) {
 
         console.error(
@@ -127,6 +138,144 @@ async function loadCurrentUser() {
 
         window.location.href =
             "/login.html";
+    }
+}
+
+
+
+/* =========================================================
+   ROLE-BASED NAVIGATION
+========================================================= */
+
+function getLandingPage(
+    user
+) {
+
+    if (
+        user &&
+        (
+            user.role === "IT Support" ||
+            user.role === "Administrator"
+        )
+    ) {
+
+        return "/support-dashboard.html";
+    }
+
+
+    return "/dashboard.html";
+}
+
+
+function setupRoleBasedNavigation(
+    user
+) {
+
+    const isSupportRole =
+        user &&
+        (
+            user.role === "IT Support" ||
+            user.role === "Administrator"
+        );
+
+
+    if (!isSupportRole) {
+        return;
+    }
+
+
+    /* -----------------------------------------------------
+       Standard navigation used by employee pages
+    ----------------------------------------------------- */
+
+    const mainNavigation =
+        document.querySelector(
+            ".main-navigation"
+        );
+
+
+    if (mainNavigation) {
+
+        const links =
+            mainNavigation.querySelectorAll(
+                ".nav-link"
+            );
+
+
+        if (links.length >= 1) {
+
+            links[0].textContent =
+                "Dashboard";
+
+            links[0].href =
+                "support-dashboard.html";
+        }
+
+
+        if (links.length >= 2) {
+
+            links[1].textContent =
+                "Ticket Queue";
+
+            links[1].href =
+                "support-dashboard.html#ticketQueue";
+        }
+
+
+        if (links.length >= 3) {
+
+            links[2].hidden =
+                true;
+        }
+
+    }
+
+
+    /* -----------------------------------------------------
+       Support dashboard navigation
+    ----------------------------------------------------- */
+
+    const supportLinks =
+        document.querySelectorAll(
+            ".nav-links .nav-link"
+        );
+
+
+    if (supportLinks.length >= 2) {
+
+        supportLinks[0].textContent =
+            "Dashboard";
+
+        supportLinks[0].href =
+            "support-dashboard.html";
+
+
+        supportLinks[1].textContent =
+            "Ticket Queue";
+
+        supportLinks[1].href =
+            "support-dashboard.html#ticketQueue";
+
+    }
+
+
+    /* -----------------------------------------------------
+       Ticket details back link
+    ----------------------------------------------------- */
+
+    const backLink =
+        document.querySelector(
+            ".back-link"
+        );
+
+
+    if (backLink) {
+
+        backLink.href =
+            "support-dashboard.html#ticketQueue";
+
+        backLink.textContent =
+            "← Back to Ticket Queue";
     }
 }
 
@@ -260,7 +409,9 @@ function setupLoginForm() {
 
 
                 window.location.href =
-                    "/dashboard.html";
+                    getLandingPage(
+                        data.user
+                    );
 
             } catch (error) {
 
