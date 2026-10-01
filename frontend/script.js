@@ -19,6 +19,12 @@ const myTicketsPagination = {
 };
 
 
+let dashboardTickets = [];
+
+
+let myTickets = [];
+
+
 /* =========================================================
    API REQUEST
 ========================================================= */
@@ -102,6 +108,116 @@ async function getTickets() {
 
 
     return data.tickets || [];
+}
+
+
+/* =========================================================
+   EMPLOYEE TICKET FILTERING
+========================================================= */
+
+function filterEmployeeTickets(
+    tickets
+) {
+
+    const searchInput =
+        document.getElementById(
+            "ticketSearch"
+        );
+
+
+    const statusFilter =
+        document.getElementById(
+            "statusFilter"
+        );
+
+
+    const priorityFilter =
+        document.getElementById(
+            "priorityFilter"
+        );
+
+
+    const searchValue =
+        searchInput
+            ? searchInput.value
+                .toLowerCase()
+                .trim()
+            : "";
+
+
+    const statusValue =
+        statusFilter
+            ? statusFilter.value
+            : "all";
+
+
+    const priorityValue =
+        priorityFilter
+            ? priorityFilter.value
+            : "all";
+
+
+    return tickets.filter(
+        ticket => {
+
+            const searchableText =
+                [
+                    ticket.id,
+                    ticket.title,
+                    ticket.category
+                ]
+                .filter(
+                    value =>
+                        value !== null &&
+                        value !== undefined
+                )
+                .join(" ")
+                .toLowerCase();
+
+
+            const matchesSearch =
+                searchValue === "" ||
+                searchableText.includes(
+                    searchValue
+                );
+
+
+            const ticketStatus =
+                ticket.status ===
+                "In Progress"
+
+                    ? "progress"
+
+                    : String(
+                        ticket.status || ""
+                    ).toLowerCase();
+
+
+            const ticketPriority =
+                String(
+                    ticket.priority || ""
+                ).toLowerCase();
+
+
+            const matchesStatus =
+                statusValue === "all" ||
+                ticketStatus ===
+                    statusValue;
+
+
+            const matchesPriority =
+                priorityValue === "all" ||
+                ticketPriority ===
+                    priorityValue;
+
+
+            return (
+                matchesSearch &&
+                matchesStatus &&
+                matchesPriority
+            );
+        }
+    );
 }
 
 
@@ -508,11 +624,15 @@ function renderPagination(
 ========================================================= */
 
 function renderDashboard(
-    tickets
+    tickets = dashboardTickets
 ) {
 
+    dashboardTickets =
+        tickets;
+
+
     updateStatistics(
-        tickets
+        dashboardTickets
     );
 
 
@@ -527,11 +647,17 @@ function renderDashboard(
     }
 
 
+    const filteredTickets =
+        filterEmployeeTickets(
+            dashboardTickets
+        );
+
+
     const totalPages =
         Math.max(
             1,
             Math.ceil(
-                tickets.length /
+                filteredTickets.length /
                 dashboardPagination.pageSize
             )
         );
@@ -556,7 +682,7 @@ function renderDashboard(
 
 
     const pageTickets =
-        tickets.slice(
+        filteredTickets.slice(
             startIndex,
             startIndex +
             dashboardPagination.pageSize
@@ -577,7 +703,9 @@ function renderDashboard(
 
 
             row.href =
-                `ticket-details.html?id=${encodeURIComponent(ticket.id)}`;
+                `ticket-details.html?id=${encodeURIComponent(
+                    ticket.id
+                )}`;
 
 
             row.className =
@@ -585,7 +713,9 @@ function renderDashboard(
 
 
             const priorityClass =
-                ticket.priority.toLowerCase();
+                String(
+                    ticket.priority || ""
+                ).toLowerCase();
 
 
             let statusClass =
@@ -654,18 +784,29 @@ function renderDashboard(
     );
 
 
+    const noTickets =
+        document.getElementById(
+            "noTickets"
+        );
+
+
+    if (noTickets) {
+
+        noTickets.hidden =
+            filteredTickets.length !== 0;
+    }
+
+
     renderPagination(
         "dashboardPagination",
         dashboardPagination,
-        tickets.length,
-        async () => {
-
-            const freshTickets =
-                await getTickets();
+        filteredTickets.length,
+        () => {
 
             renderDashboard(
-                freshTickets
+                dashboardTickets
             );
+
         }
     );
 }
@@ -676,8 +817,12 @@ function renderDashboard(
 ========================================================= */
 
 async function renderMyTickets(
-    tickets
+    tickets = myTickets
 ) {
+
+    myTickets =
+        tickets;
+
 
     const container =
         document.getElementById(
@@ -690,105 +835,20 @@ async function renderMyTickets(
     }
 
 
-    const searchInput =
-        document.getElementById(
-            "ticketSearch"
-        );
-
-
-    const statusFilter =
-        document.getElementById(
-            "statusFilter"
-        );
-
-
-    const priorityFilter =
-        document.getElementById(
-            "priorityFilter"
-        );
-
-
     const noTickets =
         document.getElementById(
             "noTickets"
         );
 
 
-    const searchValue =
-        searchInput
-            ? searchInput.value
-                .toLowerCase()
-                .trim()
-            : "";
-
-
-    const statusValue =
-        statusFilter
-            ? statusFilter.value
-            : "all";
-
-
-    const priorityValue =
-        priorityFilter
-            ? priorityFilter.value
-            : "all";
-
-
     const filteredTickets =
-        tickets.filter(
-            ticket => {
-
-                const searchableText =
-                    (
-                        `${ticket.id} ` +
-                        `${ticket.title} ` +
-                        `${ticket.category}`
-                    )
-                    .toLowerCase();
-
-
-                const matchesSearch =
-                    searchableText.includes(
-                        searchValue
-                    );
-
-
-                const ticketStatus =
-                    ticket.status ===
-                    "In Progress"
-
-                        ? "progress"
-
-                        : ticket.status.toLowerCase();
-
-
-                const ticketPriority =
-                    ticket.priority.toLowerCase();
-
-
-                return (
-
-                    matchesSearch &&
-
-                    (
-                        statusValue === "all" ||
-                        ticketStatus ===
-                        statusValue
-                    ) &&
-
-                    (
-                        priorityValue === "all" ||
-                        ticketPriority ===
-                        priorityValue
-                    )
-
-                );
-            }
+        filterEmployeeTickets(
+            myTickets
         );
 
 
     updateStatistics(
-        tickets
+        myTickets
     );
 
 
@@ -842,7 +902,9 @@ async function renderMyTickets(
 
 
             row.href =
-                `ticket-details.html?id=${encodeURIComponent(ticket.id)}`;
+                `ticket-details.html?id=${encodeURIComponent(
+                    ticket.id
+                )}`;
 
 
             row.className =
@@ -850,7 +912,9 @@ async function renderMyTickets(
 
 
             const priorityClass =
-                ticket.priority.toLowerCase();
+                String(
+                    ticket.priority || ""
+                ).toLowerCase();
 
 
             let statusClass =
@@ -953,17 +1017,227 @@ async function renderMyTickets(
         "ticketsPagination",
         myTicketsPagination,
         filteredTickets.length,
-        async () => {
-
-            const freshTickets =
-                await getTickets();
+        () => {
 
             renderMyTickets(
-                freshTickets
+                myTickets
             );
+
         }
     );
 }
+
+
+/* =========================================================
+   SETUP DASHBOARD FILTERS
+========================================================= */
+
+async function setupDashboard() {
+
+    const container =
+        document.getElementById(
+            "recentTickets"
+        );
+
+
+    if (!container) {
+        return;
+    }
+
+
+    const searchInput =
+        document.getElementById(
+            "ticketSearch"
+        );
+
+
+    const statusFilter =
+        document.getElementById(
+            "statusFilter"
+        );
+
+
+    const priorityFilter =
+        document.getElementById(
+            "priorityFilter"
+        );
+
+
+    const applyFilters =
+        () => {
+
+            dashboardPagination.currentPage =
+                1;
+
+
+            renderDashboard(
+                dashboardTickets
+            );
+        };
+
+
+    if (searchInput) {
+
+        searchInput.addEventListener(
+            "input",
+            applyFilters
+        );
+    }
+
+
+    if (statusFilter) {
+
+        statusFilter.addEventListener(
+            "change",
+            applyFilters
+        );
+    }
+
+
+    if (priorityFilter) {
+
+        priorityFilter.addEventListener(
+            "change",
+            applyFilters
+        );
+    }
+
+
+    try {
+
+        dashboardTickets =
+            await getTickets();
+
+
+        dashboardPagination.currentPage =
+            1;
+
+
+        renderDashboard(
+            dashboardTickets
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load dashboard:",
+            error
+        );
+
+
+        alert(
+            error.message
+        );
+    }
+}
+
+
+
+/* =========================================================
+   SETUP MY TICKETS
+========================================================= */
+
+async function setupMyTickets() {
+
+    const container =
+        document.getElementById(
+            "ticketsList"
+        );
+
+
+    if (!container) {
+        return;
+    }
+
+
+    const searchInput =
+        document.getElementById(
+            "ticketSearch"
+        );
+
+
+    const statusFilter =
+        document.getElementById(
+            "statusFilter"
+        );
+
+
+    const priorityFilter =
+        document.getElementById(
+            "priorityFilter"
+        );
+
+
+    const applyFilters =
+        () => {
+
+            myTicketsPagination.currentPage =
+                1;
+
+
+            renderMyTickets(
+                myTickets
+            );
+        };
+
+
+    if (searchInput) {
+
+        searchInput.addEventListener(
+            "input",
+            applyFilters
+        );
+    }
+
+
+    if (statusFilter) {
+
+        statusFilter.addEventListener(
+            "change",
+            applyFilters
+        );
+    }
+
+
+    if (priorityFilter) {
+
+        priorityFilter.addEventListener(
+            "change",
+            applyFilters
+        );
+    }
+
+
+    try {
+
+        myTickets =
+            await getTickets();
+
+
+        myTicketsPagination.currentPage =
+            1;
+
+
+        renderMyTickets(
+            myTickets
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Unable to load My Tickets:",
+            error
+        );
+
+
+        alert(
+            error.message
+        );
+    }
+}
+
 
 
 /* =========================================================
@@ -3581,29 +3855,13 @@ document.addEventListener(
 
                 setupSupportDashboard();
 
-            } else if (
-                isDashboard ||
-                isMyTickets
-            ) {
+            } else if (isDashboard) {
 
-                const tickets =
-                    await getTickets();
+                await setupDashboard();
 
+            } else if (isMyTickets) {
 
-                if (isDashboard) {
-
-                    renderDashboard(
-                        tickets
-                    );
-                }
-
-
-                if (isMyTickets) {
-
-                    renderMyTickets(
-                        tickets
-                    );
-                }
+                await setupMyTickets();
             }
 
 
