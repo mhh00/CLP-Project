@@ -3203,15 +3203,16 @@ footer {
 .support-ticket-row {
     display: grid;
     grid-template-columns:
-        120px
-        minmax(220px, 1.8fr)
         110px
-        125px
-        145px
-        120px;
+        minmax(210px, 1.7fr)
+        100px
+        120px
+        130px
+        130px
+        110px;
 
     align-items: center;
-    min-width: 880px;
+    min-width: 910px;
 }
 
 .support-ticket-header-row {
@@ -3273,6 +3274,7 @@ footer {
     white-space: nowrap;
 }
 
+.support-submitted,
 .support-assigned {
     overflow: hidden;
     color: #374151;
