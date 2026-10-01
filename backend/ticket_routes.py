@@ -474,6 +474,9 @@ def serialize_ticket(ticket):
                 else "Not Assigned"
             ),
 
+        "assignedAgentId":
+            ticket.assigned_agent_id,
+
         "slaDeadline":
             (
                 ticket.sla_deadline.isoformat()
@@ -890,6 +893,148 @@ def get_support_agents():
 
     }), 200
 
+
+# =========================================================
+# START TICKET WORK
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>/start",
+    methods=["POST"]
+)
+def start_ticket_work(
+    ticket_number
+):
+
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if (
+        user.role is None
+        or user.role.name != "IT Support"
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Only the assigned IT Support agent can start this ticket."
+        }), 403
+
+
+    if not has_permission(
+        user,
+        "tickets.update"
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to start tickets."
+        }), 403
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    if ticket.assigned_agent_id != user.id:
+
+        return jsonify({
+            "success": False,
+            "message": "You can only start tickets assigned to you."
+        }), 403
+
+
+    if ticket.status != "Open":
+
+        return jsonify({
+            "success": False,
+            "message": f"Ticket cannot be started because it is already {ticket.status.lower()}."
+        }), 400
+
+
+    old_status = ticket.status
+
+    ticket.status = "In Progress"
+
+
+    if ticket.first_response_at is None:
+
+        ticket.first_response_at = datetime.now(
+            timezone.utc
+        )
+
+
+    ticket.updated_at = datetime.now(
+        timezone.utc
+    )
+
+
+    db.session.add(
+        TicketHistory(
+            ticket_id=
+                ticket.id,
+
+            user_id=
+                user.id,
+
+            action=
+                "Status Changed",
+
+            old_value=
+                old_status,
+
+            new_value=
+                "In Progress"
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            "Ticket is now In Progress.",
+
+        "ticket":
+            serialize_ticket(ticket)
+
+    }), 200
+
+
 # =========================================================
 # GET SINGLE TICKET
 # =========================================================
@@ -1117,6 +1262,31 @@ def update_ticket(
 
 
         old_status = ticket.status
+
+
+        # In Progress must be reached through the dedicated
+        # Start Working action, not by editing the dropdown.
+        if (
+            new_status == "In Progress"
+            and old_status != "In Progress"
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "Use Start Working to move the ticket to In Progress."
+            }), 400
+
+
+        # A ticket must have been started before it can be resolved.
+        if (
+            old_status == "Open"
+            and new_status == "Resolved"
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "Start working on the ticket before resolving it."
+            }), 400
 
 
         if old_status != new_status:
