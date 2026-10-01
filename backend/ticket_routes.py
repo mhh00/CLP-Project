@@ -1143,41 +1143,86 @@ def get_ticket(
         }), 404
 
 
-    # Opening an unassigned ticket from the IT Support queue
-    # automatically makes the viewing support agent its owner.
+    # Opening an Open ticket as IT Support automatically
+    # claims it when it is unassigned, then starts the work.
     # Other IT Support agents can still access the ticket because
     # their role has tickets.view_all permission.
     if (
         user.role is not None
         and user.role.name == "IT Support"
-        and ticket.assigned_agent_id is None
+        and ticket.status == "Open"
     ):
 
-        ticket.assigned_agent_id = user.id
-        ticket.updated_at = datetime.now(
-            timezone.utc
-        )
+        changed = False
 
-        db.session.add(
-            TicketHistory(
-                ticket_id=
-                    ticket.id,
 
-                user_id=
-                    user.id,
+        if ticket.assigned_agent_id is None:
 
-                action=
-                    "Assignment Changed",
+            ticket.assigned_agent_id = user.id
 
-                old_value=
-                    "Not Assigned",
+            db.session.add(
+                TicketHistory(
+                    ticket_id=
+                        ticket.id,
 
-                new_value=
-                    user.username
+                    user_id=
+                        user.id,
+
+                    action=
+                        "Assignment Changed",
+
+                    old_value=
+                        "Not Assigned",
+
+                    new_value=
+                        user.username
+                )
             )
-        )
 
-        db.session.commit()
+            changed = True
+
+
+        if ticket.assigned_agent_id == user.id:
+
+            ticket.status = "In Progress"
+
+            if ticket.first_response_at is None:
+
+                ticket.first_response_at =
+                    datetime.now(
+                        timezone.utc
+                    )
+
+            db.session.add(
+                TicketHistory(
+                    ticket_id=
+                        ticket.id,
+
+                    user_id=
+                        user.id,
+
+                    action=
+                        "Status Changed",
+
+                    old_value=
+                        "Open",
+
+                    new_value=
+                        "In Progress"
+                )
+            )
+
+            changed = True
+
+
+        if changed:
+
+            ticket.updated_at =
+                datetime.now(
+                    timezone.utc
+                )
+
+            db.session.commit()
 
 
     if not can_access_ticket(
@@ -1359,29 +1404,7 @@ def update_ticket(
         old_status = ticket.status
 
 
-        # In Progress must be reached through the dedicated
-        # Start Working action, not by editing the dropdown.
-        if (
-            new_status == "In Progress"
-            and old_status != "In Progress"
-        ):
 
-            return jsonify({
-                "success": False,
-                "message": "Use Start Working to move the ticket to In Progress."
-            }), 400
-
-
-        # A ticket must have been started before it can be resolved.
-        if (
-            old_status == "Open"
-            and new_status == "Resolved"
-        ):
-
-            return jsonify({
-                "success": False,
-                "message": "Start working on the ticket before resolving it."
-            }), 400
 
 
         if old_status != new_status:
