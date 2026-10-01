@@ -593,9 +593,719 @@ function setupLoginForm() {
 }
 
 
+
+
+/* =========================================================
+   PASSWORD REVEAL
+========================================================= */
+
+function setupPasswordRevealButtons() {
+
+    const buttons =
+        document.querySelectorAll(
+            ".password-reveal-button"
+        );
+
+
+    buttons.forEach(
+        button => {
+
+            if (
+                button.dataset.passwordRevealBound ===
+                "true"
+            ) {
+
+                return;
+            }
+
+
+            button.dataset.passwordRevealBound =
+                "true";
+
+
+            const input =
+                button.parentElement
+                    ?.querySelector(
+                        "input"
+                    );
+
+
+            if (!input) {
+                return;
+            }
+
+
+            const showPassword = () => {
+
+                input.type =
+                    "text";
+
+                button.classList.add(
+                    "showing"
+                );
+            };
+
+
+            const hidePassword = () => {
+
+                input.type =
+                    "password";
+
+                button.classList.remove(
+                    "showing"
+                );
+            };
+
+
+            button.addEventListener(
+                "pointerdown",
+                event => {
+
+                    event.preventDefault();
+
+                    showPassword();
+                }
+            );
+
+
+            button.addEventListener(
+                "pointerup",
+                hidePassword
+            );
+
+
+            button.addEventListener(
+                "pointercancel",
+                hidePassword
+            );
+
+
+            button.addEventListener(
+                "pointerleave",
+                hidePassword
+            );
+
+
+            button.addEventListener(
+                "blur",
+                hidePassword
+            );
+
+
+            button.addEventListener(
+                "keydown",
+                event => {
+
+                    if (
+                        event.key ===
+                        "Enter" ||
+                        event.key ===
+                        " "
+                    ) {
+
+                        event.preventDefault();
+
+                        showPassword();
+                    }
+                }
+            );
+
+
+            button.addEventListener(
+                "keyup",
+                event => {
+
+                    if (
+                        event.key ===
+                        "Enter" ||
+                        event.key ===
+                        " "
+                    ) {
+
+                        hidePassword();
+                    }
+                }
+            );
+        }
+    );
+}
+
+
+/* =========================================================
+   CHANGE PASSWORD UI
+========================================================= */
+
+function injectChangePasswordUI() {
+
+    const userArea =
+        document.querySelector(
+            ".user-area"
+        );
+
+
+    if (!userArea) {
+        return;
+    }
+
+
+    if (
+        document.getElementById(
+            "changePasswordButton"
+        )
+    ) {
+
+        return;
+    }
+
+
+    const logoutButton =
+        userArea.querySelector(
+            ".logout-button"
+        );
+
+
+    const button =
+        document.createElement(
+            "button"
+        );
+
+
+    button.type =
+        "button";
+
+    button.id =
+        "changePasswordButton";
+
+    button.className =
+        "change-password-button";
+
+    button.textContent =
+        "Change Password";
+
+    button.addEventListener(
+        "click",
+        openChangePasswordModal
+    );
+
+
+    if (logoutButton) {
+
+        userArea.insertBefore(
+            button,
+            logoutButton
+        );
+
+    } else {
+
+        userArea.appendChild(
+            button
+        );
+    }
+
+
+    createChangePasswordModal();
+
+
+    setupPasswordRevealButtons();
+}
+
+
+/* =========================================================
+   CHANGE PASSWORD MODAL
+========================================================= */
+
+function createChangePasswordModal() {
+
+    if (
+        document.getElementById(
+            "changePasswordModal"
+        )
+    ) {
+
+        return;
+    }
+
+
+    const modal =
+        document.createElement(
+            "div"
+        );
+
+
+    modal.id =
+        "changePasswordModal";
+
+    modal.className =
+        "user-modal";
+
+    modal.hidden =
+        true;
+
+
+    modal.innerHTML =
+        `<div class="user-modal-card change-password-card">
+
+            <div class="user-modal-header">
+
+                <div>
+
+                    <h2>
+                        Change Password
+                    </h2>
+
+                    <p>
+                        Enter your current password and choose a new password.
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="closeChangePassword"
+                    class="user-modal-close"
+                    aria-label="Close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <form
+                id="changePasswordForm"
+                class="user-form"
+            >
+
+                <div class="user-form-field full">
+
+                    <label for="currentPassword">
+                        Current Password
+                    </label>
+
+                    <div class="password-input-wrapper">
+
+                        <input
+                            type="password"
+                            id="currentPassword"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="password-reveal-button"
+                            aria-label="Hold to view password"
+                            title="Hold to view password"
+                        >
+                            👁
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="user-form-field full">
+
+                    <label for="newPassword">
+                        New Password
+                    </label>
+
+                    <div class="password-input-wrapper">
+
+                        <input
+                            type="password"
+                            id="newPassword"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="password-reveal-button"
+                            aria-label="Hold to view password"
+                            title="Hold to view password"
+                        >
+                            👁
+                        </button>
+
+                    </div>
+
+                    <p class="user-form-help">
+                        Minimum 8 characters.
+                    </p>
+
+                </div>
+
+                <div class="user-form-field full">
+
+                    <label for="confirmNewPassword">
+                        Confirm New Password
+                    </label>
+
+                    <div class="password-input-wrapper">
+
+                        <input
+                            type="password"
+                            id="confirmNewPassword"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="password-reveal-button"
+                            aria-label="Hold to view password"
+                            title="Hold to view password"
+                        >
+                            👁
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="user-modal-actions user-form-field full">
+
+                    <div
+                        id="changePasswordMessage"
+                        class="user-modal-message"
+                        aria-live="polite"
+                    ></div>
+
+                    <button
+                        type="button"
+                        id="cancelChangePassword"
+                        class="user-cancel-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="changePasswordSaveButton"
+                        class="user-save-button"
+                    >
+                        Change Password
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>`;
+
+    document.body.appendChild(
+        modal
+    );
+
+
+    modal.addEventListener(
+        "click",
+        event => {
+
+            if (
+                event.target ===
+                modal
+            ) {
+
+                closeChangePasswordModal();
+            }
+        }
+    );
+
+
+    document
+        .getElementById(
+            "closeChangePassword"
+        )
+        ?.addEventListener(
+            "click",
+            closeChangePasswordModal
+        );
+
+
+    document
+        .getElementById(
+            "cancelChangePassword"
+        )
+        ?.addEventListener(
+            "click",
+            closeChangePasswordModal
+        );
+
+
+    document
+        .getElementById(
+            "changePasswordForm"
+        )
+        ?.addEventListener(
+            "submit",
+            changeCurrentUserPassword
+        );
+
+
+    setupPasswordRevealButtons();
+}
+
+
+/* =========================================================
+   OPEN CHANGE PASSWORD
+========================================================= */
+
+function openChangePasswordModal() {
+
+    const modal =
+        document.getElementById(
+            "changePasswordModal"
+        );
+
+
+    const form =
+        document.getElementById(
+            "changePasswordForm"
+        );
+
+
+    const message =
+        document.getElementById(
+            "changePasswordMessage"
+        );
+
+
+    if (!modal || !form) {
+        return;
+    }
+
+
+    form.reset();
+
+
+    if (message) {
+
+        message.textContent =
+            "";
+
+        message.classList.remove(
+            "error"
+        );
+    }
+
+
+    modal.hidden =
+        false;
+
+
+    setTimeout(
+        () => {
+
+            document
+                .getElementById(
+                    "currentPassword"
+                )
+                ?.focus();
+
+        },
+        0
+    );
+}
+
+
+/* =========================================================
+   CLOSE CHANGE PASSWORD
+========================================================= */
+
+function closeChangePasswordModal() {
+
+    const modal =
+        document.getElementById(
+            "changePasswordModal"
+        );
+
+
+    if (modal) {
+
+        modal.hidden =
+            true;
+    }
+}
+
+
+/* =========================================================
+   CHANGE CURRENT USER PASSWORD
+========================================================= */
+
+async function changeCurrentUserPassword(
+    event
+) {
+
+    event.preventDefault();
+
+
+    const currentPassword =
+        document.getElementById(
+            "currentPassword"
+        ).value;
+
+
+    const newPassword =
+        document.getElementById(
+            "newPassword"
+        ).value;
+
+
+    const confirmPassword =
+        document.getElementById(
+            "confirmNewPassword"
+        ).value;
+
+
+    const message =
+        document.getElementById(
+            "changePasswordMessage"
+        );
+
+
+    const saveButton =
+        document.getElementById(
+            "changePasswordSaveButton"
+        );
+
+
+    if (newPassword.length < 8) {
+
+        message.textContent =
+            "New password must contain at least 8 characters.";
+
+        message.classList.add(
+            "error"
+        );
+
+        return;
+    }
+
+
+    if (newPassword !== confirmPassword) {
+
+        message.textContent =
+            "Passwords do not match.";
+
+        message.classList.add(
+            "error"
+        );
+
+        return;
+    }
+
+
+    saveButton.disabled =
+        true;
+
+
+    message.textContent =
+        "Changing password...";
+
+    message.classList.remove(
+        "error"
+    );
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/auth/change-password",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    credentials:
+                        "same-origin",
+
+                    body:
+                        JSON.stringify({
+                            currentPassword,
+                            newPassword
+                        })
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.message ||
+                "Unable to change password."
+            );
+        }
+
+
+        message.textContent =
+            "Password changed successfully.";
+
+
+        message.classList.remove(
+            "error"
+        );
+
+
+        document
+            .getElementById(
+                "changePasswordForm"
+            )
+            .reset();
+
+
+        setTimeout(
+            closeChangePasswordModal,
+            900
+        );
+
+
+    } catch (error) {
+
+        message.textContent =
+            error.message;
+
+        message.classList.add(
+            "error"
+        );
+
+    } finally {
+
+        saveButton.disabled =
+            false;
+    }
+}
+
+
 /* =========================================================
    INITIALIZATION
 ========================================================= */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        setupLoginForm();
+
+        loadCurrentUser();
+
+        setupPasswordRevealButtons();
+
+        injectChangePasswordUI();
+
+    }
+);
+
 
 document.addEventListener(
     "DOMContentLoaded",
