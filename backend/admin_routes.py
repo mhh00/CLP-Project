@@ -1024,6 +1024,8 @@ def reset_password(
         password
     )
 
+    user.session_version += 1
+
 
     create_audit_log(
         admin,
