@@ -6,11 +6,31 @@ document.addEventListener(
     "DOMContentLoaded",
     async () => {
 
-        setupTicketForm();
+        if (
+            typeof setupTicketForm ===
+            "function"
+        ) {
 
-        setupCommentForm();
+            setupTicketForm();
+        }
 
-        setupTicketUserModal();
+
+        if (
+            typeof setupCommentForm ===
+            "function"
+        ) {
+
+            setupCommentForm();
+        }
+
+
+        if (
+            typeof setupTicketUserModal ===
+            "function"
+        ) {
+
+            setupTicketUserModal();
+        }
 
 
         const isDashboard =
