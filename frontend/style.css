@@ -4649,3 +4649,141 @@ a.admin-management-card:hover {
     border-color: #d1d5db;
     color: #475569;
 }
+
+
+
+/* =========================================================
+   PASSWORD INPUT / HOLD TO VIEW
+========================================================= */
+
+.password-input-wrapper {
+    position: relative;
+
+    width: 100%;
+}
+
+
+.password-input-wrapper input {
+    padding-right: 52px;
+}
+
+
+.password-reveal-button {
+    position: absolute;
+
+    top: 50%;
+    right: 7px;
+
+    width: 38px;
+    height: 34px;
+
+    transform: translateY(-50%);
+
+    border: 0;
+
+    border-radius: 7px;
+
+    background: transparent;
+
+    color: var(--muted);
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    font-size: 16px;
+
+    cursor: pointer;
+
+    user-select: none;
+
+    -webkit-user-select: none;
+
+    touch-action: manipulation;
+}
+
+
+.password-reveal-button:hover {
+    background: #f2f4f7;
+
+    color: var(--text);
+}
+
+
+.password-reveal-button.showing {
+    background: #eff6ff;
+
+    color: var(--primary);
+}
+
+
+/* =========================================================
+   CHANGE PASSWORD
+========================================================= */
+
+.change-password-button {
+    border: 1px solid var(--border);
+
+    background: white;
+
+    color: var(--text);
+
+    padding: 8px 12px;
+
+    border-radius: 8px;
+
+    font-family: inherit;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    white-space: nowrap;
+
+    transition:
+        background 0.2s,
+        border-color 0.2s,
+        color 0.2s;
+}
+
+
+.change-password-button:hover {
+    background: #f8fafc;
+
+    border-color: #cbd5e1;
+
+    color: var(--primary);
+}
+
+
+.change-password-card {
+    width: min(520px, 92%);
+}
+
+
+@media (max-width: 900px) {
+
+    .user-area {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+}
+
+
+@media (max-width: 700px) {
+
+    .user-area {
+        gap: 6px;
+    }
+
+    .change-password-button,
+    .logout-button {
+        font-size: 11px;
+        padding: 7px 9px;
+    }
+
+}
