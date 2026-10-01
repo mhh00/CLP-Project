@@ -4225,11 +4225,14 @@ async function setupSupportTicketControls(
             "supportManagement"
         );
 
+    const managementToggle =
+        document.getElementById(
+            "ticketManagementToggle"
+        );
 
     if (!management) {
         return;
     }
-
 
     try {
 
@@ -4238,11 +4241,9 @@ async function setupSupportTicketControls(
                 "/api/auth/me"
             );
 
-
         if (!userData) {
             return;
         }
-
 
         const permissions =
             Array.isArray(
@@ -4251,76 +4252,84 @@ async function setupSupportTicketControls(
                 ? userData.user.permissions
                 : [];
 
-
         const canUpdate =
             permissions.includes(
                 "tickets.update"
             );
-
 
         const canAssign =
             permissions.includes(
                 "tickets.assign"
             );
 
-
-        const currentUserId =
-            userData.user?.id;
-
-        const isAssignedToCurrentUser =
-            ticket.assignedAgentId !== null &&
-            ticket.assignedAgentId !== undefined &&
-            Number(ticket.assignedAgentId) ===
-                Number(currentUserId);
-
-        const isITSupport =
-            userData.user?.role === "IT Support";
-
-        const canStart =
-            isITSupport &&
-            isAssignedToCurrentUser &&
-            ticket.status === "Open";
-
-
-        if (
-            !canUpdate &&
-            !canAssign
-        ) {
+        /* Ticket management is collapsed until the
+           ellipsis button is clicked. */
+        if (!canUpdate && !canAssign) {
 
             management.hidden =
                 true;
 
+            if (managementToggle) {
+                managementToggle.hidden =
+                    true;
+            }
+
+            supportFormState = null;
             return;
         }
 
+        management.hidden = true;
 
-        management.hidden =
-            false;
+        if (managementToggle) {
 
+            managementToggle.hidden = false;
+
+            managementToggle.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
+            if (
+                managementToggle.dataset.bound !==
+                "true"
+            ) {
+
+                managementToggle.dataset.bound =
+                    "true";
+
+                managementToggle.addEventListener(
+                    "click",
+                    () => {
+
+                        const isOpen =
+                            !management.hidden;
+
+                        management.hidden =
+                            isOpen;
+
+                        managementToggle.setAttribute(
+                            "aria-expanded",
+                            String(!isOpen)
+                        );
+                    }
+                );
+            }
+        }
 
         const statusSelect =
             document.getElementById(
                 "supportStatus"
             );
 
-
         const prioritySelect =
             document.getElementById(
                 "supportPriority"
             );
 
-
         const agentSelect =
             document.getElementById(
                 "supportAgent"
             );
-
-
-        const startWorkingButton =
-            document.getElementById(
-                "startWorkingButton"
-            );
-
 
         if (statusSelect) {
 
@@ -4329,42 +4338,7 @@ async function setupSupportTicketControls(
 
             statusSelect.disabled =
                 !canUpdate;
-
-
-            const inProgressOption =
-                Array.from(
-                    statusSelect.options
-                ).find(
-                    option =>
-                        option.value ===
-                        "In Progress"
-                );
-
-
-            const resolvedOption =
-                Array.from(
-                    statusSelect.options
-                ).find(
-                    option =>
-                        option.value ===
-                        "Resolved"
-                );
-
-
-            if (inProgressOption) {
-
-                inProgressOption.disabled =
-                    true;
-            }
-
-
-            if (resolvedOption) {
-
-                resolvedOption.disabled =
-                    ticket.status === "Open";
-            }
         }
-
 
         if (prioritySelect) {
 
@@ -4375,12 +4349,10 @@ async function setupSupportTicketControls(
                 !canUpdate;
         }
 
-
         if (agentSelect) {
 
             agentSelect.disabled =
                 !canAssign;
-
 
             if (canAssign) {
 
@@ -4389,7 +4361,6 @@ async function setupSupportTicketControls(
                         "/api/tickets/agents"
                     );
 
-
                 if (
                     agentData &&
                     Array.isArray(
@@ -4397,14 +4368,8 @@ async function setupSupportTicketControls(
                     )
                 ) {
 
-                    agentSelect.innerHTML = `
-
-                        <option value="">
-                            Not Assigned
-                        </option>
-
-                    `;
-
+                    agentSelect.innerHTML =
+                        "<option value=\"\">Not Assigned</option>";
 
                     agentData.agents.forEach(
                         agent => {
@@ -4414,62 +4379,41 @@ async function setupSupportTicketControls(
                                     "option"
                                 );
 
-
                             option.value =
                                 agent.id;
-
 
                             option.textContent =
                                 agent.username;
 
-
                             if (
-                                ticket.assignedAgent ===
-                                agent.username
+                                ticket.assignedAgentId !==
+                                    null &&
+                                ticket.assignedAgentId !==
+                                    undefined &&
+                                Number(
+                                    ticket.assignedAgentId
+                                ) ===
+                                    Number(agent.id)
                             ) {
 
                                 option.selected =
                                     true;
                             }
 
-
                             agentSelect.appendChild(
                                 option
                             );
-
                         }
                     );
                 }
             }
         }
 
-
-        if (
-            !canUpdate &&
-            !canAssign
-        ) {
-
-            management.hidden =
-                true;
-
-            return;
-        }
-
-
-        /*
-           Record what the controls looked like on load so the
-           unified form can tell which fields the agent changed.
-           (renderTicketDetails() runs again after every save,
-           which refreshes this baseline.)
-        */
-
         supportFormState = {
 
             canUpdate,
 
             canAssign,
-
-            canStart,
 
             initial: {
 
@@ -4492,103 +4436,6 @@ async function setupSupportTicketControls(
 
         refreshUnifiedSubmitLabel();
 
-
-        if (startWorkingButton) {
-
-            const showStartButton =
-                isITSupport &&
-                ticket.status === "Open";
-
-            startWorkingButton.hidden =
-                !showStartButton;
-
-            startWorkingButton.disabled =
-                !canStart;
-
-            startWorkingButton.title =
-                canStart
-                    ? "Start working on this ticket"
-                    : "This ticket must be assigned to you before you can start working.";
-
-            startWorkingButton.textContent =
-                canStart
-                    ? "Start Working"
-                    : "Assigned to Another Agent";
-
-
-            if (
-                startWorkingButton.dataset.startBound !==
-                "true"
-            ) {
-
-                startWorkingButton.dataset.startBound =
-                    "true";
-
-
-                startWorkingButton.addEventListener(
-                    "click",
-                    async () => {
-
-                        startWorkingButton.disabled =
-                            true;
-
-                        startWorkingButton.textContent =
-                            "Starting...";
-
-
-                        setFormMessage(
-                            ""
-                        );
-
-
-                        try {
-
-                            await apiRequest(
-                                `/api/tickets/${encodeURIComponent(
-                                    ticket.id
-                                )}/start`,
-                                {
-                                    method: "POST"
-                                }
-                            );
-
-
-                            await renderTicketDetails();
-
-
-                            setFormMessage(
-                                "You started working on this ticket."
-                            );
-
-
-                        } catch (error) {
-
-                            setFormMessage(
-                                error.message,
-                                true
-                            );
-
-                        } finally {
-
-                            if (
-                                document.body.contains(
-                                    startWorkingButton
-                                )
-                            ) {
-
-                                startWorkingButton.disabled =
-                                    false;
-
-                                startWorkingButton.textContent =
-                                    "Start Working";
-                            }
-
-                        }
-                    }
-                );
-            }
-        }
-
     } catch (error) {
 
         console.error(
@@ -4596,9 +4443,15 @@ async function setupSupportTicketControls(
             error
         );
 
-
         management.hidden =
             true;
+
+        if (managementToggle) {
+            managementToggle.hidden =
+                true;
+        }
+
+        supportFormState = null;
     }
 }
 
