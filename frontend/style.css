@@ -886,11 +886,12 @@ button {
     display: grid;
 
     grid-template-columns:
-        90px
-        1fr
-        80px
-        95px
-        25px;
+        100px
+        minmax(240px, 1.8fr)
+        100px
+        120px
+        140px
+        100px;
 
     align-items: center;
 
@@ -1208,10 +1209,10 @@ button {
 
     grid-template-columns:
         100px
-        1.7fr
-        1fr
-        80px
-        105px
+        minmax(240px, 1.8fr)
+        100px
+        120px
+        140px
         100px;
 
     gap: 16px;
@@ -1245,10 +1246,10 @@ button {
 
     grid-template-columns:
         100px
-        1.7fr
-        1fr
-        80px
-        105px
+        minmax(240px, 1.8fr)
+        100px
+        120px
+        140px
         100px;
 
     gap: 16px;
@@ -1298,6 +1299,11 @@ button {
     color: #98a2b3;
 
     font-size: 10px;
+}
+
+.my-ticket-subject .support-ticket-creator {
+    color: #667085;
+    font-weight: 500;
 }
 
 .my-ticket-category {
