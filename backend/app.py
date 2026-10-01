@@ -229,6 +229,30 @@ def create_app():
             and "user_id" in session
         ):
 
+            from auth import get_user_from_session
+
+            user = get_user_from_session()
+
+
+            if (
+                user is not None
+                and user.role is not None
+            ):
+
+                if user.role.name == "Administrator":
+
+                    return redirect(
+                        "/admin-dashboard.html"
+                    )
+
+
+                if user.role.name == "IT Support":
+
+                    return redirect(
+                        "/support-dashboard.html"
+                    )
+
+
             return redirect(
                 "/dashboard.html"
             )
