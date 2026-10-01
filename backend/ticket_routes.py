@@ -550,10 +550,6 @@ def serialize_ticket(ticket):
                     else None
                 )
                 or
-                ticket.creator.office_name
-                or
-                ticket.creator.office_location
-                or
                 "Not assigned yet"
             ),
 
