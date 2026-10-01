@@ -3218,9 +3218,9 @@ async function setupSupportTicketControls(
 
         const permissions =
             Array.isArray(
-                userData.permissions
+                userData.user?.permissions
             )
-                ? userData.permissions
+                ? userData.user.permissions
                 : [];
 
 
