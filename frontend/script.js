@@ -4570,7 +4570,18 @@ async function setupSupportTicketControls(
 
                         } finally {
 
-                            await renderTicketDetails();
+                            if (
+                                document.body.contains(
+                                    startWorkingButton
+                                )
+                            ) {
+
+                                startWorkingButton.disabled =
+                                    false;
+
+                                startWorkingButton.textContent =
+                                    "Start Working";
+                            }
 
                         }
                     }
