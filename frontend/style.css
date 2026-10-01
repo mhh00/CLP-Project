@@ -1592,6 +1592,156 @@ button {
 
 
 /* =========================
+   TICKET USER MODAL
+========================= */
+
+.ticket-user-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.ticket-user-modal[hidden] {
+    display: none;
+}
+
+.ticket-user-modal-card {
+    width: min(420px, 100%);
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow:
+        0 18px 45px rgba(15, 23, 42, 0.16);
+}
+
+.ticket-user-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.ticket-user-modal-eyebrow {
+    margin: 0 0 4px;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+}
+
+.ticket-user-modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--text);
+}
+
+.ticket-user-modal-close {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--muted);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ticket-user-modal-close:hover {
+    background: #f8fafc;
+    color: var(--text);
+}
+
+.ticket-user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.ticket-user-avatar {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: var(--primary);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.ticket-user-profile strong,
+.ticket-user-profile span {
+    display: block;
+}
+
+.ticket-user-profile strong {
+    margin-bottom: 3px;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.ticket-user-profile span {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.ticket-user-details {
+    display: grid;
+    gap: 12px;
+    padding-top: 18px;
+}
+
+.ticket-user-details div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.ticket-user-details span {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.ticket-user-details strong {
+    color: var(--text);
+    font-size: 10px;
+    text-align: right;
+}
+
+
+@media (max-width: 500px) {
+
+    .ticket-user-modal {
+        padding: 15px;
+    }
+
+    .ticket-user-modal-card {
+        padding: 19px;
+    }
+
+    .ticket-user-details div {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+}
+
+
+/* =========================
    DESCRIPTION
 ========================= */
 
@@ -1855,6 +2005,22 @@ button {
     font-size: 10px;
 
     text-align: right;
+}
+
+.ticket-user-link {
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: right;
+    cursor: pointer;
+}
+
+.ticket-user-link:hover {
+    text-decoration: underline;
 }
 
 .detail-value-critical {
