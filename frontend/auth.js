@@ -171,6 +171,34 @@ function setupRoleBasedNavigation(
     user
 ) {
 
+    const dashboardLink =
+        document.getElementById(
+            "navDashboard"
+        );
+
+
+    const ticketsLink =
+        document.getElementById(
+            "navTickets"
+        );
+
+
+    const submitLink =
+        document.getElementById(
+            "navSubmit"
+        );
+
+
+    if (
+        !dashboardLink ||
+        !ticketsLink ||
+        !submitLink
+    ) {
+
+        return;
+    }
+
+
     const isSupportRole =
         user &&
         (
@@ -179,89 +207,149 @@ function setupRoleBasedNavigation(
         );
 
 
-    if (!isSupportRole) {
-        return;
-    }
+    /* =====================================================
+       SUPPORT / ADMINISTRATOR NAVIGATION
+    ====================================================== */
 
+    if (isSupportRole) {
 
-    /* -----------------------------------------------------
-       Standard navigation used by employee pages
-    ----------------------------------------------------- */
-
-    const mainNavigation =
-        document.querySelector(
-            ".main-navigation"
-        );
-
-
-    if (mainNavigation) {
-
-        const links =
-            mainNavigation.querySelectorAll(
-                ".nav-link"
-            );
-
-
-        if (links.length >= 1) {
-
-            links[0].textContent =
-                "Dashboard";
-
-            links[0].href =
-                "support-dashboard.html";
-        }
-
-
-        if (links.length >= 2) {
-
-            links[1].textContent =
-                "Ticket Queue";
-
-            links[1].href =
-                "support-dashboard.html#ticketQueue";
-        }
-
-
-        if (links.length >= 3) {
-
-            links[2].hidden =
-                true;
-        }
-
-    }
-
-
-    /* -----------------------------------------------------
-       Support dashboard navigation
-    ----------------------------------------------------- */
-
-    const supportLinks =
-        document.querySelectorAll(
-            ".nav-links .nav-link"
-        );
-
-
-    if (supportLinks.length >= 2) {
-
-        supportLinks[0].textContent =
+        dashboardLink.textContent =
             "Dashboard";
 
-        supportLinks[0].href =
+        dashboardLink.href =
             "support-dashboard.html";
 
 
-        supportLinks[1].textContent =
+        ticketsLink.textContent =
             "Ticket Queue";
 
-        supportLinks[1].href =
+        ticketsLink.href =
             "support-dashboard.html#ticketQueue";
+
+
+        submitLink.hidden =
+            true;
 
     }
 
 
-    /* -----------------------------------------------------
-       Ticket details back link
-    ----------------------------------------------------- */
+    /* =====================================================
+       EMPLOYEE NAVIGATION
+    ====================================================== */
+
+    else {
+
+        dashboardLink.textContent =
+            "Dashboard";
+
+        dashboardLink.href =
+            "dashboard.html";
+
+
+        ticketsLink.textContent =
+            "My Tickets";
+
+        ticketsLink.href =
+            "my-tickets.html";
+
+
+        submitLink.textContent =
+            "Submit Ticket";
+
+        submitLink.href =
+            "index.html";
+
+        submitLink.hidden =
+            false;
+    }
+
+
+    /* =====================================================
+       ACTIVE NAVIGATION ITEM
+    ====================================================== */
+
+    dashboardLink.classList.remove(
+        "active"
+    );
+
+    ticketsLink.classList.remove(
+        "active"
+    );
+
+    submitLink.classList.remove(
+        "active"
+    );
+
+
+    const currentPage =
+        window.location.pathname
+            .split("/")
+            .pop();
+
+
+    const currentHash =
+        window.location.hash;
+
+
+    if (isSupportRole) {
+
+        if (
+            currentPage ===
+            "support-dashboard.html"
+        ) {
+
+            if (
+                currentHash ===
+                "#ticketQueue"
+            ) {
+
+                ticketsLink.classList.add(
+                    "active"
+                );
+
+            } else {
+
+                dashboardLink.classList.add(
+                    "active"
+                );
+            }
+        }
+
+    } else {
+
+        if (
+            currentPage ===
+            "dashboard.html"
+        ) {
+
+            dashboardLink.classList.add(
+                "active"
+            );
+
+        } else if (
+            currentPage ===
+            "my-tickets.html"
+        ) {
+
+            ticketsLink.classList.add(
+                "active"
+            );
+
+        } else if (
+            currentPage ===
+            "index.html"
+        ) {
+
+            submitLink.classList.add(
+                "active"
+            );
+        }
+    }
+
+
+    /* =====================================================
+       TICKET DETAILS BACK LINK
+    ====================================================== */
 
     const backLink =
         document.querySelector(
@@ -271,11 +359,22 @@ function setupRoleBasedNavigation(
 
     if (backLink) {
 
-        backLink.href =
-            "support-dashboard.html#ticketQueue";
+        if (isSupportRole) {
 
-        backLink.textContent =
-            "← Back to Ticket Queue";
+            backLink.href =
+                "support-dashboard.html#ticketQueue";
+
+            backLink.textContent =
+                "← Back to Ticket Queue";
+
+        } else {
+
+            backLink.href =
+                "my-tickets.html";
+
+            backLink.textContent =
+                "← Back to My Tickets";
+        }
     }
 }
 
