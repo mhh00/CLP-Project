@@ -1,0 +1,26 @@
+# Git
+.git
+.gitignore
+.github
+
+# Python virtual environment
+backend/venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local Flask runtime data
+backend/instance/
+
+# Local environment files
+.env
+.env.*
+
+# Editor / OS files
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
