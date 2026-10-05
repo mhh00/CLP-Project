@@ -49,7 +49,7 @@ def main() -> None:
     issues = pd.read_csv(
         ISSUES_PATH,
         usecols=[
-            "issue_num",
+            "id",
             "issue_priority",
         ],
     )
@@ -64,7 +64,7 @@ def main() -> None:
     )
 
     issues["ticket_key"] = issues[
-        "issue_num"
+        "id"
     ].map(normalize_id)
 
     utterances["ticket_key"] = utterances[
