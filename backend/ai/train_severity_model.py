@@ -20,12 +20,13 @@ from sklearn.pipeline import Pipeline
 
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "customer_support_tickets.csv"
+ISSUES_PATH = BASE_DIR / "data" / "issues.csv"
+UTTERANCES_PATH = BASE_DIR / "data" / "sample_utterances.csv"
 MODEL_DIR = BASE_DIR / "models"
 MODEL_PATH = MODEL_DIR / "severity_model.joblib"
 REPORT_PATH = MODEL_DIR / "training_report.json"
 
-REQUIRED_SEVERITIES = {
+TARGET_LABELS = {
     "Low",
     "Medium",
     "High",
@@ -33,30 +34,28 @@ REQUIRED_SEVERITIES = {
 }
 
 
-def normalize_column_names(
-    columns: list[str],
-) -> dict[str, str]:
-    normalized = {}
+def normalize_id(value: object) -> str:
+    text = str(value).strip()
 
-    for column in columns:
-        key = re.sub(
-            r"[^a-z0-9]+",
-            "_",
-            str(column).strip().lower(),
-        ).strip("_")
-        normalized[key] = column
+    if not text:
+        return ""
 
-    return normalized
+    if re.fullmatch(r"\d+\.0+", text):
+        return text.split(".")[0]
 
+    if re.fullmatch(r"\d+", text):
+        return text
 
-def find_column(
-    columns: dict[str, str],
-    candidates: list[str],
-) -> str | None:
-    for candidate in candidates:
-        if candidate in columns:
-            return columns[candidate]
-    return None
+    try:
+        number = float(text)
+
+        if number.is_integer():
+            return str(int(number))
+
+    except ValueError:
+        pass
+
+    return text
 
 
 def clean_text(text: str) -> str:
@@ -88,94 +87,178 @@ def clean_text(text: str) -> str:
     return text.strip().lower()
 
 
-def main() -> None:
-    if not DATA_PATH.exists():
+def load_training_data() -> pd.DataFrame:
+    if not ISSUES_PATH.exists():
         raise FileNotFoundError(
-            "Dataset not found. Put the CSV at: "
-            f"{DATA_PATH}"
+            f"Missing dataset file: {ISSUES_PATH}"
         )
 
-    df = pd.read_csv(DATA_PATH)
-
-    columns = normalize_column_names(list(df.columns))
-
-    title_column = find_column(
-        columns,
-        ["ticket_subject", "subject", "title"],
-    )
-
-    description_column = find_column(
-        columns,
-        ["ticket_description", "description", "body", "ticket_body"],
-    )
-
-    priority_column = find_column(
-        columns,
-        ["ticket_priority", "priority", "severity"],
-    )
-
-    missing = []
-
-    if not title_column:
-        missing.append("ticket subject/title")
-
-    if not description_column:
-        missing.append("ticket description/body")
-
-    if not priority_column:
-        missing.append("ticket priority/severity")
-
-    if missing:
-        raise ValueError(
-            "Dataset is missing required columns: "
-            + ", ".join(missing)
+    if not UTTERANCES_PATH.exists():
+        raise FileNotFoundError(
+            f"Missing dataset file: {UTTERANCES_PATH}"
         )
 
-    work = df[
-        [title_column, description_column, priority_column]
+    issues = pd.read_csv(
+        ISSUES_PATH,
+        usecols=[
+            "issue_num",
+            "issue_priority",
+        ],
+    )
+
+    utterances = pd.read_csv(
+        UTTERANCES_PATH,
+        usecols=[
+            "issueid",
+            "author_role",
+            "actionbody",
+        ],
+    )
+
+    issues["ticket_key"] = issues[
+        "issue_num"
+    ].map(normalize_id)
+
+    utterances["ticket_key"] = utterances[
+        "issueid"
+    ].map(normalize_id)
+
+    reporter = utterances[
+        utterances["author_role"]
+        .fillna("")
+        .str.lower()
+        .eq("reporter")
     ].copy()
 
-    work["text"] = (
-        work[title_column].fillna("").astype(str)
-        + "\n"
-        + work[description_column].fillna("").astype(str)
-    ).map(clean_text)
+    reporter["actionbody"] = (
+        reporter["actionbody"]
+        .fillna("")
+        .astype(str)
+        .str.replace(
+            r"\s+",
+            " ",
+            regex=True,
+        )
+        .str.strip()
+    )
 
-    work["label"] = (
-        work[priority_column]
+    reporter = reporter[
+        reporter["actionbody"].str.len() > 0
+    ]
+
+    grouped = (
+        reporter
+        .groupby(
+            "ticket_key",
+            sort=False,
+        )["actionbody"]
+        .agg(" ".join)
+        .reset_index(
+            name="reporter_text"
+        )
+    )
+
+    usable = grouped.merge(
+        issues[
+            [
+                "ticket_key",
+                "issue_priority",
+            ]
+        ],
+        on="ticket_key",
+        how="inner",
+    )
+
+    usable["label_raw"] = (
+        usable["issue_priority"]
         .fillna("")
         .astype(str)
         .str.strip()
         .str.lower()
-        .str.capitalize()
     )
 
-    work = work[work["text"].str.len() > 0]
-    work = work[work["label"].isin(REQUIRED_SEVERITIES)]
+    # Common priority names are normalized here.
+    label_map = {
+        "low": "Low",
+        "lowest": "Low",
+        "minor": "Low",
+        "trivial": "Low",
+        "medium": "Medium",
+        "normal": "Medium",
+        "moderate": "Medium",
+        "major": "High",
+        "high": "High",
+        "urgent": "High",
+        "critical": "Critical",
+        "blocker": "Critical",
+        "highest": "Critical",
+    }
 
-    class_counts = work["label"].value_counts()
+    usable["label"] = usable[
+        "label_raw"
+    ].map(label_map)
+
+    usable["text"] = usable[
+        "reporter_text"
+    ].map(clean_text)
+
+    usable = usable[
+        usable["text"].str.len() > 0
+    ]
+
+    usable = usable[
+        usable["label"].isin(
+            TARGET_LABELS
+        )
+    ]
+
+    return usable
+
+
+def main() -> None:
+    data = load_training_data()
+
+    if data.empty:
+        raise ValueError(
+            "No usable labeled tickets were found after joining "
+            "issues.csv and sample_utterances.csv."
+        )
+
+    class_counts = data["label"].value_counts()
+
+    print("\n=== TRAINING DATA ===")
+    print(f"Usable tickets: {len(data):,}")
+    print("\nClass distribution:")
+    print(class_counts.to_string())
 
     missing_classes = sorted(
-        REQUIRED_SEVERITIES - set(class_counts.index)
+        TARGET_LABELS
+        - set(class_counts.index)
     )
 
     if missing_classes:
         raise ValueError(
-            "The dataset does not contain all four severity labels. "
-            "Missing: " + ", ".join(missing_classes)
+            "The dataset does not provide all four target classes "
+            "after normalization. Missing: "
+            + ", ".join(missing_classes)
+            + ". Run inspect_training_data.py and review the raw "
+            "priority values before training."
         )
 
     if class_counts.min() < 2:
         raise ValueError(
-            "Each severity class needs at least two examples."
+            "Every severity class needs at least two tickets "
+            "for a stratified train/test split."
         )
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        work["text"],
-        work["label"],
-        test_size=0.20,
-        random_state=42,
-        stratify=work["label"],
+    X_train, X_test, y_train, y_test = (
+        train_test_split(
+            data["text"],
+            data["label"],
+            test_size=0.20,
+            random_state=42,
+            stratify=data["label"],
+        )
     )
 
     model = Pipeline(
@@ -201,11 +284,22 @@ def main() -> None:
         ]
     )
 
-    model.fit(X_train, y_train)
+    print("\nTraining model...")
+    model.fit(
+        X_train,
+        y_train,
+    )
 
-    y_pred = model.predict(X_test)
+    y_pred = model.predict(
+        X_test
+    )
 
-    labels = ["Low", "Medium", "High", "Critical"]
+    labels = [
+        "Low",
+        "Medium",
+        "High",
+        "Critical",
+    ]
 
     report = classification_report(
         y_test,
@@ -216,16 +310,23 @@ def main() -> None:
     )
 
     evaluation = {
-        "dataset": DATA_PATH.name,
-        "rowsUsed": int(len(work)),
+        "dataset": [
+            ISSUES_PATH.name,
+            UTTERANCES_PATH.name,
+        ],
+        "rowsUsed": int(len(data)),
         "trainRows": int(len(X_train)),
         "testRows": int(len(X_test)),
         "classCounts": {
             key: int(value)
-            for key, value in class_counts.items()
+            for key, value
+            in class_counts.items()
         },
         "accuracy": float(
-            accuracy_score(y_test, y_pred)
+            accuracy_score(
+                y_test,
+                y_pred,
+            )
         ),
         "macroF1": float(
             f1_score(
@@ -244,27 +345,46 @@ def main() -> None:
         ).tolist(),
         "modelVersion": "tfidf-logistic-regression-v1",
         "trainingNotes": [
-            "Only ticket subject and description were used.",
-            "Customer names, email addresses, URLs and ticket identifiers were removed before training.",
-            "The raw dataset should remain outside GitHub.",
-            "Evaluation results describe this dataset and split; they are not a guarantee of production accuracy.",
+            "One training row represents one ticket.",
+            "Only reporter utterances were used as model input.",
+            "Helpdesk/agent replies were excluded to reduce information leakage.",
+            "The ticket priority from issues.csv is the training label.",
+            "Ticket identifiers, URLs and email addresses are removed from text.",
+            "Evaluation describes this dataset and split only; it is not a guarantee of production accuracy.",
         ],
     }
 
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    MODEL_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
-    joblib.dump(model, MODEL_PATH)
+    joblib.dump(
+        model,
+        MODEL_PATH,
+    )
 
     REPORT_PATH.write_text(
-        json.dumps(evaluation, indent=2),
+        json.dumps(
+            evaluation,
+            indent=2,
+        ),
         encoding="utf-8",
     )
 
-    print(f"Trained on {len(work)} tickets.")
-    print(f"Accuracy: {evaluation['accuracy']:.4f}")
-    print(f"Macro F1: {evaluation['macroF1']:.4f}")
-    print(f"Model saved to: {MODEL_PATH}")
-    print(f"Report saved to: {REPORT_PATH}")
+    print("\n=== EVALUATION ===")
+    print(
+        f"Accuracy: {evaluation['accuracy']:.4f}"
+    )
+    print(
+        f"Macro F1: {evaluation['macroF1']:.4f}"
+    )
+    print(
+        f"Model saved to: {MODEL_PATH}"
+    )
+    print(
+        f"Report saved to: {REPORT_PATH}"
+    )
 
 
 if __name__ == "__main__":
