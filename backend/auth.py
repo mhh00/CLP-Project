@@ -1,4 +1,6 @@
 from flask import Blueprint, jsonify, request, session
+
+import time
 from sqlalchemy import or_
 from werkzeug.security import (
     check_password_hash,
@@ -15,6 +17,34 @@ auth_bp = Blueprint(
     __name__,
     url_prefix="/api/auth"
 )
+
+
+# Administrator password re-verification remains valid for a short period.
+ADMIN_REAUTH_TIMEOUT_SECONDS = 10 * 60
+
+
+def is_admin_reauthenticated(user):
+    """Return True when an Administrator recently re-entered their password."""
+
+    if (
+        user is None
+        or user.role is None
+        or user.role.name != "Administrator"
+    ):
+        return False
+
+    try:
+        expires_at = float(
+            session.get(
+                "admin_reauth_until",
+                0
+            )
+        )
+    except (TypeError, ValueError):
+        return False
+
+    return expires_at > time.time()
+
 
 
 def get_user_from_session():
@@ -187,6 +217,108 @@ def login():
             "officeLocation": user.office_location,
             "permissions": permissions
         }
+    }), 200
+
+
+# =========================================================
+# ADMINISTRATOR PASSWORD RE-VERIFICATION
+# =========================================================
+
+@auth_bp.route(
+    "/admin-reauth",
+    methods=["POST"]
+)
+def admin_reauth():
+
+    user = get_user_from_session()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if (
+        user.role is None
+        or user.role.name != "Administrator"
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    data = request.get_json(
+        silent=True
+    )
+
+
+    if not isinstance(data, dict):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid request."
+        }), 400
+
+
+    password = str(
+        data.get(
+            "password",
+            ""
+        )
+    )
+
+
+    if not password:
+
+        return jsonify({
+            "success": False,
+            "message": "Password is required."
+        }), 400
+
+
+    if not check_password_hash(
+        user.password_hash,
+        password
+    ):
+
+        create_audit_log(
+            user,
+            "Admin Reauthentication Failed",
+            "Administrator password re-verification failed."
+        )
+
+        db.session.commit()
+
+        return jsonify({
+            "success": False,
+            "message": "Incorrect password."
+        }), 401
+
+
+    session["admin_reauth_until"] = (
+        int(time.time()) +
+        ADMIN_REAUTH_TIMEOUT_SECONDS
+    )
+
+
+    create_audit_log(
+        user,
+        "Admin Reauthentication Successful",
+        "Administrator password re-verification succeeded."
+    )
+
+    db.session.commit()
+
+
+    return jsonify({
+        "success": True,
+        "message": "Administrator verification successful.",
+        "expiresIn": ADMIN_REAUTH_TIMEOUT_SECONDS
     }), 200
 
 
