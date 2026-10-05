@@ -98,6 +98,18 @@ async function submitAdminReauth(event) {
         }
 
 
+        if (
+            response.status === 401 &&
+            data?.message === "Authentication required."
+        ) {
+
+            window.location.href =
+                "/login.html";
+
+            return;
+        }
+
+
         if (response.status === 401) {
 
             message.textContent =
@@ -115,15 +127,6 @@ async function submitAdminReauth(event) {
 
             window.location.href =
                 "/dashboard.html";
-
-            return;
-        }
-
-
-        if (response.status === 401) {
-
-            window.location.href =
-                "/login.html";
 
             return;
         }
