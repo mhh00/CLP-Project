@@ -728,6 +728,39 @@ document.addEventListener(
             );
         }
 
+
+        if (
+            typeof startRealtimePolling ===
+            "function"
+        ) {
+
+            startRealtimePolling(
+                async () => {
+
+                    const exportModal =
+                        document.getElementById(
+                            "auditExportPasswordModal"
+                        );
+
+                    if (
+                        exportModal &&
+                        !exportModal.hidden
+                    ) {
+                        return;
+                    }
+
+                    await loadAuditLogs(
+                        currentPage
+                    );
+
+                },
+                {
+                    intervalMs: 10000
+                }
+            );
+
+        }
+
         loadAuditLogs();
 
     }
