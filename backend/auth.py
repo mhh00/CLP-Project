@@ -20,7 +20,7 @@ auth_bp = Blueprint(
 
 
 # Administrator password re-verification remains valid for a short period.
-ADMIN_REAUTH_TIMEOUT_SECONDS = 10 * 60
+ADMIN_REAUTH_TIMEOUT_SECONDS = 5 * 60
 
 
 def is_admin_reauthenticated(user):
