@@ -1,0 +1,20 @@
+services:
+
+  helpdesk:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: secure-it-helpdesk
+
+    ports:
+      - "5000:5000"
+
+    environment:
+      FLASK_DEBUG: "0"
+
+    volumes:
+      - ./backend/instance:/app/backend/instance
+
+    restart: unless-stopped
