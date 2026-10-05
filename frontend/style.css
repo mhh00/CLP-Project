@@ -5279,6 +5279,13 @@ a.admin-management-card:hover {
    TICKET LOAD ERROR
 ========================================================= */
 
+.ticket-load-error[hidden],
+.ticket-details-header[hidden],
+.ticket-details-grid[hidden] {
+    display: none !important;
+}
+
+
 .ticket-load-error {
     display: flex;
     align-items: flex-start;
