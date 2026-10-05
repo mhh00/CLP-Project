@@ -41,10 +41,6 @@ def get_admin_user():
         return None
 
 
-    if not is_admin_reauthenticated(user):
-        return None
-
-
     permissions = {
         permission.name
         for permission in user.role.permissions
@@ -52,6 +48,22 @@ def get_admin_user():
 
 
     if "users.manage" not in permissions:
+        return None
+
+
+    return user
+
+
+def get_sensitive_admin_user():
+
+    user = get_admin_user()
+
+
+    if user is None:
+        return None
+
+
+    if not is_admin_reauthenticated(user):
         return None
 
 
@@ -291,7 +303,7 @@ def dashboard_stats():
 )
 def list_users():
 
-    admin = get_admin_user()
+    admin = get_sensitive_admin_user()
 
 
     if admin is None:
@@ -329,7 +341,7 @@ def list_users():
 )
 def create_user():
 
-    admin = get_admin_user()
+    admin = get_sensitive_admin_user()
 
 
     if admin is None:
@@ -514,7 +526,7 @@ def update_user(
     user_id
 ):
 
-    admin = get_admin_user()
+    admin = get_sensitive_admin_user()
 
 
     if admin is None:
@@ -821,7 +833,7 @@ def change_user_status(
     user_id
 ):
 
-    admin = get_admin_user()
+    admin = get_sensitive_admin_user()
 
 
     if admin is None:
@@ -967,7 +979,7 @@ def reset_password(
     user_id
 ):
 
-    admin = get_admin_user()
+    admin = get_sensitive_admin_user()
 
 
     if admin is None:
@@ -1047,7 +1059,7 @@ def reset_password(
 )
 def list_audit_logs():
 
-    admin = get_admin_user()
+    admin = get_sensitive_admin_user()
 
 
     if admin is None:
