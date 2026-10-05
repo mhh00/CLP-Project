@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Administrator Verification - Secure IT Helpdesk</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css?v=20261005-2"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+</head>
+
+
+<body class="admin-reauth-page">
+
+
+<main class="admin-reauth-container">
+
+    <section class="admin-reauth-card">
+
+        <div class="admin-reauth-icon">
+            🔒
+        </div>
+
+        <p class="eyebrow">
+            ADMINISTRATOR SECURITY
+        </p>
+
+        <h1>
+            Verify your password
+        </h1>
+
+        <p class="admin-reauth-description">
+            This area contains sensitive administrator features.
+            Enter your password to continue.
+        </p>
+
+
+        <form id="adminReauthForm">
+
+            <div class="admin-reauth-field">
+
+                <label for="adminReauthPassword">
+                    Administrator Password
+                </label>
+
+                <input
+                    type="password"
+                    id="adminReauthPassword"
+                    name="password"
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+                    required
+                >
+
+            </div>
+
+
+            <p
+                id="adminReauthMessage"
+                class="admin-reauth-message"
+                role="alert"
+                aria-live="polite"
+            ></p>
+
+
+            <button
+                type="submit"
+                id="adminReauthSubmit"
+                class="admin-reauth-submit"
+            >
+                Verify and Continue
+            </button>
+
+        </form>
+
+
+        <button
+            type="button"
+            id="adminReauthLogout"
+            class="admin-reauth-logout"
+        >
+            Log out
+        </button>
+
+    </section>
+
+</main>
+
+
+<script src="admin-reauth.js?v=20261005-1"></script>
+
+</body>
+
+</html>
