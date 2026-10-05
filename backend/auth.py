@@ -7,6 +7,7 @@ from werkzeug.security import (
 
 from extensions import db
 from models import User
+from audit_utils import create_audit_log
 
 
 auth_bp = Blueprint(
@@ -126,6 +127,14 @@ def login():
         )
     ):
 
+        create_audit_log(
+            user,
+            "Login Failed",
+            "Failed authentication attempt."
+        )
+
+        db.session.commit()
+
         return jsonify({
             "success": False,
             "message": "Invalid username or password."
@@ -143,6 +152,15 @@ def login():
     session["user_id"] = user.id
 
     session["session_version"] = user.session_version
+
+
+    create_audit_log(
+        user,
+        "Login Successful",
+        "User logged in successfully."
+    )
+
+    db.session.commit()
 
 
     # -----------------------------------------------------
@@ -303,6 +321,12 @@ def change_password():
     user.session_version += 1
 
 
+    create_audit_log(
+        user,
+        "Password Changed",
+        "User changed their password."
+    )
+
     db.session.commit()
 
 
@@ -324,6 +348,16 @@ def change_password():
     methods=["POST"]
 )
 def logout():
+
+    user = get_user_from_session()
+
+    if user is not None:
+        create_audit_log(
+            user,
+            "Logout",
+            "User logged out."
+        )
+        db.session.commit()
 
     session.clear()
 
