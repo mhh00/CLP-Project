@@ -612,7 +612,7 @@ def update_user(
         if username != user.username:
 
             changes.append(
-                f"username: {user.username} -> {username}"
+                f"Username: {user.username} -> {username}"
             )
 
             user.username = username
@@ -652,7 +652,7 @@ def update_user(
         if email != user.email:
 
             changes.append(
-                f"email: {user.email} -> {email}"
+                f"Email: {user.email} -> {email}"
             )
 
             user.email = email
@@ -730,7 +730,7 @@ def update_user(
 
 
             changes.append(
-                f"role: {current_role_name} -> {role_name}"
+                f"Role: {current_role_name} -> {role_name}"
             )
 
             user.role_id = new_role.id
@@ -778,8 +778,21 @@ def update_user(
 
         if value != old_value:
 
+            old_display = (
+                old_value
+                if old_value is not None
+                else "Not set"
+            )
+
+            new_display = (
+                value
+                if value is not None
+                else "Not set"
+            )
+
             changes.append(
-                f"{display_name} updated"
+                f"{display_name.title()}: "
+                f"{old_display} -> {new_display}"
             )
 
             setattr(
