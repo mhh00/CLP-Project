@@ -4427,6 +4427,10 @@ a.admin-management-card:hover {
    USER MANAGEMENT MODALS
 ========================================================= */
 
+#adminActionPasswordModal {
+    z-index: 10000;
+}
+
 .user-modal {
     position: fixed;
     inset: 0;
