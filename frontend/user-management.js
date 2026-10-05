@@ -52,6 +52,17 @@ async function adminApiRequest(
         }
 
 
+        if (response.status === 403) {
+
+            window.location.href =
+                "/admin-reauth.html?next=/user-management.html";
+
+            throw new Error(
+                "Administrator verification required."
+            );
+        }
+
+
         throw new Error(
             data?.message ||
             "The request could not be completed."
