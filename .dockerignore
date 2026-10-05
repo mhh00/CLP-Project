@@ -24,3 +24,7 @@ backend/instance/
 *.log
 .DS_Store
 Thumbs.db
+
+# AI training data and generated model artifacts
+backend/ai/data/
+backend/ai/models/
