@@ -6,7 +6,7 @@ from models import Role, Permission
 ROLES = {
     "Employee": "Standard employee who submits and tracks support tickets.",
     "IT Support": "IT support staff who manage and resolve support tickets.",
-    "Administrator": "System administrator with full system access."
+    "Administrator": "IT support staff with full system administration access."
 }
 
 
@@ -16,7 +16,7 @@ PERMISSIONS = {
     "tickets.view_assigned": "View tickets assigned to the current agent.",
     "tickets.view_all": "View all support tickets.",
     "tickets.update": "Update ticket information and status.",
-    "tickets.assign": "Assign tickets to IT support agents.",
+    "tickets.assign": "Assign tickets to IT support staff, including administrators.",
     "comments.create": "Add comments to support tickets.",
     "attachments.upload": "Upload files to support tickets.",
     "users.manage": "Create, update, and disable user accounts.",
