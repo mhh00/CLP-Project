@@ -101,7 +101,7 @@ def load_training_data() -> pd.DataFrame:
     issues = pd.read_csv(
         ISSUES_PATH,
         usecols=[
-            "issue_num",
+            "id",
             "issue_priority",
         ],
     )
@@ -116,7 +116,7 @@ def load_training_data() -> pd.DataFrame:
     )
 
     issues["ticket_key"] = issues[
-        "issue_num"
+        "id"
     ].map(normalize_id)
 
     utterances["ticket_key"] = utterances[
