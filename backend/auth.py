@@ -128,7 +128,7 @@ def login():
     ):
 
         create_audit_log(
-            user,
+            None,
             "Login Failed",
             "Failed authentication attempt."
         )
