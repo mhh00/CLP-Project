@@ -315,6 +315,43 @@ function showTicketLoadError(
 
 
 /* =========================================================
+   REAL-TIME TICKET STATE
+========================================================= */
+
+let currentTicketRealtimeFingerprint = null;
+
+
+function getTicketRealtimeFingerprint(
+    ticket
+) {
+
+    return JSON.stringify({
+        id: ticket.id,
+        title: ticket.title,
+        category: ticket.category,
+        description: ticket.description,
+        status: ticket.status,
+        priority: ticket.priority,
+        assignedAgent: ticket.assignedAgent,
+        assignedAgentId: ticket.assignedAgentId,
+        comments: ticket.comments,
+        history: ticket.history,
+        attachment: ticket.attachment
+            ? {
+                name: ticket.attachment.name,
+                type: ticket.attachment.type,
+                size: ticket.attachment.size,
+                url: ticket.attachment.url,
+                downloadUrl:
+                    ticket.attachment.downloadUrl
+            }
+            : null
+    });
+
+}
+
+
+/* =========================================================
    TICKET DETAILS
 ========================================================= */
 
@@ -368,6 +405,12 @@ async function renderTicketDetails() {
 
         const ticket =
             data.ticket;
+
+
+        currentTicketRealtimeFingerprint =
+            getTicketRealtimeFingerprint(
+                ticket
+            );
 
 
         const errorContainer =
@@ -621,6 +664,353 @@ async function renderTicketDetails() {
             "The requested ticket could not be loaded."
         );
     }
+}
+
+
+/* =========================================================
+   REAL-TIME TICKET DETAILS
+========================================================= */
+
+async function refreshTicketDetailsRealtime() {
+
+    const title =
+        document.getElementById(
+            "ticketTitle"
+        );
+
+    if (!title) {
+        return;
+    }
+
+
+    const params =
+        new URLSearchParams(
+            window.location.search
+        );
+
+
+    const ticketId =
+        params.get(
+            "id"
+        );
+
+
+    if (!ticketId) {
+        return;
+    }
+
+
+    const data =
+        await apiRequest(
+            `/api/tickets/${encodeURIComponent(ticketId)}`
+        );
+
+
+    if (!data || !data.ticket) {
+        return;
+    }
+
+
+    const ticket =
+        data.ticket;
+
+
+    const fingerprint =
+        getTicketRealtimeFingerprint(
+            ticket
+        );
+
+
+    if (
+        fingerprint ===
+        currentTicketRealtimeFingerprint
+    ) {
+        return;
+    }
+
+
+    currentTicketRealtimeFingerprint =
+        fingerprint;
+
+
+    const ticketTitle =
+        document.getElementById(
+            "ticketTitle"
+        );
+
+    const ticketIdElement =
+        document.getElementById(
+            "ticketId"
+        );
+
+    const ticketCategory =
+        document.getElementById(
+            "ticketCategory"
+        );
+
+    const ticketDate =
+        document.getElementById(
+            "ticketDate"
+        );
+
+    const ticketDescription =
+        document.getElementById(
+            "ticketDescription"
+        );
+
+
+    if (ticketTitle) {
+        ticketTitle.textContent =
+            ticket.title;
+    }
+
+
+    if (ticketIdElement) {
+        ticketIdElement.textContent =
+            `#${ticket.id}`;
+    }
+
+
+    if (ticketCategory) {
+        ticketCategory.textContent =
+            ticket.category;
+    }
+
+
+    if (ticketDate) {
+        ticketDate.textContent =
+            `Submitted ${ticket.date}`;
+    }
+
+
+    if (ticketDescription) {
+        ticketDescription.textContent =
+            ticket.description;
+    }
+
+
+    const statusElement =
+        document.getElementById(
+            "ticketStatus"
+        );
+
+    const sidebarStatus =
+        document.getElementById(
+            "sidebarStatus"
+        );
+
+
+    let statusClass =
+        "open";
+
+
+    if (
+        ticket.status ===
+        "In Progress"
+    ) {
+        statusClass =
+            "progress";
+    }
+
+
+    if (
+        ticket.status ===
+        "Resolved"
+    ) {
+        statusClass =
+            "resolved";
+    }
+
+
+    if (statusElement) {
+
+        statusElement.textContent =
+            ticket.status;
+
+        statusElement.className =
+            `my-ticket-status ${statusClass}`;
+    }
+
+
+    if (sidebarStatus) {
+        sidebarStatus.textContent =
+            ticket.status;
+    }
+
+
+    const priorityElement =
+        document.getElementById(
+            "ticketPriority"
+        );
+
+    const sidebarPriority =
+        document.getElementById(
+            "sidebarPriority"
+        );
+
+
+    if (priorityElement) {
+
+        priorityElement.textContent =
+            `${ticket.priority} Priority`;
+
+        priorityElement.className =
+            `ticket-detail-priority ${ticket.priority.toLowerCase()}`;
+    }
+
+
+    if (sidebarPriority) {
+
+        sidebarPriority.textContent =
+            ticket.priority;
+
+        sidebarPriority.className =
+            `detail-value-${ticket.priority.toLowerCase()}`;
+    }
+
+
+    const assignedAgent =
+        document.getElementById(
+            "assignedAgent"
+        );
+
+
+    if (assignedAgent) {
+        assignedAgent.textContent =
+            ticket.assignedAgent ||
+            "Not Assigned";
+    }
+
+
+    setupTicketUser(
+        ticket
+    );
+
+
+    renderComments(
+        ticket
+    );
+
+
+    renderActivity(
+        ticket
+    );
+
+
+    updateTimeline(
+        ticket
+    );
+
+
+    renderAttachment(
+        ticket
+    );
+
+
+    /*
+       Never overwrite support-control edits while the agent
+       is preparing an update or typing a comment.
+    */
+
+    const comment =
+        document.getElementById(
+            "comment"
+        );
+
+
+    const hasComment =
+        comment &&
+        comment.value.trim() !== "";
+
+
+    let hasPendingChanges =
+        false;
+
+
+    if (
+        typeof getPendingTicketChanges ===
+        "function"
+    ) {
+
+        hasPendingChanges =
+            Object.keys(
+                getPendingTicketChanges()
+            ).length > 0;
+
+    }
+
+
+    if (
+        !hasComment &&
+        !hasPendingChanges &&
+        supportFormState
+    ) {
+
+        const statusSelect =
+            document.getElementById(
+                "supportStatus"
+            );
+
+        const prioritySelect =
+            document.getElementById(
+                "supportPriority"
+            );
+
+        const agentSelect =
+            document.getElementById(
+                "supportAgent"
+            );
+
+
+        if (statusSelect) {
+            statusSelect.value =
+                ticket.status;
+        }
+
+
+        if (prioritySelect) {
+            prioritySelect.value =
+                ticket.priority;
+        }
+
+
+        if (agentSelect) {
+
+            agentSelect.value =
+                ticket.assignedAgentId
+                    === null ||
+                ticket.assignedAgentId
+                    === undefined
+                    ? ""
+                    : String(
+                        ticket.assignedAgentId
+                    );
+        }
+
+
+        supportFormState.initial = {
+
+            status:
+                statusSelect
+                    ? statusSelect.value
+                    : "",
+
+            priority:
+                prioritySelect
+                    ? prioritySelect.value
+                    : "",
+
+            agent:
+                agentSelect
+                    ? agentSelect.value
+                    : ""
+        };
+
+
+        refreshUnifiedSubmitLabel();
+
+    }
+
 }
 
 
