@@ -5273,3 +5273,44 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+/* =========================================================
+   TICKET LOAD ERROR
+========================================================= */
+
+.ticket-load-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    margin: 24px 0;
+    padding: 28px;
+    border: 1px solid #d9dee8;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.ticket-load-error-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-size: 22px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.ticket-load-error h2 {
+    margin: 4px 0 8px;
+}
+
+.ticket-load-error p:last-child {
+    margin: 0;
+    line-height: 1.6;
+    color: #64748b;
+}
