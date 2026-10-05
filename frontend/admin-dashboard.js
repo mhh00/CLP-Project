@@ -176,21 +176,6 @@ async function loadAdminDashboard() {
         }
 
 
-        if (
-            typeof startRealtimePolling ===
-            "function"
-        ) {
-
-            startRealtimePolling(
-                loadAdminDashboard,
-                {
-                    intervalMs: 10000
-                }
-            );
-
-        }
-
-
     } catch (error) {
 
         console.error(
@@ -212,6 +197,21 @@ document.addEventListener(
     () => {
 
         loadAdminDashboard();
+
+
+        if (
+            typeof startRealtimePolling ===
+            "function"
+        ) {
+
+            startRealtimePolling(
+                loadAdminDashboard,
+                {
+                    intervalMs: 10000
+                }
+            );
+
+        }
 
     }
 );
