@@ -364,6 +364,93 @@
 </main>
 
 
+<div
+    id="auditExportPasswordModal"
+    class="user-modal"
+    hidden
+>
+
+    <div class="user-modal-card admin-action-password-card">
+
+        <div class="user-modal-header">
+
+            <div>
+
+                <h2>
+                    Confirm Audit Export
+                </h2>
+
+                <p>
+                    Re-enter your administrator password to export the selected audit logs.
+                </p>
+
+            </div>
+
+            <button
+                type="button"
+                id="closeAuditExportPassword"
+                class="user-modal-close"
+                aria-label="Cancel"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <form id="auditExportPasswordForm">
+
+            <div class="user-form-field full">
+
+                <label for="auditExportPassword">
+                    Administrator Password
+                </label>
+
+                <div class="password-input-wrapper">
+
+                    <input
+                        type="password"
+                        id="auditExportPassword"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                </div>
+
+            </div>
+
+            <div
+                id="auditExportPasswordMessage"
+                class="user-modal-message error"
+                aria-live="polite"
+            ></div>
+
+            <div class="user-modal-actions">
+
+                <button
+                    type="button"
+                    id="cancelAuditExportPassword"
+                    class="user-cancel-button"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    id="confirmAuditExportPassword"
+                    class="user-save-button"
+                >
+                    Export
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
 <script src="auth.js?v=20261001-3"></script>
 
 <script src="logout.js"></script>
