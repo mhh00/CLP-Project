@@ -510,6 +510,28 @@ async function setupSupportDashboard() {
         renderSupportDashboard();
 
 
+        if (
+            typeof startRealtimePolling ===
+            "function"
+        ) {
+
+            startRealtimePolling(
+                async () => {
+
+                    supportTickets =
+                        await getTickets();
+
+                    renderSupportDashboard();
+
+                },
+                {
+                    intervalMs: 5000
+                }
+            );
+
+        }
+
+
     } catch (error) {
 
         console.error(
