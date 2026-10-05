@@ -1044,3 +1044,151 @@ def reset_password(
         "success": True,
         "message": "Password reset successfully."
     }), 200
+
+
+# =========================================================
+# AUDIT LOGS
+# =========================================================
+
+@admin_bp.route(
+    "/audit-logs",
+    methods=["GET"]
+)
+def list_audit_logs():
+
+    admin = get_admin_user()
+
+
+    if admin is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+
+    try:
+        page = int(request.args.get("page", 1))
+    except (TypeError, ValueError):
+        page = 1
+
+
+    try:
+        per_page = int(request.args.get("perPage", 20))
+    except (TypeError, ValueError):
+        per_page = 20
+
+
+    page = max(page, 1)
+    per_page = min(max(per_page, 1), 50)
+
+
+    search = request.args.get(
+        "search",
+        ""
+    ).strip()
+
+    action = request.args.get(
+        "action",
+        ""
+    ).strip()
+
+
+    query = (
+        db.select(AuditLog)
+        .join(
+            User,
+            AuditLog.user_id == User.id
+        )
+    )
+
+
+    if search:
+
+        search_pattern = f"%{search}%"
+
+        query = query.where(
+            or_(
+                User.username.ilike(search_pattern),
+                AuditLog.action.ilike(search_pattern),
+                AuditLog.details.ilike(search_pattern),
+                AuditLog.ip_address.ilike(search_pattern)
+            )
+        )
+
+
+    if action:
+
+        query = query.where(
+            AuditLog.action == action
+        )
+
+
+    total = db.session.scalar(
+        db.select(
+            func.count()
+        ).select_from(
+            query.subquery()
+        )
+    ) or 0
+
+
+    logs = db.session.scalars(
+        query
+        .order_by(
+            AuditLog.created_at.desc(),
+            AuditLog.id.desc()
+        )
+        .offset(
+            (page - 1) * per_page
+        )
+        .limit(
+            per_page
+        )
+    ).all()
+
+
+    total_pages = max(
+        1,
+        (total + per_page - 1) // per_page
+    )
+
+
+    return jsonify({
+        "success": True,
+
+        "logs": [
+            {
+                "id": log.id,
+                "username": (
+                    log.user.username
+                    if log.user
+                    else "Unknown"
+                ),
+                "role": (
+                    log.user.role.name
+                    if log.user and log.user.role
+                    else "Unknown"
+                ),
+                "action": log.action,
+                "details": log.details,
+                "ipAddress": log.ip_address,
+                "userAgent": log.user_agent,
+                "createdAt": (
+                    log.created_at.isoformat()
+                    if log.created_at
+                    else None
+                )
+            }
+            for log in logs
+        ],
+
+        "pagination": {
+            "page": page,
+            "perPage": per_page,
+            "total": total,
+            "totalPages": total_pages,
+            "hasPrevious": page > 1,
+            "hasNext": page < total_pages
+        }
+    }), 200
