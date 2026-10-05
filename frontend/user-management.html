@@ -472,6 +472,92 @@
     </div>
 
     <div
+        id="adminActionPasswordModal"
+        class="user-modal"
+        hidden
+    >
+
+        <div class="user-modal-card admin-action-password-card">
+
+            <div class="user-modal-header">
+
+                <div>
+
+                    <h2 id="adminActionPasswordTitle">
+                        Confirm Administrator Password
+                    </h2>
+
+                    <p>
+                        Re-enter your password to confirm this change.
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="closeAdminActionPassword"
+                    class="user-modal-close"
+                    aria-label="Cancel"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <form id="adminActionPasswordForm">
+
+                <div class="user-form-field full">
+
+                    <label for="adminActionPassword">
+                        Administrator Password
+                    </label>
+
+                    <div class="password-input-wrapper">
+
+                        <input
+                            type="password"
+                            id="adminActionPassword"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+                <div
+                    id="adminActionPasswordMessage"
+                    class="user-modal-message error"
+                    aria-live="polite"
+                ></div>
+
+                <div class="user-modal-actions">
+
+                    <button
+                        type="button"
+                        id="cancelAdminActionPassword"
+                        class="user-cancel-button"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="confirmAdminActionPassword"
+                        class="user-save-button"
+                    >
+                        Confirm
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div
         id="resetPasswordModal"
         class="user-modal"
         hidden
