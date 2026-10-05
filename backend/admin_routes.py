@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify, request
 
 from sqlalchemy import func, or_
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from extensions import db
 from models import User, Role, Ticket, AuditLog
@@ -150,6 +150,51 @@ def clean_optional_text(
 
 
     return value[:maximum_length]
+
+
+def require_admin_action_password(
+    admin,
+    data
+):
+
+    password = str(
+        data.get(
+            "adminPassword",
+            ""
+        )
+    )
+
+
+    if not password:
+
+        return jsonify({
+            "success": False,
+            "code": "ADMIN_ACTION_PASSWORD_REQUIRED",
+            "message": "Administrator password is required for this action."
+        }), 401
+
+
+    if not check_password_hash(
+        admin.password_hash,
+        password
+    ):
+
+        create_audit_log(
+            admin,
+            "Admin Action Authentication Failed",
+            "Administrator password verification failed for a user-management action."
+        )
+
+        db.session.commit()
+
+        return jsonify({
+            "success": False,
+            "code": "ADMIN_ACTION_PASSWORD_INVALID",
+            "message": "Administrator password is incorrect."
+        }), 401
+
+
+    return None, None
 
 
 # =========================================================
@@ -341,7 +386,7 @@ def list_users():
 )
 def create_user():
 
-    admin = get_sensitive_admin_user()
+    admin = get_admin_user()
 
 
     if admin is None:
@@ -353,6 +398,17 @@ def create_user():
 
 
     data, error = get_request_data()
+
+    password_error, password_error_status = require_admin_action_password(
+        admin,
+        data
+    )
+
+
+    if password_error is not None:
+
+        return password_error, password_error_status
+
 
     if error is not None:
         return error
@@ -526,7 +582,7 @@ def update_user(
     user_id
 ):
 
-    admin = get_sensitive_admin_user()
+    admin = get_admin_user()
 
 
     if admin is None:
@@ -552,6 +608,17 @@ def update_user(
 
 
     data, error = get_request_data()
+
+    password_error, password_error_status = require_admin_action_password(
+        admin,
+        data
+    )
+
+
+    if password_error is not None:
+
+        return password_error, password_error_status
+
 
     if error is not None:
         return error
@@ -833,7 +900,7 @@ def change_user_status(
     user_id
 ):
 
-    admin = get_sensitive_admin_user()
+    admin = get_admin_user()
 
 
     if admin is None:
@@ -859,6 +926,17 @@ def change_user_status(
 
 
     data, error = get_request_data()
+
+    password_error, password_error_status = require_admin_action_password(
+        admin,
+        data
+    )
+
+
+    if password_error is not None:
+
+        return password_error, password_error_status
+
 
     if error is not None:
         return error
@@ -979,7 +1057,7 @@ def reset_password(
     user_id
 ):
 
-    admin = get_sensitive_admin_user()
+    admin = get_admin_user()
 
 
     if admin is None:
@@ -1005,6 +1083,17 @@ def reset_password(
 
 
     data, error = get_request_data()
+
+    password_error, password_error_status = require_admin_action_password(
+        admin,
+        data
+    )
+
+
+    if password_error is not None:
+
+        return password_error, password_error_status
+
 
     if error is not None:
         return error
