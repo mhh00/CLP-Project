@@ -1157,6 +1157,15 @@ def get_ticket(
                 )
             )
 
+            create_audit_log(
+                user,
+                "Ticket Assignment Changed",
+                (
+                    f"Ticket '{ticket.ticket_number}' automatically assigned "
+                    f"from 'Not Assigned' to '{user.username}'."
+                )
+            )
+
             changed = True
 
 
@@ -1186,6 +1195,15 @@ def get_ticket(
 
                     new_value=
                         "In Progress"
+                )
+            )
+
+            create_audit_log(
+                user,
+                "Ticket Status Changed",
+                (
+                    f"Ticket '{ticket.ticket_number}' status changed "
+                    f"from 'Open' to 'In Progress'."
                 )
             )
 
