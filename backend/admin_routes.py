@@ -10,6 +10,7 @@ from extensions import db
 from models import User, Role, Ticket, AuditLog
 
 from auth import get_user_from_session
+from audit_utils import create_audit_log
 
 
 admin_bp = Blueprint(
@@ -51,33 +52,6 @@ def get_admin_user():
 
 
     return user
-
-
-# =========================================================
-# AUDIT LOG HELPER
-# =========================================================
-
-def create_audit_log(
-    user,
-    action,
-    details
-):
-
-    audit_log = AuditLog(
-        user_id=user.id,
-        action=action,
-        details=details,
-        ip_address=request.remote_addr,
-        user_agent=request.headers.get(
-            "User-Agent"
-        ),
-        created_at=datetime.now(timezone.utc)
-    )
-
-
-    db.session.add(
-        audit_log
-    )
 
 
 # =========================================================
@@ -1109,7 +1083,7 @@ def list_audit_logs():
 
     query = (
         db.select(AuditLog)
-        .join(
+        .outerjoin(
             User,
             AuditLog.user_id == User.id
         )
