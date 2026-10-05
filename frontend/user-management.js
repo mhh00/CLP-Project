@@ -1791,6 +1791,50 @@ document.addEventListener(
 
             await loadManagedUsers();
 
+
+            if (
+                typeof startRealtimePolling ===
+                "function"
+            ) {
+
+                startRealtimePolling(
+                    async () => {
+
+                        const modalIds = [
+                            "userEditorModal",
+                            "resetPasswordModal",
+                            "adminActionPasswordModal"
+                        ];
+
+                        const modalOpen =
+                            modalIds.some(
+                                id => {
+
+                                    const modal =
+                                        document.getElementById(
+                                            id
+                                        );
+
+                                    return modal &&
+                                        !modal.hidden;
+
+                                }
+                            );
+
+                        if (modalOpen) {
+                            return;
+                        }
+
+                        await loadManagedUsers();
+
+                    },
+                    {
+                        intervalMs: 10000
+                    }
+                );
+
+            }
+
         } catch (error) {
 
             console.error(
