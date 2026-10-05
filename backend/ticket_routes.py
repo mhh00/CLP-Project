@@ -17,7 +17,7 @@ from flask import (
     send_file
 )
 
-from sqlalchemy import select
+from sqlalchemy import select, or_
 
 from werkzeug.utils import secure_filename
 
@@ -28,6 +28,7 @@ from audit_utils import create_audit_log
 
 from models import (
     User,
+    Role,
     Ticket,
     Comment,
     Attachment,
@@ -1002,7 +1003,7 @@ def create_ticket():
 
 
 # =========================================================
-# GET IT SUPPORT AGENTS
+# GET IT SUPPORT STAFF
 # =========================================================
 
 @tickets_bp.route(
@@ -1038,7 +1039,10 @@ def get_support_agents():
         .where(
             User.is_active.is_(True),
             User.role.has(
-                name="IT Support"
+                or_(
+                    Role.name == "IT Support",
+                    Role.name == "Administrator"
+                )
             )
         )
         .order_by(
