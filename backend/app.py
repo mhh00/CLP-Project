@@ -158,7 +158,9 @@ def create_app():
         "/index.html",
         "/ticket-details.html",
         "/support-dashboard.html",
-        "/admin-dashboard.html"
+        "/admin-dashboard.html",
+        "/user-management.html",
+        "/audit-logs.html"
     }
 
 
@@ -218,7 +220,8 @@ def create_app():
 
             if request.path in {
                 "/admin-dashboard.html",
-                "/user-management.html"
+                "/user-management.html",
+                "/audit-logs.html"
             }:
 
                 from auth import get_user_from_session
