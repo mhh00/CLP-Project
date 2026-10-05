@@ -399,6 +399,10 @@ def create_user():
 
     data, error = get_request_data()
 
+    if error is not None:
+        return error
+
+
     password_error, password_error_status = require_admin_action_password(
         admin,
         data
@@ -408,10 +412,6 @@ def create_user():
     if password_error is not None:
 
         return password_error, password_error_status
-
-
-    if error is not None:
-        return error
 
 
     username = str(
@@ -609,6 +609,10 @@ def update_user(
 
     data, error = get_request_data()
 
+    if error is not None:
+        return error
+
+
     password_error, password_error_status = require_admin_action_password(
         admin,
         data
@@ -618,10 +622,6 @@ def update_user(
     if password_error is not None:
 
         return password_error, password_error_status
-
-
-    if error is not None:
-        return error
 
 
     changes = []
@@ -927,6 +927,10 @@ def change_user_status(
 
     data, error = get_request_data()
 
+    if error is not None:
+        return error
+
+
     password_error, password_error_status = require_admin_action_password(
         admin,
         data
@@ -936,10 +940,6 @@ def change_user_status(
     if password_error is not None:
 
         return password_error, password_error_status
-
-
-    if error is not None:
-        return error
 
 
     if "isActive" not in data:
@@ -1084,6 +1084,10 @@ def reset_password(
 
     data, error = get_request_data()
 
+    if error is not None:
+        return error
+
+
     password_error, password_error_status = require_admin_action_password(
         admin,
         data
@@ -1093,10 +1097,6 @@ def reset_password(
     if password_error is not None:
 
         return password_error, password_error_status
-
-
-    if error is not None:
-        return error
 
 
     password = str(
