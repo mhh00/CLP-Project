@@ -534,6 +534,30 @@ async function setupDashboard() {
         );
 
 
+        if (
+            typeof startRealtimePolling ===
+            "function"
+        ) {
+
+            startRealtimePolling(
+                async () => {
+
+                    dashboardTickets =
+                        await getTickets();
+
+                    renderDashboard(
+                        dashboardTickets
+                    );
+
+                },
+                {
+                    intervalMs: 5000
+                }
+            );
+
+        }
+
+
     } catch (error) {
 
         console.error(
@@ -638,6 +662,30 @@ async function setupMyTickets() {
         renderMyTickets(
             myTickets
         );
+
+
+        if (
+            typeof startRealtimePolling ===
+            "function"
+        ) {
+
+            startRealtimePolling(
+                async () => {
+
+                    myTickets =
+                        await getTickets();
+
+                    renderMyTickets(
+                        myTickets
+                    );
+
+                },
+                {
+                    intervalMs: 5000
+                }
+            );
+
+        }
 
 
     } catch (error) {
