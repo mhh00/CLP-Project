@@ -1292,7 +1292,7 @@ def list_audit_logs():
 
 @admin_bp.route(
     "/audit-logs/export",
-    methods=["GET"]
+    methods=["POST"]
 )
 def export_audit_logs():
 
@@ -1305,6 +1305,21 @@ def export_audit_logs():
             "success": False,
             "message": "Administrator access required."
         }), 403
+
+
+    data, error = get_request_data()
+
+    if error is not None:
+        return error
+
+
+    password_error, password_error_status = require_admin_action_password(
+        admin,
+        data
+    )
+
+    if password_error is not None:
+        return password_error, password_error_status
 
 
     search = request.args.get(
@@ -1439,8 +1454,8 @@ def export_audit_logs():
         "Audit Logs Exported",
         (
             f"Exported {len(logs)} audit log entries "
-            f"to TXT. Search filter: "
-            f"'{export_text(search) if search else 'All'}'; "
+            f"to TXT. Search filter used: "
+            f"{'Yes' if search else 'No'}; "
             f"Action filter: "
             f"'{export_text(action) if action else 'All actions'}'."
         )
@@ -1466,6 +1481,8 @@ def export_audit_logs():
     response.headers["Content-Disposition"] = (
         f'attachment; filename="{filename}"'
     )
+
+    response.headers["Cache-Control"] = "no-store"
 
 
     return response, 200
