@@ -24,6 +24,7 @@ from werkzeug.utils import secure_filename
 from extensions import db
 
 from auth import get_user_from_session
+from audit_utils import create_audit_log
 
 from models import (
     User,
@@ -960,6 +961,29 @@ def create_ticket():
     )
 
 
+    create_audit_log(
+        user,
+        "Ticket Created",
+        (
+            f"Created ticket '{ticket.ticket_number}' "
+            f"in category '{ticket.category}' with priority "
+            f"'{ticket.priority}'."
+        )
+    )
+
+
+    if uploaded_file:
+
+        create_audit_log(
+            user,
+            "Attachment Uploaded",
+            (
+                f"Attachment uploaded to ticket "
+                f"'{ticket.ticket_number}'."
+            )
+        )
+
+
     db.session.commit()
 
 
@@ -1389,6 +1413,16 @@ def update_ticket(
             )
 
 
+            create_audit_log(
+                user,
+                "Ticket Status Changed",
+                (
+                    f"Ticket '{ticket.ticket_number}' status "
+                    f"changed from '{old_status}' to '{new_status}'."
+                )
+            )
+
+
             # First response timestamp
             if (
                 new_status in {
@@ -1489,6 +1523,16 @@ def update_ticket(
 
             db.session.add(
                 history
+            )
+
+
+            create_audit_log(
+                user,
+                "Ticket Priority Changed",
+                (
+                    f"Ticket '{ticket.ticket_number}' priority "
+                    f"changed from '{old_priority}' to '{new_priority}'."
+                )
             )
 
 
@@ -1634,6 +1678,16 @@ def update_ticket(
             )
 
 
+            create_audit_log(
+                user,
+                "Ticket Assignment Changed",
+                (
+                    f"Ticket '{ticket.ticket_number}' assignment "
+                    f"changed from '{old_agent_name}' to '{new_agent_name}'."
+                )
+            )
+
+
     # -----------------------------------------------------
     # OPTIONAL COMMENT (unified update)
     # -----------------------------------------------------
@@ -1695,6 +1749,15 @@ def update_ticket(
 
                     action=
                         "Comment Added"
+                )
+            )
+
+
+            create_audit_log(
+                user,
+                "Comment Added",
+                (
+                    f"Comment added to ticket '{ticket.ticket_number}'."
                 )
             )
 
@@ -1884,6 +1947,15 @@ def add_comment(
 
     db.session.add(
         history
+    )
+
+
+    create_audit_log(
+        user,
+        "Comment Added",
+        (
+            f"Comment added to ticket '{ticket.ticket_number}'."
+        )
     )
 
 
