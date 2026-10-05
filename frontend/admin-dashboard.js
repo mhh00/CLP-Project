@@ -21,10 +21,29 @@ async function loadAdminDashboard() {
             );
 
 
-        if (!response.ok) {
+        if (response.status === 401) {
 
             window.location.href =
                 "/login.html";
+
+            return;
+        }
+
+
+        if (response.status === 403) {
+
+            window.location.href =
+                "/admin-reauth.html?next=/admin-dashboard.html";
+
+            return;
+        }
+
+
+        if (!response.ok) {
+
+            console.error(
+                "Unable to load administrator dashboard."
+            );
 
             return;
         }
