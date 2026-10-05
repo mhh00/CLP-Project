@@ -4,6 +4,17 @@ from extensions import db
 from sqlalchemy import text
 
 
+CATEGORY_NORMALIZATION = {
+    "hardware": "Hardware",
+    "software": "Software",
+    "network": "Network",
+    "account": "Account & Access",
+    "account & access": "Account & Access",
+    "security": "Security",
+    "other": "Other"
+}
+
+
 with app.app_context():
 
     inspector = db.inspect(
@@ -45,6 +56,27 @@ with app.app_context():
         print(
             "[OK] file_data column already exists."
         )
+
+
+    # =====================================================
+    # TICKET CATEGORY NORMALIZATION
+    # =====================================================
+
+    for stored_value, display_value in CATEGORY_NORMALIZATION.items():
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "UPDATE tickets "
+                    "SET category = :display_value "
+                    "WHERE LOWER(TRIM(category)) = :stored_value"
+                ),
+                {
+                    "display_value": display_value,
+                    "stored_value": stored_value
+                }
+            )
 
 
     # =====================================================
