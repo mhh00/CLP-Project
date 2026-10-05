@@ -9,7 +9,7 @@ from werkzeug.security import generate_password_hash
 from extensions import db
 from models import User, Role, Ticket, AuditLog
 
-from auth import get_user_from_session
+from auth import get_user_from_session, is_admin_reauthenticated
 from audit_utils import create_audit_log
 
 
@@ -38,6 +38,10 @@ def get_admin_user():
 
 
     if user.role.name != "Administrator":
+        return None
+
+
+    if not is_admin_reauthenticated(user):
         return None
 
 
