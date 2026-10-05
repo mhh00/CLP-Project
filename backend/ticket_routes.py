@@ -50,6 +50,19 @@ MAX_FILE_SIZE = 5 * 1024 * 1024
 
 MAX_COMMENT_LENGTH = 1000
 
+MAX_TITLE_LENGTH = 100
+
+MAX_DESCRIPTION_LENGTH = 2000
+
+ALLOWED_CATEGORIES = {
+    "hardware": "Hardware",
+    "software": "Software",
+    "network": "Network",
+    "account": "Account & Access",
+    "security": "Security",
+    "other": "Other"
+}
+
 
 # =========================================================
 # DISPLAY TIMEZONE
@@ -104,6 +117,17 @@ def serialize_datetime(value):
         return None
 
     return local_value.isoformat()
+
+
+def normalize_category(value):
+
+    category = str(
+        value or ""
+    ).strip().lower()
+
+    return ALLOWED_CATEGORIES.get(
+        category
+    )
 
 
 ALLOWED_EXTENSIONS = {
@@ -472,7 +496,15 @@ def serialize_ticket(ticket):
 
     if ticket.ai_predictions:
 
-        prediction = ticket.ai_predictions[-1]
+        prediction = max(
+            ticket.ai_predictions,
+            key=lambda item: (
+                item.created_at or datetime.min.replace(
+                    tzinfo=timezone.utc
+                ),
+                item.id
+            )
+        )
 
 
         latest_ai_prediction = {
@@ -708,12 +740,16 @@ def create_ticket():
     )
 
 
-    category = (
+    category_input = (
         request.form.get(
             "category",
             ""
         )
-        .strip()
+    )
+
+
+    category = normalize_category(
+        category_input
     )
 
 
@@ -744,11 +780,22 @@ def create_ticket():
         }), 400
 
 
+    if len(title) > MAX_TITLE_LENGTH:
+
+        return jsonify({
+            "success": False,
+            "message": (
+                "Ticket title cannot exceed "
+                f"{MAX_TITLE_LENGTH} characters."
+            )
+        }), 400
+
+
     if not category:
 
         return jsonify({
             "success": False,
-            "message": "Ticket category is required."
+            "message": "Invalid ticket category."
         }), 400
 
 
@@ -757,6 +804,17 @@ def create_ticket():
         return jsonify({
             "success": False,
             "message": "Ticket description is required."
+        }), 400
+
+
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+
+        return jsonify({
+            "success": False,
+            "message": (
+                "Ticket description cannot exceed "
+                f"{MAX_DESCRIPTION_LENGTH} characters."
+            )
         }), 400
 
 
@@ -954,6 +1012,7 @@ def get_support_agents():
     agents = db.session.scalars(
         select(User)
         .where(
+            User.is_active.is_(True),
             User.role.has(
                 name="IT Support"
             )
@@ -1509,6 +1568,14 @@ def update_ticket(
                 }), 400
 
 
+            if not new_agent.is_active:
+
+                return jsonify({
+                    "success": False,
+                    "message": "Tickets can only be assigned to active IT Support agents."
+                }), 400
+
+
         old_agent = ticket.assigned_agent
 
 
@@ -1763,6 +1830,17 @@ def add_comment(
         return jsonify({
             "success": False,
             "message": "Comment cannot be empty."
+        }), 400
+
+
+    if len(message) > MAX_COMMENT_LENGTH:
+
+        return jsonify({
+            "success": False,
+            "message": (
+                "Comment is too long. Maximum is "
+                f"{MAX_COMMENT_LENGTH} characters."
+            )
         }), 400
 
 
