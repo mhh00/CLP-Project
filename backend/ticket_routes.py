@@ -1121,13 +1121,15 @@ def get_ticket(
         }), 404
 
 
-    # Opening an Open ticket as IT Support automatically
-    # claims it when it is unassigned, then starts the work.
-    # Other IT Support agents can still access the ticket because
-    # their role has tickets.view_all permission.
+    # Opening an Open ticket as IT Support or an Administrator
+    # automatically claims it when it is unassigned, then starts
+    # the work. Existing assignments are preserved.
     if (
         user.role is not None
-        and user.role.name == "IT Support"
+        and user.role.name in {
+            "IT Support",
+            "Administrator"
+        }
         and ticket.status == "Open"
     ):
 
