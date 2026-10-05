@@ -1,0 +1,318 @@
+/* =========================================================
+   ADMINISTRATOR AUDIT LOGS
+========================================================= */
+
+let currentPage = 1;
+let totalPages = 1;
+
+
+function escapeHtml(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+}
+
+
+function formatDate(value) {
+
+    if (!value) {
+        return "—";
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return value;
+    }
+
+    return date.toLocaleString(
+        "en-GB",
+        {
+            dateStyle: "medium",
+            timeStyle: "short"
+        }
+    );
+
+}
+
+
+async function loadAuditLogs(page = 1) {
+
+    const searchInput =
+        document.getElementById("auditSearch");
+
+    const actionFilter =
+        document.getElementById("auditAction");
+
+    const search =
+        searchInput
+            ? searchInput.value.trim()
+            : "";
+
+    const action =
+        actionFilter
+            ? actionFilter.value
+            : "";
+
+    const params = new URLSearchParams();
+
+    params.set("page", page);
+    params.set("perPage", "20");
+
+    if (search) {
+        params.set("search", search);
+    }
+
+    if (action) {
+        params.set("action", action);
+    }
+
+    try {
+
+        const response = await fetch(
+            "/api/admin/audit-logs?" + params.toString(),
+            {
+                method: "GET",
+                credentials: "same-origin"
+            }
+        );
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            showAuditMessage(
+                data.message || "Unable to load audit logs.",
+                true
+            );
+            return;
+        }
+
+        currentPage = data.pagination.page;
+        totalPages = data.pagination.totalPages;
+
+        renderAuditLogs(data.logs);
+        updatePagination(data.pagination);
+
+    } catch (error) {
+
+        console.error(
+            "Audit log error:",
+            error
+        );
+
+        showAuditMessage(
+            "Unable to load audit logs.",
+            true
+        );
+
+    }
+
+}
+
+
+function renderAuditLogs(logs) {
+
+    const container =
+        document.getElementById("auditLogRows");
+
+    if (!container) {
+        return;
+    }
+
+    if (!logs.length) {
+
+        container.innerHTML = `
+            <div class="audit-empty-state">
+                No audit log entries found.
+            </div>
+        `;
+
+        return;
+    }
+
+    container.innerHTML = logs.map(
+        (log) => `
+
+            <div class="audit-table-row">
+
+                <div class="audit-date-cell">
+                    ${escapeHtml(formatDate(log.createdAt))}
+                </div>
+
+                <div class="audit-user-cell">
+                    <strong>
+                        ${escapeHtml(log.username || "System")}
+                    </strong>
+                    <span>
+                        ${escapeHtml(log.role || "—")}
+                    </span>
+                </div>
+
+                <div>
+                    <span class="audit-action-badge">
+                        ${escapeHtml(log.action)}
+                    </span>
+                </div>
+
+                <div class="audit-details-cell">
+                    ${escapeHtml(log.details || "—")}
+                </div>
+
+                <div class="audit-ip-cell">
+                    ${escapeHtml(log.ipAddress || "—")}
+                </div>
+
+            </div>
+
+        `
+    ).join("");
+
+}
+
+
+function updatePagination(pagination) {
+
+    const pageLabel =
+        document.getElementById("auditPageLabel");
+
+    const previousButton =
+        document.getElementById("auditPrevious");
+
+    const nextButton =
+        document.getElementById("auditNext");
+
+    if (pageLabel) {
+        pageLabel.textContent =
+            `Page ${pagination.page} of ${pagination.totalPages}`;
+    }
+
+    if (previousButton) {
+        previousButton.disabled =
+            !pagination.hasPrevious;
+    }
+
+    if (nextButton) {
+        nextButton.disabled =
+            !pagination.hasNext;
+    }
+
+}
+
+
+function showAuditMessage(message, isError = false) {
+
+    const container =
+        document.getElementById("auditLogRows");
+
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="audit-empty-state ${isError ? "error" : ""}">
+            ${escapeHtml(message)}
+        </div>
+    `;
+
+}
+
+
+function applyAuditFilters() {
+
+    currentPage = 1;
+    loadAuditLogs(1);
+
+}
+
+
+function changeAuditPage(direction) {
+
+    const nextPage =
+        currentPage + direction;
+
+    if (
+        nextPage < 1 ||
+        nextPage > totalPages
+    ) {
+        return;
+    }
+
+    loadAuditLogs(nextPage);
+
+}
+
+
+document.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        const searchInput =
+            document.getElementById("auditSearch");
+
+        const actionFilter =
+            document.getElementById("auditAction");
+
+        const previousButton =
+            document.getElementById("auditPrevious");
+
+        const nextButton =
+            document.getElementById("auditNext");
+
+        const refreshButton =
+            document.getElementById("auditRefresh");
+
+        if (searchInput) {
+            searchInput.addEventListener(
+                "keydown",
+                (event) => {
+
+                    if (event.key === "Enter") {
+                        applyAuditFilters();
+                    }
+
+                }
+            );
+        }
+
+        if (actionFilter) {
+            actionFilter.addEventListener(
+                "change",
+                applyAuditFilters
+            );
+        }
+
+        if (previousButton) {
+            previousButton.addEventListener(
+                "click",
+                () => changeAuditPage(-1)
+            );
+        }
+
+        if (nextButton) {
+            nextButton.addEventListener(
+                "click",
+                () => changeAuditPage(1)
+            );
+        }
+
+        if (refreshButton) {
+            refreshButton.addEventListener(
+                "click",
+                () => loadAuditLogs(currentPage)
+            );
+        }
+
+        loadAuditLogs();
+
+    }
+);
