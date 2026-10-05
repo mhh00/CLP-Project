@@ -63,6 +63,34 @@ document.addEventListener(
 
                 await renderTicketDetails();
 
+
+                if (
+                    typeof startRealtimePolling ===
+                    "function"
+                ) {
+
+                    startRealtimePolling(
+                        refreshTicketDetailsRealtime,
+                        {
+                            intervalMs: 5000,
+                            shouldPoll: () => {
+
+                                const errorContainer =
+                                    document.getElementById(
+                                        "ticketLoadError"
+                                    );
+
+                                return !(
+                                    errorContainer &&
+                                    !errorContainer.hidden
+                                );
+
+                            }
+                        }
+                    );
+
+                }
+
             } else if (isSupportDashboard) {
 
                 setupSupportDashboard();
