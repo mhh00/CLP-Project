@@ -160,7 +160,8 @@ def create_app():
         "/support-dashboard.html",
         "/admin-dashboard.html",
         "/user-management.html",
-        "/audit-logs.html"
+        "/audit-logs.html",
+        "/admin-reauth.html"
     }
 
 
@@ -221,10 +222,14 @@ def create_app():
             if request.path in {
                 "/admin-dashboard.html",
                 "/user-management.html",
-                "/audit-logs.html"
+                "/audit-logs.html",
+                "/admin-reauth.html"
             }:
 
-                from auth import get_user_from_session
+                from auth import (
+                    get_user_from_session,
+                    is_admin_reauthenticated
+                )
 
                 user = get_user_from_session()
 
@@ -249,6 +254,17 @@ def create_app():
 
                     return redirect(
                         "/dashboard.html"
+                    )
+
+
+                if (
+                    request.path != "/admin-reauth.html"
+                    and not is_admin_reauthenticated(user)
+                ):
+
+                    return redirect(
+                        "/admin-reauth.html?next=" +
+                        request.path
                     )
 
 
