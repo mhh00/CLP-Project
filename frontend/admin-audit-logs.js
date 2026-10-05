@@ -300,6 +300,145 @@ function changeAuditPage(direction) {
 }
 
 
+
+async function exportAuditLogs() {
+
+    const searchInput =
+        document.getElementById("auditSearch");
+
+    const actionFilter =
+        document.getElementById("auditAction");
+
+    const search =
+        searchInput
+            ? searchInput.value.trim()
+            : "";
+
+    const action =
+        actionFilter
+            ? actionFilter.value
+            : "";
+
+    const params = new URLSearchParams();
+
+    if (search) {
+        params.set("search", search);
+    }
+
+    if (action) {
+        params.set("action", action);
+    }
+
+    const exportButton =
+        document.getElementById("auditExport");
+
+    if (exportButton) {
+        exportButton.disabled = true;
+        exportButton.textContent = "Preparing...";
+    }
+
+    try {
+
+        const response = await fetch(
+            "/api/admin/audit-logs/export?" + params.toString(),
+            {
+                method: "GET",
+                credentials: "same-origin"
+            }
+        );
+
+        if (response.status === 401) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        if (response.status === 403) {
+            window.location.href =
+                "/admin-reauth.html?next=/audit-logs.html";
+            return;
+        }
+
+        if (!response.ok) {
+
+            let message = "Unable to export audit logs.";
+
+            try {
+                const data = await response.json();
+                message =
+                    data.message || message;
+            } catch (error) {
+                // Keep the default message.
+            }
+
+            showAuditMessage(
+                message,
+                true
+            );
+
+            return;
+        }
+
+        const blob =
+            await response.blob();
+
+        const disposition =
+            response.headers.get(
+                "Content-Disposition"
+            );
+
+        let filename =
+            "audit-logs-export.txt";
+
+        const filenameMatch =
+            disposition
+                ? disposition.match(
+                    /filename="([^"]+)"/i
+                )
+                : null;
+
+        if (filenameMatch && filenameMatch[1]) {
+            filename = filenameMatch[1];
+        }
+
+        const url =
+            URL.createObjectURL(blob);
+
+        const link =
+            document.createElement("a");
+
+        link.href = url;
+        link.download = filename;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+    } catch (error) {
+
+        console.error(
+            "Audit log export error:",
+            error
+        );
+
+        showAuditMessage(
+            "Unable to export audit logs.",
+            true
+        );
+
+    } finally {
+
+        if (exportButton) {
+            exportButton.disabled = false;
+            exportButton.textContent = "Export TXT";
+        }
+
+    }
+
+}
+
+
 document.addEventListener(
     "DOMContentLoaded",
     () => {
@@ -357,6 +496,16 @@ document.addEventListener(
             refreshButton.addEventListener(
                 "click",
                 () => loadAuditLogs(currentPage)
+            );
+        }
+
+        const exportButton =
+            document.getElementById("auditExport");
+
+        if (exportButton) {
+            exportButton.addEventListener(
+                "click",
+                exportAuditLogs
             );
         }
 
