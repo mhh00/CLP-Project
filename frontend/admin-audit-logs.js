@@ -18,6 +18,48 @@ function escapeHtml(value) {
 }
 
 
+function getAuditActionClass(action) {
+
+    const value = String(action || "")
+        .toLowerCase();
+
+    if (value.includes("failed")) {
+        return "danger";
+    }
+
+    if (value.includes("password")) {
+        return "security";
+    }
+
+    if (value.includes("created") || value === "login successful") {
+        return "success";
+    }
+
+    if (value.includes("changed") || value.includes("updated")) {
+        return "changed";
+    }
+
+    return "default";
+
+}
+
+
+function formatAuditDetails(log) {
+
+    const details = String(log.details || "—");
+
+    if (log.action === "User Updated") {
+        return details
+            .split("; ")
+            .map(part => escapeHtml(part))
+            .join("<br>");
+    }
+
+    return escapeHtml(details);
+
+}
+
+
 function formatDate(value) {
 
     if (!value) {
@@ -159,13 +201,13 @@ function renderAuditLogs(logs) {
                 </div>
 
                 <div>
-                    <span class="audit-action-badge">
+                    <span class="audit-action-badge ${getAuditActionClass(log.action)}">
                         ${escapeHtml(log.action)}
                     </span>
                 </div>
 
                 <div class="audit-details-cell">
-                    ${escapeHtml(log.details || "—")}
+                    ${formatAuditDetails(log)}
                 </div>
 
                 <div class="audit-ip-cell">
