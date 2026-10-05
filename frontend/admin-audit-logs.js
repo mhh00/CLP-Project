@@ -124,8 +124,14 @@ async function loadAuditLogs(page = 1) {
             }
         );
 
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401) {
             window.location.href = "/login.html";
+            return;
+        }
+
+        if (response.status === 403) {
+            window.location.href =
+                "/admin-reauth.html?next=/audit-logs.html";
             return;
         }
 
