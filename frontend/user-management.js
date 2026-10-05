@@ -6,6 +6,8 @@ let managedUsers = [];
 
 let editingUserId = null;
 
+let adminActionPasswordResolver = null;
+
 
 /* =========================================================
    API HELPER
@@ -43,6 +45,20 @@ async function adminApiRequest(
 
         if (response.status === 401) {
 
+            if (
+                data?.code ===
+                    "ADMIN_ACTION_PASSWORD_REQUIRED"
+                ||
+                data?.code ===
+                    "ADMIN_ACTION_PASSWORD_INVALID"
+            ) {
+
+                throw new Error(
+                    data.message ||
+                    "Administrator password is required."
+                );
+            }
+
             window.location.href =
                 "/login.html";
 
@@ -71,6 +87,201 @@ async function adminApiRequest(
 
 
     return data;
+}
+
+
+/* =========================================================
+   ADMINISTRATOR ACTION PASSWORD
+========================================================= */
+
+function requestAdminActionPassword(
+    title = "Confirm Administrator Password"
+) {
+
+    const modal =
+        document.getElementById(
+            "adminActionPasswordModal"
+        );
+
+    const titleElement =
+        document.getElementById(
+            "adminActionPasswordTitle"
+        );
+
+    const form =
+        document.getElementById(
+            "adminActionPasswordForm"
+        );
+
+    const passwordInput =
+        document.getElementById(
+            "adminActionPassword"
+        );
+
+    const message =
+        document.getElementById(
+            "adminActionPasswordMessage"
+        );
+
+    if (
+        !modal ||
+        !titleElement ||
+        !form ||
+        !passwordInput ||
+        !message
+    ) {
+        return Promise.resolve(null);
+    }
+
+    titleElement.textContent = title;
+    form.reset();
+    message.textContent = "";
+    modal.hidden = false;
+
+    setTimeout(
+        () => passwordInput.focus(),
+        0
+    );
+
+    return new Promise(
+        resolve => {
+            adminActionPasswordResolver = resolve;
+        }
+    );
+}
+
+
+function closeAdminActionPassword(
+    password = null
+) {
+
+    const modal =
+        document.getElementById(
+            "adminActionPasswordModal"
+        );
+
+    if (modal) {
+        modal.hidden = true;
+    }
+
+    const resolver =
+        adminActionPasswordResolver;
+
+    adminActionPasswordResolver = null;
+
+    if (resolver) {
+        resolver(password);
+    }
+}
+
+
+function setupAdminActionPasswordModal() {
+
+    const modal =
+        document.getElementById(
+            "adminActionPasswordModal"
+        );
+
+    const form =
+        document.getElementById(
+            "adminActionPasswordForm"
+        );
+
+    const passwordInput =
+        document.getElementById(
+            "adminActionPassword"
+        );
+
+    const message =
+        document.getElementById(
+            "adminActionPasswordMessage"
+        );
+
+
+    if (
+        !modal ||
+        !form ||
+        !passwordInput ||
+        !message
+    ) {
+        return;
+    }
+
+
+    form.addEventListener(
+        "submit",
+        event => {
+
+            event.preventDefault();
+
+            const password =
+                passwordInput.value;
+
+            if (!password) {
+                message.textContent =
+                    "Password is required.";
+
+                passwordInput.focus();
+
+                return;
+            }
+
+            closeAdminActionPassword(
+                password
+            );
+        }
+    );
+
+
+    document
+        .getElementById(
+            "closeAdminActionPassword"
+        )
+        ?.addEventListener(
+            "click",
+            () => closeAdminActionPassword()
+        );
+
+
+    document
+        .getElementById(
+            "cancelAdminActionPassword"
+        )
+        ?.addEventListener(
+            "click",
+            () => closeAdminActionPassword()
+        );
+
+
+    modal.addEventListener(
+        "click",
+        event => {
+
+            if (
+                event.target ===
+                modal
+            ) {
+                closeAdminActionPassword();
+            }
+
+        }
+    );
+
+
+    document.addEventListener(
+        "keydown",
+        event => {
+
+            if (
+                event.key === "Escape" &&
+                !modal.hidden
+            ) {
+                closeAdminActionPassword();
+            }
+
+        }
+    );
+
 }
 
 
@@ -907,13 +1118,27 @@ async function saveUser(
     }
 
 
+    const adminPassword =
+        await requestAdminActionPassword(
+            isCreate
+                ? "Confirm User Creation"
+                : "Confirm User Changes"
+        );
+
+
+    if (!adminPassword) {
+        return;
+    }
+
+
     const payload = {
         username,
         email,
         role,
         officeNumber,
         officeName,
-        officeLocation
+        officeLocation,
+        adminPassword
     };
 
 
@@ -1022,6 +1247,19 @@ async function toggleUserStatus(
     }
 
 
+    const adminPassword =
+        await requestAdminActionPassword(
+            user.isActive
+                ? "Confirm Account Disable"
+                : "Confirm Account Activation"
+        );
+
+
+    if (!adminPassword) {
+        return;
+    }
+
+
     try {
 
         await adminApiRequest(
@@ -1041,7 +1279,8 @@ async function toggleUserStatus(
                 body:
                     JSON.stringify({
                         isActive:
-                            !user.isActive
+                            !user.isActive,
+                        adminPassword
                     })
             }
         );
@@ -1228,6 +1467,17 @@ async function resetManagedUserPassword(
     }
 
 
+    const adminPassword =
+        await requestAdminActionPassword(
+            "Confirm Password Reset"
+        );
+
+
+    if (!adminPassword) {
+        return;
+    }
+
+
     saveButton.disabled =
         true;
 
@@ -1256,7 +1506,8 @@ async function resetManagedUserPassword(
 
                 body:
                     JSON.stringify({
-                        password
+                        password,
+                        adminPassword
                     })
             }
         );
@@ -1317,6 +1568,9 @@ function setUserMessage(
 ========================================================= */
 
 function setupUserManagementModals() {
+
+    setupAdminActionPasswordModal();
+
 
     const userModal =
         document.getElementById(
