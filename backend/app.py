@@ -219,11 +219,33 @@ def create_app():
             # ADMINISTRATOR DASHBOARD ACCESS
             # ---------------------------------------------
 
+            if request.path == "/admin-reauth.html":
+
+                from auth import get_user_from_session
+
+                user = get_user_from_session()
+
+
+                if user is None:
+
+                    return redirect(
+                        "/login.html"
+                    )
+
+
+                if (
+                    user.role is None
+                    or user.role.name != "Administrator"
+                ):
+
+                    return redirect(
+                        "/dashboard.html"
+                    )
+
+
             if request.path in {
-                "/admin-dashboard.html",
                 "/user-management.html",
-                "/audit-logs.html",
-                "/admin-reauth.html"
+                "/audit-logs.html"
             }:
 
                 from auth import (
@@ -257,10 +279,7 @@ def create_app():
                     )
 
 
-                if (
-                    request.path != "/admin-reauth.html"
-                    and not is_admin_reauthenticated(user)
-                ):
+                if not is_admin_reauthenticated(user):
 
                     return redirect(
                         "/admin-reauth.html?next=" +
