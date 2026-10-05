@@ -1627,12 +1627,15 @@ def update_ticket(
 
             if (
                 new_agent.role is None
-                or new_agent.role.name != "IT Support"
+                or new_agent.role.name not in {
+                    "IT Support",
+                    "Administrator"
+                }
             ):
 
                 return jsonify({
                     "success": False,
-                    "message": "Tickets can only be assigned to IT Support agents."
+                    "message": "Tickets can only be assigned to IT Support staff or Administrators."
                 }), 400
 
 
@@ -1640,7 +1643,7 @@ def update_ticket(
 
                 return jsonify({
                     "success": False,
-                    "message": "Tickets can only be assigned to active IT Support agents."
+                    "message": "Tickets can only be assigned to active IT Support staff or Administrators."
                 }), 400
 
 
