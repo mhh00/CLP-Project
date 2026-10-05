@@ -256,6 +256,65 @@ function setupTicketUserModal() {
 
 
 /* =========================================================
+   TICKET DETAILS ERROR STATE
+========================================================= */
+
+function showTicketLoadError(
+    message
+) {
+
+    const errorContainer =
+        document.getElementById(
+            "ticketLoadError"
+        );
+
+    const errorMessage =
+        document.getElementById(
+            "ticketLoadErrorMessage"
+        );
+
+    const ticketHeader =
+        document.querySelector(
+            ".ticket-details-header"
+        );
+
+    const ticketGrid =
+        document.querySelector(
+            ".ticket-details-grid"
+        );
+
+
+    if (ticketHeader) {
+
+        ticketHeader.hidden =
+            true;
+    }
+
+
+    if (ticketGrid) {
+
+        ticketGrid.hidden =
+            true;
+    }
+
+
+    if (errorMessage) {
+
+        errorMessage.textContent =
+            message ||
+            "The requested ticket could not be loaded.";
+    }
+
+
+    if (errorContainer) {
+
+        errorContainer.hidden =
+            false;
+    }
+}
+
+
+/* =========================================================
    TICKET DETAILS
 ========================================================= */
 
@@ -286,8 +345,9 @@ async function renderTicketDetails() {
 
     if (!ticketId) {
 
-        title.textContent =
-            "Ticket Not Found";
+        showTicketLoadError(
+            "No ticket ID was provided."
+        );
 
         return;
     }
@@ -308,6 +368,45 @@ async function renderTicketDetails() {
 
         const ticket =
             data.ticket;
+
+
+        const errorContainer =
+            document.getElementById(
+                "ticketLoadError"
+            );
+
+
+        const ticketHeader =
+            document.querySelector(
+                ".ticket-details-header"
+            );
+
+
+        const ticketGrid =
+            document.querySelector(
+                ".ticket-details-grid"
+            );
+
+
+        if (errorContainer) {
+
+            errorContainer.hidden =
+                true;
+        }
+
+
+        if (ticketHeader) {
+
+            ticketHeader.hidden =
+                false;
+        }
+
+
+        if (ticketGrid) {
+
+            ticketGrid.hidden =
+                false;
+        }
 
 
         document.getElementById(
@@ -517,8 +616,10 @@ async function renderTicketDetails() {
         );
 
 
-        title.textContent =
-            "Unable to Load Ticket";
+        showTicketLoadError(
+            error.message ||
+            "The requested ticket could not be loaded."
+        );
     }
 }
 
