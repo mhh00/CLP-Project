@@ -1,166 +1,240 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 import re
 
 import joblib
 
+from .severity_rubric import (
+    BENIGN_CONTEXT,
+    CRITICAL_RULES,
+    EVENT_NEGATION,
+    HIGH_SECURITY_RULES,
+    HIGH_SERVICE_RULES,
+    LOW_PATTERNS,
+    MEDIUM_PATTERNS,
+    ATTEMPT_BLOCKED,
+    NEGATION_GUARD,
+    RUBRIC_VERSION,
+    SECURITY_VOCAB,
+    SEVERITY_ORDER,
+    SERVICE_OK,
+)
+
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "severity_model.joblib"
 
-SEVERITY_ORDER = {
-    "Low": 0,
-    "Medium": 1,
-    "High": 2,
-    "Critical": 3,
-}
+MODEL_VERSION = "tfidf-logistic-regression-v2+risk-rules-v3"
 
-
-CRITICAL_PATTERNS = [
-    r"ransomware",
-    r"files? (are|were|have been) encrypted",
-    r"all files .* locked",
-    r"bitcoin (note|ransom)",
-    r"data breach",
-    r"data exfiltration",
-    r"credentials? (were|was) stolen",
-    r"account .* compromised",
-    r"systems? .* compromised",
-    r"confirmed malware",
-    r"confirmed cyber.?attack",
-    r"organization.?wide outage",
-    r"company.?wide outage",
-    r"entire (office|network|organization|company)",
-    r"all users? .* (cannot|can't|unable|without)",
-    r"production .* (down|offline|unavailable)",
-]
-
-
-HIGH_PATTERNS = [
-    r"phishing",
-    r"clicked .* phishing",
-    r"entered .* (password|credentials)",
-    r"malware",
-    r"unauthorized access",
-    r"suspicious login",
-    r"security incident",
-    r"network outage",
-    r"server .* (down|offline|unavailable)",
-    r"multiple users? .* (cannot|can't|unable)",
-    r"multiple devices .* (cannot|can't|unable)",
-]
+# Below this model confidence, a human should confirm the suggestion.
+# Chosen in train_severity_model.py from cross-validation (see training_report.json).
+REVIEW_CONFIDENCE_THRESHOLD = 0.50
 
 
 def clean_text(text: str) -> str:
-    """Normalize ticket text before it reaches the model."""
+    """Normalize ticket text before it reaches the model or rules."""
     text = str(text or "")
+    text = text.replace("\u2019", "'").replace("\u2018", "'")
 
-    text = re.sub(
-        r"https?://\S+|www\.\S+",
-        " ",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    text = re.sub(
-        r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b",
-        " ",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    text = re.sub(
-        r"\b(ticket|case|request)[-_ ]?\d+\b",
-        " ",
-        text,
-        flags=re.IGNORECASE,
-    )
-
+    text = re.sub(r"https?://\S+|www\.\S+", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(ticket|case|request)[-_ ]?\d+\b", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"\s+", " ", text)
 
     return text.strip().lower()
 
 
-def combine_ticket_text(
-    title: str,
-    description: str,
-) -> str:
+def combine_ticket_text(title: str, description: str) -> str:
     """Build the exact text format used by training and prediction."""
-    return clean_text(
-        f"{title}\n{description}"
-    )
+    return clean_text(f"{title}\n{description}")
 
 
-def _rule_based_floor(text: str) -> str | None:
+# --------------------------------------------------------------------------
+# Rules
+# --------------------------------------------------------------------------
+
+def _match_rule(text: str) -> tuple[str | None, str | None]:
+    """Return (severity, rule_name) for the first matching rule, else (None, None)."""
     normalized = clean_text(text)
 
-    for pattern in CRITICAL_PATTERNS:
+    negated = bool(NEGATION_GUARD.search(normalized))
+    blocked = bool(ATTEMPT_BLOCKED.search(normalized))
+    benign = bool(BENIGN_CONTEXT.search(normalized))
+    event_negated = bool(EVENT_NEGATION.search(normalized))
+    service_ok = bool(SERVICE_OK.search(normalized))
+
+    if not negated:
+        for rule in () if blocked else CRITICAL_RULES:
+            if rule.weak and benign:
+                continue
+            if rule.action and event_negated:
+                continue
+            if rule.matches(normalized):
+                return "Critical", rule.name
+
+        if not benign:
+            for rule in HIGH_SECURITY_RULES:
+                if rule.matches(normalized):
+                    return "High", rule.name
+
+    if not service_ok:
+        for rule in HIGH_SERVICE_RULES:
+            if rule.matches(normalized):
+                return "High", rule.name
+
+    for pattern in MEDIUM_PATTERNS:
         if re.search(pattern, normalized):
-            return "Critical"
+            return "Medium", "medium work blockage"
 
-    for pattern in HIGH_PATTERNS:
+    for pattern in LOW_PATTERNS:
         if re.search(pattern, normalized):
-            return "High"
+            return "Low", "low limited impact"
 
-    return None
+    return None, None
 
 
-def _raise_severity(
-    predicted: str,
-    minimum: str,
-) -> str:
-    if (
-        SEVERITY_ORDER[predicted]
-        >= SEVERITY_ORDER[minimum]
-    ):
+def _rule_based_classification(text: str) -> str | None:
+    """Severity suggested by explicit rubric rules, or None."""
+    return _match_rule(text)[0]
+
+
+def _raise_severity(predicted: str, minimum: str) -> str:
+    """Never allow an explicit severity rule to be overridden by the model."""
+    if SEVERITY_ORDER[predicted] >= SEVERITY_ORDER[minimum]:
         return predicted
-
     return minimum
 
 
-def predict_severity(
-    title: str,
-    description: str,
-) -> dict:
-    """Predict severity using the trained model and security safety rules."""
+# --------------------------------------------------------------------------
+# Model
+# --------------------------------------------------------------------------
+
+@lru_cache(maxsize=1)
+def get_model():
+    """Load the model once per process (not on every prediction)."""
     if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Severity model not found: {MODEL_PATH}"
-        )
+        raise FileNotFoundError(f"Severity model not found: {MODEL_PATH}")
+    return joblib.load(MODEL_PATH)
 
-    model = joblib.load(MODEL_PATH)
 
-    text = combine_ticket_text(
-        title,
-        description,
+def reload_model() -> None:
+    """Call after retraining to pick up a new model file."""
+    get_model.cache_clear()
+
+
+def predict_severity(title: str, description: str) -> dict:
+    """
+    Predict ticket severity.
+
+    1. The ML model proposes a severity and a confidence.
+    2. Critical/High rules act as floors (can only raise).
+    3. Medium/Low rules can adjust only when the model said Low or Medium.
+    4. Rubric consistency: Critical means *security compromise*. If neither a
+       Critical rule nor any security vocabulary supports it (or the text says
+       it was a false alarm), a model-only Critical is capped at High.
+    5. needsReview tells the UI/agent when a human should confirm.
+    """
+    model = get_model()
+    text = combine_ticket_text(title, description)
+
+    if not text:
+        return {
+            "severity": "Low",
+            "modelSeverity": "Low",
+            "confidence": 0.0,
+            "ruleApplied": False,
+            "ruleFloor": None,
+            "ruleSeverity": None,
+            "ruleName": None,
+            "needsReview": True,
+            "lowInformation": True,
+            "rubricVersion": RUBRIC_VERSION,
+            "modelVersion": MODEL_VERSION,
+        }
+
+    probabilities = model.predict_proba([text])[0]
+    classes = list(model.classes_)
+    best = max(range(len(classes)), key=lambda i: probabilities[i])
+
+    return finalize_prediction(
+        text,
+        classes[best],
+        float(probabilities[best]),
+        {c: float(p) for c, p in zip(classes, probabilities)},
     )
 
-    prediction = model.predict([text])[0]
 
-    confidence = None
+def _low_information(text: str) -> bool:
+    """Too short, or mostly non-Latin text the English model cannot read."""
+    letters = re.findall(r"[^\W\d_]", text)
+    if not letters:
+        return True
+    latin = sum(1 for c in letters if c.isascii())
+    words = re.findall(r"[a-z']{2,}", text)
+    return latin / len(letters) < 0.6 or len(words) < 3
 
-    if hasattr(model, "predict_proba"):
-        probabilities = model.predict_proba([text])[0]
-        confidence = float(max(probabilities))
 
-    rule_floor = _rule_based_floor(text)
+def finalize_prediction(
+    text: str,
+    prediction: str,
+    confidence: float,
+    probabilities: dict | None = None,
+) -> dict:
+    """Combine an ML prediction with the rubric rules (also used by evaluation code)."""
+    rule_severity, rule_name = _match_rule(text)
 
-    final_prediction = prediction
+    final = prediction
 
-    if rule_floor is not None:
-        final_prediction = _raise_severity(
-            prediction,
-            rule_floor,
+    if rule_severity in {"Critical", "High"}:
+        final = _raise_severity(prediction, rule_severity)
+    elif rule_severity in {"Medium", "Low"} and prediction in {"Low", "Medium"}:
+        final = rule_severity
+
+    if (
+        final == "Critical"
+        and rule_severity != "Critical"
+        and (
+            not SECURITY_VOCAB.search(text)
+            or NEGATION_GUARD.search(text)
+            or BENIGN_CONTEXT.search(text)
+            or EVENT_NEGATION.search(text)
+            or ATTEMPT_BLOCKED.search(text)
         )
+    ):
+        # Critical is not supported by the rubric evidence. Fall back to the model's
+        # best non-Critical class (High if probabilities are unavailable).
+        if probabilities:
+            final = max(
+                (c for c in probabilities if c != "Critical"),
+                key=lambda c: probabilities[c],
+            )
+        else:
+            final = "High"
+
+        # A High rule floor still applies after the cap.
+        if rule_severity == "High":
+            final = _raise_severity(final, "High")
+
+    low_info = _low_information(text)
+
+    needs_review = (
+        confidence < REVIEW_CONFIDENCE_THRESHOLD
+        or (rule_severity is not None and rule_severity != prediction)
+        or low_info
+    )
 
     return {
-        "severity": final_prediction,
+        "severity": final,
         "modelSeverity": prediction,
         "confidence": confidence,
-        "ruleApplied": (
-            rule_floor is not None
-            and final_prediction != prediction
-        ),
-        "modelVersion": "tfidf-logistic-regression-v1",
+        "ruleApplied": rule_severity is not None and final != prediction,
+        "ruleFloor": rule_severity if rule_severity in {"Critical", "High"} else None,
+        "ruleSeverity": rule_severity,
+        "ruleName": rule_name,
+        "needsReview": needs_review,
+        "lowInformation": low_info,
+        "rubricVersion": RUBRIC_VERSION,
+        "modelVersion": MODEL_VERSION,
     }

@@ -3,3 +3,5 @@ Flask-SQLAlchemy
 scikit-learn
 pandas
 joblib
+numpy
+scipy

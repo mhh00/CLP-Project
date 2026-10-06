@@ -14,7 +14,8 @@ from flask import (
     Blueprint,
     jsonify,
     request,
-    send_file
+    send_file,
+    current_app
 )
 
 from sqlalchemy import select, or_
@@ -35,6 +36,40 @@ from models import (
     TicketHistory,
     AIPrediction
 )
+
+
+try:
+    from ai.severity_model import REVIEW_CONFIDENCE_THRESHOLD
+except Exception:  # AI package unavailable: the helpdesk must still work
+    REVIEW_CONFIDENCE_THRESHOLD = 0.50
+
+
+def record_ai_severity(ticket):
+    """
+    Store an AI severity SUGGESTION for a new ticket.
+
+    The user/agent-selected priority is never changed. Any failure here is
+    logged and ignored so the AI can never prevent a ticket from being created.
+    """
+    try:
+        from ai.severity_model import predict_severity
+
+        result = predict_severity(ticket.title, ticket.description)
+
+        db.session.add(
+            AIPrediction(
+                ticket_id=ticket.id,
+                predicted_severity=result["severity"],
+                confidence_score=result["confidence"],
+                model_version=result["modelVersion"][:50]
+            )
+        )
+
+    except Exception:
+        current_app.logger.exception(
+            "AI severity prediction failed for ticket %s",
+            getattr(ticket, "ticket_number", "?")
+        )
 
 
 tickets_bp = Blueprint(
@@ -518,7 +553,14 @@ def serialize_ticket(ticket):
                 prediction.confidence_score,
 
             "modelVersion":
-                prediction.model_version
+                prediction.model_version,
+
+            "needsReview":
+                (
+                    prediction.confidence_score is None
+                    or prediction.confidence_score
+                    < REVIEW_CONFIDENCE_THRESHOLD
+                )
 
         }
 
@@ -959,6 +1001,11 @@ def create_ticket():
 
     db.session.add(
         history
+    )
+
+
+    record_ai_severity(
+        ticket
     )
 
 

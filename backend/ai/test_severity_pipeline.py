@@ -1,0 +1,188 @@
+"""
+Automated tests for the severity AI.   Run from backend/:
+
+    python -m unittest ai.test_severity_pipeline -v
+
+Covers: model loading/caching, rule behaviour (including negation and benign
+wording), safety invariants, robustness, and the Flask integration that stores
+the prediction without ever blocking ticket creation.
+"""
+from __future__ import annotations
+
+import sys
+import time
+import unittest
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from ai.severity_model import (  # noqa: E402
+    _match_rule,
+    get_model,
+    predict_severity,
+)
+from ai.severity_rubric import SEVERITY_ORDER  # noqa: E402
+
+VALID = set(SEVERITY_ORDER)
+
+
+class ModelLoading(unittest.TestCase):
+    def test_model_loads_and_is_cached(self):
+        self.assertIs(get_model(), get_model())
+
+    def test_prediction_is_fast_after_warmup(self):
+        predict_severity("warmup", "warmup text for the model")
+        start = time.perf_counter()
+        for _ in range(20):
+            predict_severity("Printer", "The printer is jammed")
+        self.assertLess((time.perf_counter() - start) / 20, 0.25)  # seconds per call
+
+
+class OutputContract(unittest.TestCase):
+    REQUIRED = {"severity", "modelSeverity", "confidence", "ruleApplied", "ruleSeverity",
+                "ruleName", "needsReview", "rubricVersion", "modelVersion"}
+
+    def test_keys_and_ranges(self):
+        r = predict_severity("Laptop slow", "My laptop is slow and delays my work")
+        self.assertTrue(self.REQUIRED <= set(r))
+        self.assertIn(r["severity"], VALID)
+        self.assertGreaterEqual(r["confidence"], 0.0)
+        self.assertLessEqual(r["confidence"], 1.0)
+        self.assertLessEqual(len(r["modelVersion"]), 50)  # DB column is String(50)
+
+    def test_empty_and_garbage_input_never_crash(self):
+        for title, desc in [("", ""), (None, None), ("   ", "\n\n"), ("!!!", "???"),
+                            ("x" * 5000, "y" * 5000), ("مشكلة", "لا أستطيع الدخول"), ("🔥", "💥")]:
+            r = predict_severity(title, desc)
+            self.assertIn(r["severity"], VALID)
+
+    def test_low_information_tickets_are_flagged_for_review(self):
+        for title, desc in [("", ""), ("help", "pc"), ("مشكلة", "لا أستطيع الدخول إلى بريدي")]:
+            self.assertTrue(predict_severity(title, desc)["needsReview"], (title, desc))
+
+
+class SafetyRules(unittest.TestCase):
+    """Real incidents must never be missed (rules are floors)."""
+
+    CRITICAL = [
+        "I clicked a link and typed my password into a fake login page.",
+        "Ransomware encrypted the files on my work computer.",
+        "Customer data was leaked to an unauthorized person.",
+        "Someone accessed my company email account without permission.",
+        "I found a rule forwarding all my mail to an address I don't recognise.",
+        "The bucket with customer invoices is publicly readable.",
+        "Our database password was pushed to a public GitHub repository.",
+        "I lost my work laptop, it holds customer records and is not encrypted.",
+        "I accidentally emailed the payroll spreadsheet to the whole company mailing list.",
+        "Every file on the share has a .locked extension and a note demands bitcoin.",
+        "A caller claiming to be IT support asked for my password and I gave it to him.",
+    ]
+
+    def test_critical_floor(self):
+        for text in self.CRITICAL:
+            with self.subTest(text=text):
+                self.assertEqual(_match_rule(text)[0], "Critical")
+                self.assertEqual(predict_severity("Security", text)["severity"], "Critical")
+
+    def test_rule_floor_cannot_be_lowered_by_model(self):
+        for text in self.CRITICAL:
+            r = predict_severity("x", text)
+            self.assertGreaterEqual(SEVERITY_ORDER[r["severity"]], SEVERITY_ORDER["Critical"])
+
+    HIGH = [
+        "I received a phishing email but deleted it without clicking anything.",
+        "The office network is down and multiple users cannot connect.",
+        "Nobody on the third floor can connect to Wi-Fi, around 60 people affected.",
+        "I got an alert about a sign-in attempt from an unknown device but MFA blocked it.",
+    ]
+
+    def test_high_floor(self):
+        for text in self.HIGH:
+            with self.subTest(text=text):
+                self.assertGreaterEqual(SEVERITY_ORDER[predict_severity("x", text)["severity"]], SEVERITY_ORDER["High"])
+                self.assertNotEqual(predict_severity("x", text)["severity"], "Critical")
+
+
+class FalseAlarmHandling(unittest.TestCase):
+    """Security vocabulary in a harmless ticket must not become Critical."""
+
+    BENIGN = [
+        ("Training", "Please enrol me in the ransomware awareness training course."),
+        ("Report", "Security confirmed the alert was a false positive and no data was exposed."),
+        ("Scan", "The antivirus scan finished clean, no malware was found."),
+        ("Policy", "I want to make sure my password is not leaked in any breach."),
+        ("Simulation", "How do I opt out of the monthly phishing simulation emails?"),
+        ("Test file", "Antivirus quarantined the EICAR test file I downloaded for training."),
+        ("Not hacked", "I thought my account was hacked but it was just me forgetting the password."),
+    ]
+
+    def test_not_critical(self):
+        for title, text in self.BENIGN:
+            with self.subTest(text=text):
+                self.assertNotEqual(predict_severity(title, text)["severity"], "Critical")
+
+    def test_did_not_enter_password_is_not_critical(self):
+        r = predict_severity("Fake site", "The site looked fake so I closed it, I did not enter my password.")
+        self.assertNotEqual(r["severity"], "Critical")
+
+
+class RubricConsistency(unittest.TestCase):
+    """The rubric says a normal outage is NOT Critical."""
+
+    OUTAGES = [
+        "The ERP system is down for the whole finance department.",
+        "The core production database is unavailable and applications cannot serve transactions.",
+        "The company intranet has been unreachable for all staff since 10am.",
+        "The domain controller failed at all sites and nobody can log in.",
+    ]
+
+    def test_outages_are_not_critical(self):
+        for text in self.OUTAGES:
+            with self.subTest(text=text):
+                self.assertNotEqual(predict_severity("Outage", text)["severity"], "Critical")
+
+
+class FlaskIntegration(unittest.TestCase):
+    def test_prediction_is_stored_and_failures_do_not_block(self):
+        from unittest import mock
+
+        from flask import Flask
+
+        from extensions import db
+        import models  # noqa: F401  (registers tables)
+        from models import AIPrediction, Ticket
+        import ticket_routes
+
+        app = Flask(__name__)
+        app.config.update(SQLALCHEMY_DATABASE_URI="sqlite://", SQLALCHEMY_TRACK_MODIFICATIONS=False)
+        db.init_app(app)
+
+        with app.app_context():
+            db.create_all()
+
+            ticket = Ticket(ticket_number="T-TEST-1", title="Ransomware", description="Ransomware encrypted my files",
+                            category="Security", priority="Low", status="Open", user_id=1)
+            db.session.add(ticket)
+            db.session.flush()
+            ticket_routes.record_ai_severity(ticket)
+            db.session.commit()
+
+            row = db.session.scalars(db.select(AIPrediction).where(AIPrediction.ticket_id == ticket.id)).one()
+            self.assertEqual(row.predicted_severity, "Critical")
+            self.assertEqual(ticket.priority, "Low")  # AI suggests, never overwrites
+
+            ticket2 = Ticket(ticket_number="T-TEST-2", title="Printer", description="Jam",
+                             category="Hardware", priority="Low", status="Open", user_id=1)
+            db.session.add(ticket2)
+            db.session.flush()
+            with mock.patch("ai.severity_model.predict_severity", side_effect=RuntimeError("boom")):
+                ticket_routes.record_ai_severity(ticket2)  # must not raise
+            db.session.commit()
+            self.assertEqual(
+                db.session.scalars(db.select(AIPrediction).where(AIPrediction.ticket_id == ticket2.id)).all(), [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

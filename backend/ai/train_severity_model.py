@@ -1,390 +1,170 @@
 from __future__ import annotations
 
-from pathlib import Path
+"""
+Train the severity model.   Run from backend/:   python ai/train_severity_model.py
+
+* Data comes from ai/dataset.py (original set with rubric-corrected labels + curated tickets).
+* Model selection uses SCENARIO-GROUPED cross-validation only, so paraphrases of one
+  scenario never sit in both train and validation folds.
+* The hold-out files (holdout_tests.csv, holdout_blind.csv) are never read here.
+"""
+
+import argparse
 import json
-import re
+import sys
+from itertools import product
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
 import joblib
-import pandas as pd
-
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (
-    accuracy_score,
-    classification_report,
-    confusion_matrix,
-    f1_score,
-)
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
+from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.pipeline import FeatureUnion, Pipeline
 
+from ai.dataset import LABELS, load_training_data
+from ai.severity_model import MODEL_VERSION, finalize_prediction
+from ai.severity_rubric import RUBRIC_VERSION, SEVERITY_RUBRIC
 
-BASE_DIR = Path(__file__).resolve().parent
-ISSUES_PATH = BASE_DIR / "data" / "issues.csv"
-UTTERANCES_PATH = BASE_DIR / "data" / "sample_utterances.csv"
-MODEL_DIR = BASE_DIR / "models"
+MODEL_DIR = Path(__file__).resolve().parent / "models"
 MODEL_PATH = MODEL_DIR / "severity_model.joblib"
 REPORT_PATH = MODEL_DIR / "training_report.json"
-
-TARGET_LABELS = {
-    "Low",
-    "Medium",
-    "High",
-    "Critical",
-}
+SEED = 42
 
 
-def normalize_id(value: object) -> str:
-    text = str(value).strip()
-
-    if not text:
-        return ""
-
-    if re.fullmatch(r"\d+\.0+", text):
-        return text.split(".")[0]
-
-    if re.fullmatch(r"\d+", text):
-        return text
-
-    try:
-        number = float(text)
-
-        if number.is_integer():
-            return str(int(number))
-
-    except ValueError:
-        pass
-
-    return text
+def build_pipeline(use_char: bool, C: float) -> Pipeline:
+    word = TfidfVectorizer(lowercase=False, ngram_range=(1, 2), min_df=2, sublinear_tf=True, max_features=30000)
+    if use_char:
+        features = FeatureUnion([
+            ("word", word),
+            ("char", TfidfVectorizer(lowercase=False, analyzer="char_wb", ngram_range=(3, 5), min_df=2,
+                                     sublinear_tf=True, max_features=40000)),
+        ])
+    else:
+        features = word
+    return Pipeline([
+        ("tfidf", features),
+        ("classifier", LogisticRegression(C=C, max_iter=3000, class_weight="balanced", random_state=SEED)),
+    ])
 
 
-def clean_text(text: str) -> str:
-    text = str(text or "")
-
-    text = re.sub(
-        r"https?://\S+|www\.\S+",
-        " ",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    text = re.sub(
-        r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b",
-        " ",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    text = re.sub(
-        r"\b(ticket|case|request)[-_ ]?\d+\b",
-        " ",
-        text,
-        flags=re.IGNORECASE,
-    )
-
-    text = re.sub(r"\s+", " ", text)
-
-    return text.strip().lower()
-
-
-def load_training_data() -> pd.DataFrame:
-    if not ISSUES_PATH.exists():
-        raise FileNotFoundError(
-            f"Missing dataset file: {ISSUES_PATH}"
-        )
-
-    if not UTTERANCES_PATH.exists():
-        raise FileNotFoundError(
-            f"Missing dataset file: {UTTERANCES_PATH}"
-        )
-
-    issues = pd.read_csv(
-        ISSUES_PATH,
-        usecols=[
-            "id",
-            "issue_priority",
-        ],
-    )
-
-    utterances = pd.read_csv(
-        UTTERANCES_PATH,
-        usecols=[
-            "issueid",
-            "author_role",
-            "actionbody",
-        ],
-    )
-
-    issues["ticket_key"] = issues[
-        "id"
-    ].map(normalize_id)
-
-    utterances["ticket_key"] = utterances[
-        "issueid"
-    ].map(normalize_id)
-
-    reporter = utterances[
-        utterances["author_role"]
-        .fillna("")
-        .str.lower()
-        .eq("reporter")
-    ].copy()
-
-    reporter["actionbody"] = (
-        reporter["actionbody"]
-        .fillna("")
-        .astype(str)
-        .str.replace(
-            r"\s+",
-            " ",
-            regex=True,
-        )
-        .str.strip()
-    )
-
-    reporter = reporter[
-        reporter["actionbody"].str.len() > 0
-    ]
-
-    grouped = (
-        reporter
-        .groupby(
-            "ticket_key",
-            sort=False,
-        )["actionbody"]
-        .agg(" ".join)
-        .reset_index(
-            name="reporter_text"
-        )
-    )
-
-    usable = grouped.merge(
-        issues[
-            [
-                "ticket_key",
-                "issue_priority",
-            ]
-        ],
-        on="ticket_key",
-        how="inner",
-    )
-
-    usable["label_raw"] = (
-        usable["issue_priority"]
-        .fillna("")
-        .astype(str)
-        .str.strip()
-        .str.lower()
-    )
-
-    # Common priority names are normalized here.
-    label_map = {
-        "low": "Low",
-        "lowest": "Low",
-        "minor": "Low",
-        "trivial": "Low",
-        "medium": "Medium",
-        "normal": "Medium",
-        "moderate": "Medium",
-        "major": "High",
-        "high": "High",
-        "urgent": "High",
-        "critical": "Critical",
-        "blocker": "Critical",
-        "highest": "Critical",
-    }
-
-    usable["label"] = usable[
-        "label_raw"
-    ].map(label_map)
-
-    usable["text"] = usable[
-        "reporter_text"
-    ].map(clean_text)
-
-    usable = usable[
-        usable["text"].str.len() > 0
-    ]
-
-    usable = usable[
-        usable["label"].isin(
-            TARGET_LABELS
-        )
-    ]
-
-    return usable
+def grouped_oof(pipe_factory, X, y, groups, n_splits=5, seed=SEED):
+    """Out-of-fold predictions/probabilities with scenario-grouped folds."""
+    cv = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    pred = np.empty(len(y), dtype=object)
+    proba = np.zeros((len(y), len(LABELS)))
+    for tr, te in cv.split(X, y, groups):
+        m = pipe_factory().fit(X.iloc[tr], y.iloc[tr])
+        pred[te] = m.predict(X.iloc[te])
+        p = m.predict_proba(X.iloc[te])
+        for j, c in enumerate(m.classes_):
+            proba[te, LABELS.index(c)] = p[:, j]
+    return pred, proba
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fast", action="store_true",
+                        help="skip the hyper-parameter search (used by Docker builds)")
+    args = parser.parse_args()
+
     data = load_training_data()
+    X, y, groups = data["text"], data["label"], data["group"]
 
-    if data.empty:
-        raise ValueError(
-            "No usable labeled tickets were found after joining "
-            "issues.csv and sample_utterances.csv."
-        )
-
-    class_counts = data["label"].value_counts()
-
+    counts = y.value_counts().to_dict()
     print("\n=== TRAINING DATA ===")
-    print(f"Usable tickets: {len(data):,}")
-    print("\nClass distribution:")
-    print(class_counts.to_string())
+    print(f"rows={len(data)}  scenarios={groups.nunique()}  classes={counts}")
 
-    missing_classes = sorted(
-        TARGET_LABELS
-        - set(class_counts.index)
-    )
+    # ---- model selection on grouped CV (averaged over 3 fold seeds)
+    print("\n=== MODEL SELECTION (scenario-grouped 5-fold CV, 3 seeds) ===")
+    results = []
+    grid = [(True, 5)] if args.fast else list(product([False, True], [1, 5, 20, 60]))
+    for use_char, C in grid:
+        f1s = []
+        for seed in (1, 2, 3):
+            pred, _ = grouped_oof(lambda: build_pipeline(use_char, C), X, y, groups, seed=seed)
+            f1s.append(f1_score(y, pred, labels=LABELS, average="macro", zero_division=0))
+        results.append((float(np.mean(f1s)), use_char, C))
+        print(f"  char_ngrams={use_char!s:5}  C={C:<3}  macroF1={np.mean(f1s):.3f}")
+    best_f1, use_char, C = max(results)
+    print(f"-> selected char_ngrams={use_char}, C={C} (macroF1 {best_f1:.3f})")
 
-    if missing_classes:
-        raise ValueError(
-            "The dataset does not provide all four target classes "
-            "after normalization. Missing: "
-            + ", ".join(missing_classes)
-            + ". Run inspect_training_data.py and review the raw "
-            "priority values before training."
-        )
+    # ---- honest cross-validated estimate for the chosen config (ML only and ML+rules)
+    pred, proba = grouped_oof(lambda: build_pipeline(use_char, C), X, y, groups, seed=SEED)
+    conf = proba.max(axis=1)
+    combined = np.array([
+        finalize_prediction(t, p, c, dict(zip(LABELS, row)))["severity"]
+        for t, p, c, row in zip(X, pred, conf, proba)
+    ])
 
-    if class_counts.min() < 2:
-        raise ValueError(
-            "Every severity class needs at least two tickets "
-            "for a stratified train/test split."
-        )
+    def summary(p):
+        crit = (y == "Critical")
+        return {
+            "accuracy": float(accuracy_score(y, p)),
+            "macroF1": float(f1_score(y, p, labels=LABELS, average="macro", zero_division=0)),
+            "criticalRecall": float((np.asarray(p)[crit] == "Critical").mean()),
+        }
 
-    X_train, X_test, y_train, y_test = (
-        train_test_split(
-            data["text"],
-            data["label"],
-            test_size=0.20,
-            random_state=42,
-            stratify=data["label"],
-        )
-    )
+    ml_only, with_rules = summary(pred), summary(combined)
+    print("\n=== GROUPED CV ESTIMATE (never saw the scenario during training) ===")
+    print(f"ML only    : {ml_only}")
+    print(f"ML + rules : {with_rules}")
+    print(classification_report(y, combined, labels=LABELS, zero_division=0))
 
-    model = Pipeline(
-        [
-            (
-                "tfidf",
-                TfidfVectorizer(
-                    lowercase=False,
-                    ngram_range=(1, 2),
-                    min_df=2,
-                    max_features=20000,
-                    sublinear_tf=True,
-                ),
-            ),
-            (
-                "classifier",
-                LogisticRegression(
-                    max_iter=2000,
-                    class_weight="balanced",
-                    random_state=42,
-                ),
-            ),
-        ]
-    )
+    # ---- confidence usefulness + review threshold
+    correct = (pred == y.to_numpy())
+    print(f"mean confidence correct={conf[correct].mean():.2f} wrong={conf[~correct].mean():.2f}")
+    thresholds = {}
+    for t in (0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.70):
+        keep = conf >= t
+        thresholds[str(t)] = {
+            "coverage": float(keep.mean()),
+            "accuracyAbove": float(correct[keep].mean()) if keep.any() else None,
+        }
+        print(f"  conf >= {t:.2f}: coverage {keep.mean():.2f}, accuracy {correct[keep].mean() if keep.any() else float('nan'):.2f}")
 
-    print("\nTraining model...")
-    model.fit(
-        X_train,
-        y_train,
-    )
+    # ---- final model on all data
+    model = build_pipeline(use_char, C).fit(X, y)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, MODEL_PATH)
 
-    y_pred = model.predict(
-        X_test
-    )
-
-    labels = [
-        "Low",
-        "Medium",
-        "High",
-        "Critical",
-    ]
-
-    report = classification_report(
-        y_test,
-        y_pred,
-        labels=labels,
-        output_dict=True,
-        zero_division=0,
-    )
-
-    evaluation = {
-        "dataset": [
-            ISSUES_PATH.name,
-            UTTERANCES_PATH.name,
-        ],
-        "rowsUsed": int(len(data)),
-        "trainRows": int(len(X_train)),
-        "testRows": int(len(X_test)),
-        "classCounts": {
-            key: int(value)
-            for key, value
-            in class_counts.items()
+    report = {
+        "modelVersion": MODEL_VERSION,
+        "riskRulesVersion": RUBRIC_VERSION,
+        "dataset": {
+            "rows": int(len(data)),
+            "scenarios": int(groups.nunique()),
+            "classCounts": {k: int(v) for k, v in counts.items()},
+            "sources": {k: int(v) for k, v in data["source"].value_counts().items()},
         },
-        "accuracy": float(
-            accuracy_score(
-                y_test,
-                y_pred,
-            )
-        ),
-        "macroF1": float(
-            f1_score(
-                y_test,
-                y_pred,
-                labels=labels,
-                average="macro",
-                zero_division=0,
-            )
-        ),
-        "classificationReport": report,
-        "confusionMatrix": confusion_matrix(
-            y_test,
-            y_pred,
-            labels=labels,
-        ).tolist(),
-        "modelVersion": "tfidf-logistic-regression-v1",
+        "selectedConfig": {"charNgrams": bool(use_char), "C": C, "cvMacroF1": best_f1},
+        "groupedCrossValidation": {
+            "method": "StratifiedGroupKFold(5), folds split by scenario",
+            "mlOnly": ml_only,
+            "mlPlusRules": with_rules,
+            "classificationReport": classification_report(y, combined, labels=LABELS, output_dict=True, zero_division=0),
+            "confusionMatrix": confusion_matrix(y, combined, labels=LABELS).tolist(),
+            "confidenceThresholds": thresholds,
+            "meanConfidenceCorrect": float(conf[correct].mean()),
+            "meanConfidenceWrong": float(conf[~correct].mean()),
+        },
+        "severityRubric": SEVERITY_RUBRIC,
         "trainingNotes": [
-            "One training row represents one ticket.",
-            "Only reporter utterances were used as model input.",
-            "Helpdesk/agent replies were excluded to reduce information leakage.",
-            "The ticket priority from issues.csv is the training label.",
-            "Ticket identifiers, URLs and email addresses are removed from text.",
-            "Evaluation describes this dataset and split only; it is not a guarantee of production accuracy.",
+            "Scenario-grouped CV is the headline estimate; the old random 80/20 split leaked paraphrases (95% -> ~73% when grouped).",
+            "Original dataset labels were corrected to the project rubric via data/label_overrides.csv (availability failures are not Critical).",
+            "Curated tickets are hand-written, one scenario each, with title + description like real submissions.",
+            "Hold-out files are never used for training or model selection.",
+            "Rules are safety floors for Critical/High; they are skipped when the ticket says nothing happened.",
+            "All numbers describe this data only and are not a guarantee of production accuracy.",
         ],
     }
-
-    MODEL_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    joblib.dump(
-        model,
-        MODEL_PATH,
-    )
-
-    REPORT_PATH.write_text(
-        json.dumps(
-            evaluation,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-
-    print("\n=== EVALUATION ===")
-    print(
-        f"Accuracy: {evaluation['accuracy']:.4f}"
-    )
-    print(
-        f"Macro F1: {evaluation['macroF1']:.4f}"
-    )
-    print(
-        f"Model saved to: {MODEL_PATH}"
-    )
-    print(
-        f"Report saved to: {REPORT_PATH}"
-    )
+    REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"\nModel saved to:  {MODEL_PATH}\nReport saved to: {REPORT_PATH}")
 
 
 if __name__ == "__main__":

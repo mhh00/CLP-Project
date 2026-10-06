@@ -1,32 +1,42 @@
-AI Severity Model
+# AI Severity Model
 
-The helpdesk uses a local NLP classifier to recommend ticket severity.
+The helpdesk suggests a ticket severity (Low / Medium / High / Critical) when a ticket is created.
+The suggestion is stored in `ai_predictions`; the user-selected priority is **never** overwritten.
 
-Model:
-- TF-IDF text features
-- Logistic Regression classifier
-- Four severity classes: Low, Medium, High, Critical
-- Input: ticket title + ticket description
-- Local inference through Python
-- Confidence score from predict_proba()
+## How it works
+1. **ML model** - TF-IDF (word + character n-grams) + Logistic Regression, input = title + description.
+2. **Rubric rules** (`severity_rubric.py`) - safety floors for Critical/High security incidents and
+   service outages. Rules never lower a Critical/High floor. They are skipped when the ticket says
+   nothing happened ("false positive", "no data was exposed") and weak keyword rules are skipped for
+   training/awareness wording.
+3. **Rubric consistency** - Critical means *security compromise* (a normal outage is High). The model
+   alone cannot return Critical without security evidence.
+4. **needsReview** - set when confidence < 0.50, rules and model disagree, or the text is too short /
+   not English.
 
-Security safety rules can raise a prediction when the ticket contains strong indicators of a serious security or availability incident. They never lower a prediction.
+## Data (all committed, small)
+| File | Purpose |
+|---|---|
+| `data/issues.csv` + `data/sample_utterances.csv` | Original synthetic set: 400 rows = 101 scenarios x 4 paraphrases |
+| `data/label_overrides.csv` | Rubric corrections to the original labels, with a reason for each |
+| `data/curated_tickets.csv` | 163 hand-written tickets, one scenario each |
+| `data/holdout_blind.csv` | 65 tickets never used for training/tuning (gated) |
+| `data/holdout_dev.csv` | 46 tickets used while developing the rules (informational) |
 
-Dataset:
-The initial training dataset is the public Customer Support Ticket Dataset by suraj520, downloaded from Kaggle.
+The README previously said the data was the Kaggle "Customer Support Ticket Dataset". The code
+never used it; the data above is what is actually trained on.
 
-Keep the raw CSV local at backend/ai/data/customer_support_tickets.csv and do not commit it to GitHub.
+## Commands (run from `backend/`)
+```
+python ai/train_severity_model.py          # full model search, writes model + training_report.json
+python ai/train_severity_model.py --fast   # no search (used by the Docker build)
+python ai/evaluate_severity.py             # grouped CV + hold-outs + release gates
+python -m unittest ai.test_severity_pipeline -v
+python ai/test_severity_rules.py
+```
+Retrain after installing/upgrading scikit-learn: a pickled model is tied to the library version.
+The Docker image trains its own model at build time.
 
-Expected columns are equivalent to:
-- Ticket Subject
-- Ticket Description
-- Ticket Priority
-
-The training script removes URLs, email addresses and ticket identifiers before training.
-
-Train from the backend directory with:
-python ai/train_severity_model.py
-
-The trained model is written to backend/ai/models/severity_model.joblib and the evaluation report to backend/ai/models/training_report.json.
-
-Evaluation numbers are dataset-specific prototype measurements, not guarantees of production accuracy.
+## Limitations
+Numbers describe this data only. Hold-out sets are small and were written by the same author as the
+training data. English only. See `TESTING_ASSESSMENT.md`.

@@ -1,0 +1,28 @@
+# Git
+.git
+.gitignore
+.github
+
+# Python
+backend/venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local database / Flask instance data
+backend/instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# AI generated artifacts
+backend/ai/models/*.joblib
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Documentation / temporary files
+*.log

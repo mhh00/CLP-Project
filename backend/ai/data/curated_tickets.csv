@@ -1,0 +1,164 @@
+scenario_id,title,description,label
+curated-001,Laptop fan loud,"The fan on my laptop gets loud when I have many browser tabs open, otherwise it behaves normally.",Low
+curated-002,Icon layout reset,My desktop icons got rearranged after I docked the laptop. Not a big deal.,Low
+curated-003,Change tab colour,Is it possible to change the colour of the Teams theme? I find the default a bit bright.,Low
+curated-004,Sticky notes request,Can Sticky Notes be added to the standard software list? Would be handy but not needed.,Low
+curated-005,Printer default setting,The default print setting is colour and I'd like black and white as the default.,Low
+curated-006,Caps lock light,"The caps lock indicator light on my keyboard is dead, the key still works.",Low
+curated-007,Wrong time zone label,"My calendar shows the wrong time zone name in the header, meeting times are correct.",Low
+curated-008,Email signature logo,The logo in my email signature looks slightly blurry on high-resolution screens.,Low
+curated-009,Mouse battery low,"The wireless mouse battery warning keeps popping up, I'll swap the batteries but could I get a spare pair?",Low
+curated-010,Browser homepage,Please set the company intranet as the default homepage on my browser.,Low
+curated-011,Monitor stand wobble,My monitor stand wobbles a little when I type. Works fine otherwise.,Low
+curated-012,Extra charger,Could I get a second laptop charger to keep at home? Not urgent.,Low
+curated-013,Cursor blinks slowly,The text cursor in Notepad blinks slowly. Just noticed it.,Low
+curated-014,Font too small,"The font in the old timesheet application is small and hard to read, but I can zoom in.",Low
+curated-015,Old file association,Double-clicking .txt files opens WordPad instead of Notepad. I can right-click and choose Notepad.,Low
+curated-016,Lanyard replacement,"My lanyard clip broke, could facilities send a new one?",Low
+curated-017,Phone ringtone,Can the ringtone on my desk phone be changed to something less loud?,Low
+curated-018,Windows update reminder,Windows keeps reminding me about an optional update. Annoying but harmless.,Low
+curated-019,Missing keyboard sticker,The Fn key sticker on my keyboard rubbed off.,Low
+curated-020,Webcam light stays on,The green webcam light stays on for a few seconds after a call ends. Everything else is fine.,Low
+curated-021,Spare headset,"I'd like a spare headset for the meeting room, ours is fine just worn.",Low
+curated-022,Scroll bar thin,The scroll bar in one old application is very thin. Cosmetic.,Low
+curated-023,Slide template question,Where can I find the latest PowerPoint template? No rush.,Low
+curated-024,Dim keyboard backlight,My keyboard backlight is a bit uneven. I only notice it in the dark.,Low
+curated-025,Ethernet cable length,"The ethernet cable at my desk is a bit short, a slightly longer one would be nice.",Low
+curated-026,Screen cleaning,Could someone supply screen cleaning wipes for our floor?,Low
+curated-027,Security awareness enrolment,"Please enrol the new starters in the cyber security awareness course, due this quarter.",Low
+curated-028,Ransomware training slides,I'm presenting a ransomware awareness session next week and need access to the training slides folder.,Low
+curated-029,Antivirus scan finished clean,The scheduled antivirus scan finished and found no threats. Just confirming this is normal.,Low
+curated-030,Phishing report button,Where is the report phishing button in Outlook? I can't see it but haven't received anything odd.,Low
+curated-031,Password rules question,Do passwords need a symbol? I'm choosing a new password and want to follow the policy.,Low
+curated-032,Pen test scheduling,"The approved penetration test for next month needs a calendar slot with the network team, no issues now.",Low
+curated-033,Breach policy document,Where can I find the data breach response policy? I'm updating our department handbook.,Low
+curated-034,Alert was my own test,"I triggered the security alert myself while testing the new badge reader, no real issue.",Low
+curated-035,MFA app reinstall info,"I'm getting a new phone next week, how will I move my authenticator app? Planning ahead.",Low
+curated-036,Hacking club room booking,The student cyber club would like to book the training room on Friday for a capture the flag exercise.,Low
+curated-037,Cannot open payroll export,The export from the HR tool fails with an error and I need the file for a meeting this afternoon.,Medium
+curated-038,Remote desktop login fails,"I can't sign in to my remote desktop session today, so I can't do my assigned work.",Medium
+curated-039,Printer won't print contracts,The printer on my floor shows an error and I need to print contracts for signing at noon.,Medium
+curated-040,Shared calendar missing,My team's shared calendar disappeared from Outlook and I can't see anyone's availability to schedule today.,Medium
+curated-041,Software licence expired,The design software says my licence expired and I can't open my current project.,Medium
+curated-042,Slow laptop stuck,"Everything on my laptop is extremely slow, even opening a folder takes a minute. I'm falling behind on tasks.",Medium
+curated-043,Cannot join Wi-Fi,"My laptop won't connect to the office Wi-Fi though other people's devices do, so I can't reach my files.",Medium
+curated-044,Teams audio echoes,"In Teams calls people hear a loud echo from my side, I have client calls all day.",Medium
+curated-045,OneDrive not syncing,"OneDrive has been stuck syncing for hours and my latest files aren't showing, I need them for a presentation.",Medium
+curated-046,Locked out of ERP,My ERP account is locked and I can't process the invoices that are due.,Medium
+curated-047,Browser certificate warning,Our internal timesheet site shows a certificate warning for me and I can't submit my hours.,Medium
+curated-048,External monitor blank,My second monitor is blank after the update and I rely on it for my reconciliation work.,Medium
+curated-049,Mailbox full,My mailbox is full and I can't send or receive email until it's sorted.,Medium
+curated-050,Excel macro fails,The macro in my monthly report workbook throws an error and I can't produce the report due tomorrow.,Medium
+curated-051,New starter no access,"I started on Monday and still have no access to the project drive, so I can't begin my work.",Medium
+curated-052,Laptop battery dies,My laptop only lasts ten minutes on battery and I'm travelling to a client site tomorrow.,Medium
+curated-053,Scanner to email fails,"The multifunction scanner won't send scans to my email, I need to send ID copies today.",Medium
+curated-054,Phone has no dial tone,My desk phone has no dial tone so I can't call suppliers. I'm using my mobile for now.,Medium
+curated-055,Bluetooth mouse unpairs,"My Bluetooth mouse keeps unpairing and it's making work slow, I'd like a replacement or fix.",Medium
+curated-056,Cannot save to network folder,"I get access denied when saving to my team folder, I need to submit my work by 5pm.",Medium
+curated-057,PDF will not open,"Every PDF I open shows a blank page for me, I need to review documents for a deadline.",Medium
+curated-058,Zoom client crashes,The video client crashes on launch and I can't attend my scheduled training session.,Medium
+curated-059,Docking station not charging,"My docking station stopped charging the laptop, so I need to keep swapping cables and lose time.",Medium
+curated-060,Password reset email missing,"I requested a password reset but never got the email, I can't sign in to start work.",Medium
+curated-061,Database query access,I can't run queries on the sales database after the permissions change and need them for today's analysis.,Medium
+curated-062,Meeting room display,The display in my meeting room is not showing my laptop and I'm presenting to a client in an hour.,Medium
+curated-063,Slow VPN speed,"The VPN is so slow that uploading files takes forever, delaying my project deliverables.",Medium
+curated-064,Camera not working,"My laptop camera isn't recognised, I'm interviewing candidates today.",Medium
+curated-065,Software installation hangs,"The installation of the accounting add-in hangs halfway, I need it to close the month for my section.",Medium
+curated-066,Keyboard layout wrong,After the update my keyboard layout switched and I can't type certain characters I need for my documents.,Medium
+curated-067,Cannot open spreadsheet,The shared forecasting spreadsheet says it's locked for editing by me and I can't update my figures.,Medium
+curated-068,Teams notifications missing,I'm not receiving Teams chat notifications so I'm missing questions from my manager and clients.,Medium
+curated-069,Tablet not syncing,"The tablet I use for site inspections will not sync the forms, so I can't submit today's reports.",Medium
+curated-070,Webmail login loop,The web version of my mail keeps bouncing me back to the login page so I can't check mail on my own device.,Medium
+curated-071,Headphones no sound,"No sound from my laptop at all, I need audio for a training webinar starting soon.",Medium
+curated-072,Time tracking error,"The time tracking tool shows an error whenever I save, my hours need to be in today.",Medium
+curated-073,Screen sharing blocked,I can't share my screen in meetings since the update and that's required for my presentation.,Medium
+curated-074,Badge reader at my desk,"My USB smart card reader isn't detected, so I can't sign in to the secure application I need for my tasks.",Medium
+curated-075,Large attachment bounce,My emails with the attachments for the tender keep bouncing and the submission is due tonight.,Medium
+curated-076,Intranet down for everyone,The intranet is unreachable for every employee in the head office.,High
+curated-077,Whole team without database,The shared database is unavailable and the entire analytics team cannot work.,High
+curated-078,Wi-Fi outage second floor,"Wi-Fi is down on the entire second floor, around 60 people can't get online.",High
+curated-079,Print servers unavailable,"All print queues are failing, nobody in the building can print.",High
+curated-080,VPN down for branch,The branch office has lost its VPN tunnel and no one there can reach head office systems.,High
+curated-081,Email delays company-wide,Email is arriving hours late for everybody at the company since this morning.,High
+curated-082,Payments system failing,The payment processing service returns errors for every customer transaction.,High
+curated-083,HR system unavailable,The HR platform is unavailable for all staff and payroll processing is blocked.,High
+curated-084,Cloud storage permissions broken,Shared cloud storage is denying access to all members of the legal team.,High
+curated-085,File server offline,The main file server is offline and several departments have no access to their documents.,High
+curated-086,Application keeps restarting,The booking application server restarts every few minutes and disconnects all users.,High
+curated-087,Phone lines dead,"All the office phone lines are dead, customers cannot get through.",High
+curated-088,DNS failure,"Internal names don't resolve for anyone at the Leeds office, so internal sites are unreachable.",High
+curated-089,Directory sync broken,"New hires and password changes aren't syncing, so many people can't sign in to cloud apps.",High
+curated-090,Backup job failing,The backup for the customer database has failed repeatedly and there is no recent restore point.,High
+curated-091,Ticketing tool down,The service desk ticketing tool is unreachable for all agents.,High
+curated-092,Video conferencing outage,The video conferencing service is failing for the whole organisation during our all-hands.,High
+curated-093,Inventory app timeouts,The inventory system times out for every warehouse user and orders can't be fulfilled.,High
+curated-094,Wireless authentication failing,"Staff on three floors are rejected by Wi-Fi authentication, wired works.",High
+curated-095,Antivirus disabled on many PCs,Endpoint protection has been switched off on dozens of machines after a bad policy update.,High
+curated-096,Suspicious login attempts,"The log shows repeated suspicious sign-in attempts against the finance director's account, all blocked so far.",High
+curated-097,Phishing campaign reported,"A phishing email pretending to be payroll was sent to the whole company. Nobody has reported clicking, but it needs attention.",High
+curated-098,Reporting phishing text,I got a text that looks like phishing asking for my staff login. I did not tap the link.,High
+curated-099,Spoofed sender domain,Emails that spoof our CEO's address are arriving in staff inboxes. No one has replied yet.,High
+curated-100,Suspicious email attachment,I received an email with a strange zip attachment from a supplier I don't know. I deleted it without opening.,High
+curated-101,Security software warning,Security software flagged a suspicious file on my laptop and quarantined it. Nothing seems wrong.,High
+curated-102,Failed logins from abroad,Our firewall shows many blocked login attempts from overseas against the VPN.,High
+curated-103,Certificate expired on portal,The SSL certificate on the customer portal has expired and browsers warn every visitor.,High
+curated-104,Core switch failing,One of the core switches is dropping packets and several departments have connectivity issues.,High
+curated-105,Mail relay down,The mail relay is down and all outgoing notifications from our systems are being rejected.,High
+curated-106,API gateway errors,"The internal API gateway is returning errors to most services, so many applications are degraded for all users.",High
+curated-107,Server disk nearly full,The primary application server disk is at 99% and the system will stop for everyone if it fills.,High
+curated-108,Remote desktop gateway failure,The remote desktop gateway is down and all remote workers are cut off from their desktops.,High
+curated-109,Telephony outage in Dubai,The Dubai office has lost all telephony and internet. 80 people are affected.,High
+curated-110,Order system slow,The online order system is extremely slow for all customers and checkout is failing.,High
+curated-111,Payroll batch failed,The payroll batch job failed and payroll must go out tomorrow for the entire company.,High
+curated-112,Training platform down,The learning platform is down for all staff just before mandatory compliance deadlines.,High
+curated-113,Shared mailbox gone,The customer support shared mailbox is unavailable for the whole support team.,High
+curated-114,Website defaced error,Our public site is returning a 500 error and visitors can't place orders.,High
+curated-115,CCTV system down,The building access control system is down and nobody can open the secured doors.,High
+curated-116,Typed password on fake page,I clicked a link in an email that looked like our Microsoft login and entered my username and password. I now think it was a fake page.,Critical
+curated-117,Customer records public,I found the shared link to our customer records spreadsheet is open to anyone on the internet.,Critical
+curated-118,Strange emails sent as me,"Clients say they received odd emails from my address asking for payment, but I never sent them.",Critical
+curated-119,Antivirus finds trojan,After opening a zip file from an email the antivirus reports a trojan and my files are behaving strangely.,Critical
+curated-120,Account logged in elsewhere,"The security page shows my account was logged in from a country I've never been to, and I did not do it.",Critical
+curated-121,Admin console changes unknown,Permissions on our admin console were changed overnight and none of the admins made those changes.,Critical
+curated-122,Employee leaving took files,A departing employee copied the entire client database to a personal drive without authorisation.,Critical
+curated-123,Ransom message on screen,My screen shows a message saying my files are locked and I must pay in cryptocurrency to unlock them.,Critical
+curated-124,Personal laptop with company data stolen,My bag was stolen on the train with a work laptop containing unencrypted client personal data.,Critical
+curated-125,Sent confidential file to wrong party,I emailed a confidential contract and pricing sheet to a competitor by mistake.,Critical
+curated-126,Hackers inside server,Logs show an unknown user created an admin account on the production server at 3am.,Critical
+curated-127,Keylogger found,The security team found a keylogger on the finance manager's PC.,Critical
+curated-128,Credentials posted online,A colleague found our staff login details posted on a public paste site.,Critical
+curated-129,Fraud invoice paid,We paid an invoice from a spoofed supplier email with changed bank details. The money is gone.,Critical
+curated-130,Unauthorised remote session,I never started a remote support session but my screen is being controlled by someone.,Critical
+curated-131,Database dump exposed,A database backup with customer emails and addresses was found in a publicly accessible folder.,Critical
+curated-132,VPN credentials shared with caller,Someone calling from 'the helpdesk' asked for my VPN code and I gave it. Now I realise it was not you.,Critical
+curated-133,API key leaked in repo,An API key for our payment provider was pushed to a public repository by mistake.,Critical
+curated-134,Employee mailbox takeover,Three staff mailboxes are sending identical spam and phishing messages and their owners did not send them.,Critical
+curated-135,Company data on personal cloud,I discovered a contractor synced the client project folder to their personal cloud storage.,Critical
+curated-136,MFA reset by someone else,My MFA device was removed and replaced on my account and I didn't do it.,Critical
+curated-137,Malware spreading,Several machines in accounting show the same virus alert and the infection appears to be spreading.,Critical
+curated-138,Files encrypted overnight,"Our team shared drive files all have a new extension and can't be opened, there is a note asking for money.",Critical
+curated-139,Executive impersonation succeeded,A staff member transferred funds after receiving an email impersonating our managing director.,Critical
+curated-140,Unknown device on network,We found an unknown device plugged into the server room switch that captures traffic.,Critical
+curated-141,Insider downloading data,Audit logs show a user downloaded thousands of HR records outside normal hours.,Critical
+curated-142,Unusual admin sign-in,"The domain admin account signed in from an unrecognised IP at midnight, and the owner was asleep.",Critical
+curated-143,Webcam hijack suspected,My webcam activated on its own and a remote program I don't know is running.,Critical
+curated-144,Shared password in chat,A support agent pasted a customer's full credentials in a public chat channel and people have seen them.,Critical
+curated-145,Corrupted logs after intrusion,Someone deleted the audit logs on the file server after logging in with an unknown account.,Critical
+curated-146,Payment card data exposed,A misconfigured web form has been storing full payment card numbers in a publicly viewable log.,Critical
+curated-147,Stolen phone with email access,My work phone was stolen. It has email and files and is not locked with a passcode.,Critical
+curated-148,Social engineering success,Someone pretending to be our CEO persuaded me to share my login and I did. Now odd activity is on my account.,Critical
+curated-149,Compromised service account,A service account used by our integrations is being used from an unknown location.,Critical
+curated-150,Ex-contractor access,A contractor who left months ago logged into our project system yesterday.,Critical
+curated-151,Spear phishing credentials,"I entered my credentials on a page after a phone call told me to verify my account, it now looks suspicious.",Critical
+curated-152,Backup copies deleted,An unknown account deleted our backup snapshots and the primary data was altered.,Critical
+curated-153,Cloud keys mining,Our cloud bill spiked because someone used our stolen keys to launch crypto-mining servers.,Critical
+curated-154,Mass downloads from portal,An outside party is scraping our customer portal and downloading thousands of accounts.,Critical
+curated-155,Rogue email forwarding,All emails to our finance mailbox are silently being copied to an external address we don't recognise.,Critical
+curated-156,Data wiped by attacker,A person we don't know deleted production data and left a message in the database.,Critical
+curated-157,Password spray successful,Several accounts were accessed after a flood of password guesses and the accounts' owners didn't log in.,Critical
+curated-158,Leaked employee records,A spreadsheet of employee salaries and ID numbers was shared externally by mistake.,Critical
+curated-159,Trojan from USB,"I plugged in a USB stick I found, and now my PC shows a malware warning and slows down.",Critical
+curated-160,Compromised website admin,The website admin panel shows login by an unknown user and our homepage content changed.,Critical
+curated-161,Cryptolocker alert,Our endpoint tool detected ransomware encrypting files on a department's shared drive.,Critical
+curated-162,Sensitive board papers leaked,The confidential board papers were forwarded to someone outside the company without approval.,Critical
+curated-163,Hijacked social media account,The company social media account was taken over and is posting scam links.,Critical
