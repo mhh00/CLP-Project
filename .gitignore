@@ -18,6 +18,6 @@ backend/instance/
 *.sqlite3
 
 # AI training data and generated model artifacts
-backend/ai/data/*.csv
+# backend/ai/data/*.csv
 backend/ai/models/*.joblib
 backend/ai/models/training_report.json
