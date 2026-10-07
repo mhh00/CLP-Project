@@ -256,6 +256,9 @@ function setupRoleBasedNavigation(
         ticketsLink.href =
             "support-dashboard.html#ticketQueue";
 
+        ticketsLink.hidden =
+            true;
+
 
         submitLink.hidden =
             true;
