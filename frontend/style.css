@@ -5607,3 +5607,73 @@ a.admin-management-card:hover {
     color: #475569;
     line-height: 1.45;
 }
+
+
+/* =========================================================
+   AUDIT LOG CATEGORIES AND GROUPED FAILURES
+========================================================= */
+
+.audit-action-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.audit-category-label {
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.audit-group-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.audit-group-toggle:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+.audit-group-chevron {
+    color: #64748b;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.audit-group-details {
+    background: #f8fafc;
+}
+
+.audit-group-entry {
+    padding-left: 34px;
+    border-top: 1px dashed #e2e8f0;
+    background: #f8fafc;
+}
+
+.audit-group-entry:hover {
+    background: #f1f5f9;
+}
+
+.audit-group-entry .audit-details-cell {
+    color: #64748b;
+}
+
+@media (max-width: 800px) {
+
+    .audit-group-entry {
+        padding-left: 25px;
+    }
+
+}
