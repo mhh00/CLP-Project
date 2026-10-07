@@ -42,7 +42,7 @@ from extensions import db  # noqa: E402
 from models import Ticket, Comment, TicketHistory, AIPrediction, User  # noqa: E402
 
 
-AGENT_ROLES = {"IT Support"}
+AGENT_ROLES = {"IT Support", "Administrator"}
 
 DEFAULT_OUTPUT = (
     BACKEND_DIR
@@ -79,7 +79,7 @@ def normalize_priority(value) -> str | None:
 
 def get_agent_priority_history(ticket: Ticket) -> list[dict]:
     """
-    Return manual priority changes made by IT Support agents.
+    Return manual priority changes made by IT Support agents or Administrators.
 
     This intentionally uses TicketHistory instead of the current ticket
     priority so we can distinguish the AI-created priority from a later
@@ -134,7 +134,7 @@ def get_agent_priority_history(ticket: Ticket) -> list[dict]:
 
 def get_agent_comments(ticket: Ticket) -> list[dict]:
     """
-    Return comments written by IT Support agents.
+    Return comments written by IT Support agents or Administrators acting on tickets.
 
     Comment text is kept because it can contain useful troubleshooting
     language and human feedback for later dataset analysis.
@@ -206,7 +206,7 @@ def build_training_record(ticket: Ticket) -> dict:
     """
     Build one ticket-level training record.
 
-    agent_priority is the final manual priority chosen by an IT Support
+    agent_priority is the final manual priority chosen by an IT Support agent or Administrator
     agent. This is the preferred label for supervised training.
 
     training_text deliberately excludes agent comments so post-decision
