@@ -101,8 +101,7 @@ with app.app_context():
         permissions["tickets.create"],
         permissions["tickets.view_own"],
         permissions["comments.create"],
-        permissions["attachments.upload"],
-        permissions["ai.view"]
+        permissions["attachments.upload"]
     ]
 
 

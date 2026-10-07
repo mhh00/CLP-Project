@@ -46,30 +46,49 @@ except Exception:  # AI package unavailable: the helpdesk must still work
 
 def record_ai_severity(ticket):
     """
-    Store an AI severity SUGGESTION for a new ticket.
+    Run the existing AI severity pipeline and persist its result.
 
-    The user/agent-selected priority is never changed. Any failure here is
-    logged and ignored so the AI can never prevent a ticket from being created.
+    The ticket priority is assigned by the caller from the returned AI
+    severity. AI failures are isolated so ticket creation can still continue.
     """
     try:
         from ai.severity_model import predict_severity
 
         result = predict_severity(ticket.title, ticket.description)
 
+        severity = str(
+            result.get("severity", "")
+        ).strip().capitalize()
+
+        if severity not in {
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+        }:
+            raise ValueError(
+                "AI returned an invalid severity."
+            )
+
         db.session.add(
             AIPrediction(
                 ticket_id=ticket.id,
-                predicted_severity=result["severity"],
+                predicted_severity=severity,
                 confidence_score=result["confidence"],
                 model_version=result["modelVersion"][:50]
             )
         )
+
+        result["severity"] = severity
+        return result
 
     except Exception:
         current_app.logger.exception(
             "AI severity prediction failed for ticket %s",
             getattr(ticket, "ticket_number", "?")
         )
+
+        return None
 
 
 tickets_bp = Blueprint(
@@ -220,6 +239,51 @@ def get_current_user():
     user = get_user_from_session()
 
     return user
+
+
+def _priority_change_audit_details(
+    ticket,
+    old_priority,
+    new_priority,
+    user
+):
+    """Describe a manual priority change, including the original AI result."""
+    latest_ai_prediction = None
+
+    if ticket.ai_predictions:
+        latest_ai_prediction = max(
+            ticket.ai_predictions,
+            key=lambda item: (
+                item.created_at or datetime.min.replace(
+                    tzinfo=timezone.utc
+                ),
+                item.id
+            )
+        )
+
+    details = (
+        f"Ticket '{ticket.ticket_number}' priority changed "
+        f"from '{old_priority}' to '{new_priority}'."
+    )
+
+    if latest_ai_prediction:
+        ai_severity = latest_ai_prediction.predicted_severity
+        confidence = latest_ai_prediction.confidence_score
+        confidence_text = (
+            f"{float(confidence):.2%}"
+            if isinstance(confidence, (int, float))
+            else "Unavailable"
+        )
+
+        details += (
+            f" Original AI severity: '{ai_severity}' "
+            f"with {confidence_text} confidence."
+            f" AI override: {'Yes' if new_priority != ai_severity else 'No'}."
+        )
+    else:
+        details += " No stored AI severity prediction was available."
+
+    return details
 
 
 def has_permission(user, permission_name):
@@ -424,7 +488,7 @@ def process_uploaded_file(file):
 # SERIALIZATION
 # =========================================================
 
-def serialize_ticket(ticket):
+def serialize_ticket(ticket, viewer=None):
 
     attachment_data = None
 
@@ -565,7 +629,7 @@ def serialize_ticket(ticket):
         }
 
 
-    return {
+    response = {
 
         "id":
             ticket.ticket_number,
@@ -675,12 +739,17 @@ def serialize_ticket(ticket):
             comments,
 
         "history":
-            history,
-
-        "aiPrediction":
-            latest_ai_prediction
+            history
 
     }
+
+    if (
+        viewer is not None
+        and has_permission(viewer, "ai.view")
+    ):
+        response["aiPrediction"] = latest_ai_prediction
+
+    return response
 
 
 # =========================================================
@@ -736,7 +805,7 @@ def get_tickets():
 
         "tickets":
             [
-                serialize_ticket(ticket)
+                serialize_ticket(ticket, user)
                 for ticket in tickets
             ]
 
@@ -797,16 +866,6 @@ def create_ticket():
     )
 
 
-    priority = (
-        request.form.get(
-            "priority",
-            ""
-        )
-        .strip()
-        .capitalize()
-    )
-
-
     description = (
         request.form.get(
             "description",
@@ -862,22 +921,6 @@ def create_ticket():
         }), 400
 
 
-    allowed_priorities = {
-        "Low",
-        "Medium",
-        "High",
-        "Critical"
-    }
-
-
-    if priority not in allowed_priorities:
-
-        return jsonify({
-            "success": False,
-            "message": "Invalid priority."
-        }), 400
-
-
     uploaded_file = None
 
 
@@ -912,7 +955,7 @@ def create_ticket():
             category,
 
         priority=
-            priority,
+            "Medium",
 
         status=
             "Open",
@@ -929,6 +972,72 @@ def create_ticket():
 
 
     db.session.flush()
+
+
+    # -----------------------------------------------------
+    # AI SEVERITY / INITIAL PRIORITY
+    # -----------------------------------------------------
+
+    ai_result = record_ai_severity(
+        ticket
+    )
+
+    if ai_result is not None:
+
+        ticket.priority = (
+            ai_result["severity"]
+        )
+
+        confidence = ai_result.get(
+            "confidence"
+        )
+
+        confidence_text = (
+            f"{float(confidence):.2%}"
+            if isinstance(confidence, (int, float))
+            else "Unavailable"
+        )
+
+        model_severity = ai_result.get(
+            "modelSeverity"
+        ) or ai_result["severity"]
+
+        rule_name = ai_result.get(
+            "ruleName"
+        ) or "None"
+
+        create_audit_log(
+            None,
+            "AI Severity Suggested",
+            (
+                f"Ticket '{ticket.ticket_number}' AI severity: "
+                f"'{ai_result['severity']}'. "
+                f"Model severity: '{model_severity}'. "
+                f"Confidence: {confidence_text}. "
+                f"Rule: '{rule_name}'. "
+                f"Needs review: "
+                f"{'Yes' if ai_result.get('needsReview') else 'No'}. "
+                f"Safety hazard: "
+                f"{'Yes' if ai_result.get('safetyHazard') else 'No'}. "
+                f"Model: '{ai_result.get('modelVersion', 'Unknown')}'. "
+                f"Rubric: '{ai_result.get('rubricVersion', 'Unknown')}'. "
+                f"Initial priority set to '{ticket.priority}'."
+            )
+        )
+
+    else:
+
+        ticket.priority = "Medium"
+
+        create_audit_log(
+            None,
+            "AI Severity Prediction Failed",
+            (
+                f"AI severity prediction failed for ticket "
+                f"'{ticket.ticket_number}'. "
+                "Initial priority defaulted to 'Medium'."
+            )
+        )
 
 
     # -----------------------------------------------------
@@ -1014,7 +1123,7 @@ def create_ticket():
         "Ticket Created",
         (
             f"Created ticket '{ticket.ticket_number}' "
-            f"in category '{ticket.category}' with priority "
+            f"in category '{ticket.category}' with initial priority "
             f"'{ticket.priority}'."
         )
     )
@@ -1044,7 +1153,7 @@ def create_ticket():
             "Ticket created successfully.",
 
         "ticket":
-            serialize_ticket(ticket)
+            serialize_ticket(ticket, user)
 
     }), 201
 
@@ -1289,7 +1398,7 @@ def get_ticket(
             True,
 
         "ticket":
-            serialize_ticket(ticket)
+            serialize_ticket(ticket, user)
 
     }), 200
 
@@ -1600,9 +1709,11 @@ def update_ticket(
             create_audit_log(
                 user,
                 "Ticket Priority Changed",
-                (
-                    f"Ticket '{ticket.ticket_number}' priority "
-                    f"changed from '{old_priority}' to '{new_priority}'."
+                _priority_change_audit_details(
+                    ticket,
+                    old_priority,
+                    new_priority,
+                    user
                 )
             )
 
@@ -1861,7 +1972,7 @@ def update_ticket(
             "Ticket updated successfully.",
 
         "ticket":
-            serialize_ticket(ticket)
+            serialize_ticket(ticket, user)
 
     }), 200
 
