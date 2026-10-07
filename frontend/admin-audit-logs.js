@@ -4,6 +4,7 @@
 
 let currentPage = 1;
 let totalPages = 1;
+let expandedAuditGroups = new Set();
 
 
 function escapeHtml(value) {
@@ -28,10 +29,6 @@ function getAuditActionClass(action) {
     }
 
     if (value.includes("password")) {
-        return "security";
-    }
-
-    if (value.includes("ai severity")) {
         return "security";
     }
 
@@ -87,73 +84,118 @@ function formatDate(value) {
 }
 
 
+
 async function loadAuditLogs(page = 1) {
 
     const searchInput =
-        document.getElementById("auditSearch");
+        document.getElementById(
+            "auditSearch"
+        );
 
-    const actionFilter =
-        document.getElementById("auditAction");
+    const categoryFilter =
+        document.getElementById(
+            "auditCategory"
+        );
 
     const search =
         searchInput
             ? searchInput.value.trim()
             : "";
 
-    const action =
-        actionFilter
-            ? actionFilter.value
+    const category =
+        categoryFilter
+            ? categoryFilter.value
             : "";
 
-    const params = new URLSearchParams();
+    const params =
+        new URLSearchParams();
 
-    params.set("page", page);
-    params.set("perPage", "20");
+    params.set(
+        "page",
+        page
+    );
+
+    params.set(
+        "perPage",
+        "20"
+    );
 
     if (search) {
-        params.set("search", search);
+
+        params.set(
+            "search",
+            search
+        );
+
     }
 
-    if (action) {
-        params.set("action", action);
+    if (category) {
+
+        params.set(
+            "category",
+            category
+        );
+
     }
 
     try {
 
-        const response = await fetch(
-            "/api/admin/audit-logs?" + params.toString(),
-            {
-                method: "GET",
-                credentials: "same-origin"
-            }
-        );
+        const response =
+            await fetch(
+                "/api/admin/audit-logs?" +
+                params.toString(),
+                {
+                    method: "GET",
+                    credentials: "same-origin"
+                }
+            );
 
         if (response.status === 401) {
-            window.location.href = "/login.html";
+
+            window.location.href =
+                "/login.html";
+
             return;
         }
 
         if (response.status === 403) {
+
             window.location.href =
                 "/admin-reauth.html?next=/audit-logs.html";
+
             return;
         }
 
-        const data = await response.json();
+        const data =
+            await response.json();
 
-        if (!response.ok || !data.success) {
+        if (
+            !response.ok ||
+            !data.success
+        ) {
+
             showAuditMessage(
-                data.message || "Unable to load audit logs.",
+                data.message ||
+                "Unable to load audit logs.",
                 true
             );
+
             return;
         }
 
-        currentPage = data.pagination.page;
-        totalPages = data.pagination.totalPages;
+        currentPage =
+            data.pagination.page;
 
-        renderAuditLogs(data.logs);
-        updatePagination(data.pagination);
+        totalPages =
+            data.pagination.totalPages;
+
+        renderAuditLogs(
+            data.logs
+        );
+
+        updatePagination(
+            data.pagination
+        );
 
     } catch (error) {
 
@@ -172,10 +214,167 @@ async function loadAuditLogs(page = 1) {
 }
 
 
-function renderAuditLogs(logs) {
+
+function renderAuditAction(
+    log,
+    isGrouped = false
+) {
+
+    const category =
+        escapeHtml(
+            log.category || "Admin"
+        );
+
+    const actionText =
+        log.action +
+        (
+            isGrouped
+                ? " ×" + log.count
+                : ""
+        );
+
+    const actionBadge = `
+        <span class="audit-action-badge ${getAuditActionClass(log.action)}">
+            ${escapeHtml(actionText)}
+        </span>
+    `;
+
+    if (isGrouped) {
+
+        return `
+            <div class="audit-action-cell">
+
+                <span class="audit-category-label">
+                    ${category}
+                </span>
+
+                <button
+                    type="button"
+                    class="audit-group-toggle"
+                    data-group-key="${escapeHtml(log.groupKey)}"
+                    aria-expanded="${expandedAuditGroups.has(log.groupKey)}"
+                    aria-controls="audit-group-${escapeHtml(log.groupKey)}"
+                >
+                    ${actionBadge}
+
+                    <span
+                        class="audit-group-chevron"
+                        aria-hidden="true"
+                    >
+                        ${
+                            expandedAuditGroups.has(
+                                log.groupKey
+                            )
+                                ? "▴"
+                                : "▾"
+                        }
+                    </span>
+
+                </button>
+
+            </div>
+        `;
+
+    }
+
+    return `
+        <div class="audit-action-cell">
+
+            <span class="audit-category-label">
+                ${category}
+            </span>
+
+            ${actionBadge}
+
+        </div>
+    `;
+
+}
+
+
+function renderAuditTableRow(
+    log,
+    options = {}
+) {
+
+    const isChild =
+        options.isChild === true;
+
+    const grouped =
+        options.grouped === true;
+
+    const extraClass =
+        isChild
+            ? " audit-group-entry"
+            : grouped
+                ? " audit-group-summary"
+                : "";
+
+    const groupAttribute =
+        grouped
+            ? ' data-group-key="' +
+              escapeHtml(log.groupKey) +
+              '"'
+            : "";
+
+    return `
+        <div
+            class="audit-table-row${extraClass}"${groupAttribute}
+        >
+
+            <div class="audit-date-cell">
+                ${escapeHtml(
+                    formatDate(
+                        log.createdAt
+                    )
+                )}
+            </div>
+
+            <div class="audit-user-cell">
+                <strong>
+                    ${escapeHtml(
+                        log.username || "System"
+                    )}
+                </strong>
+
+                <span>
+                    ${escapeHtml(
+                        log.role || "—"
+                    )}
+                </span>
+            </div>
+
+            <div>
+                ${renderAuditAction(
+                    log,
+                    grouped
+                )}
+            </div>
+
+            <div class="audit-details-cell">
+                ${formatAuditDetails(log)}
+            </div>
+
+            <div class="audit-ip-cell">
+                ${escapeHtml(
+                    log.ipAddress || "—"
+                )}
+            </div>
+
+        </div>
+    `;
+
+}
+
+
+function renderAuditLogs(
+    logs
+) {
 
     const container =
-        document.getElementById("auditLogRows");
+        document.getElementById(
+            "auditLogRows"
+        );
 
     if (!container) {
         return;
@@ -192,42 +391,58 @@ function renderAuditLogs(logs) {
         return;
     }
 
-    container.innerHTML = logs.map(
-        (log) => `
+    container.innerHTML =
+        logs.map(
+            log => {
 
-            <div class="audit-table-row">
+                if (
+                    !log.grouped ||
+                    !log.entries ||
+                    !log.entries.length
+                ) {
 
-                <div class="audit-date-cell">
-                    ${escapeHtml(formatDate(log.createdAt))}
-                </div>
+                    return renderAuditTableRow(
+                        log
+                    );
 
-                <div class="audit-user-cell">
-                    <strong>
-                        ${escapeHtml(log.username || "System")}
-                    </strong>
-                    <span>
-                        ${escapeHtml(log.role || "—")}
-                    </span>
-                </div>
+                }
 
-                <div>
-                    <span class="audit-action-badge ${getAuditActionClass(log.action)}">
-                        ${escapeHtml(log.action)}
-                    </span>
-                </div>
+                const expanded =
+                    expandedAuditGroups.has(
+                        log.groupKey
+                    );
 
-                <div class="audit-details-cell">
-                    ${formatAuditDetails(log)}
-                </div>
+                return `
+                    <div class="audit-log-group">
 
-                <div class="audit-ip-cell">
-                    ${escapeHtml(log.ipAddress || "—")}
-                </div>
+                        ${renderAuditTableRow(
+                            log,
+                            {
+                                grouped: true
+                            }
+                        )}
 
-            </div>
+                        <div
+                            id="audit-group-${escapeHtml(log.groupKey)}"
+                            class="audit-group-details"
+                            ${expanded ? "" : "hidden"}
+                        >
+                            ${log.entries.map(
+                                entry =>
+                                    renderAuditTableRow(
+                                        entry,
+                                        {
+                                            isChild: true
+                                        }
+                                    )
+                            ).join("")}
+                        </div>
 
-        `
-    ).join("");
+                    </div>
+                `;
+
+            }
+        ).join("");
 
 }
 
@@ -446,17 +661,19 @@ async function exportAuditLogs() {
     const searchInput =
         document.getElementById("auditSearch");
 
-    const actionFilter =
-        document.getElementById("auditAction");
+    const categoryFilter =
+        document.getElementById(
+            "auditCategory"
+        );
 
     const search =
         searchInput
             ? searchInput.value.trim()
             : "";
 
-    const action =
-        actionFilter
-            ? actionFilter.value
+    const category =
+        categoryFilter
+            ? categoryFilter.value
             : "";
 
     const exportButton =
@@ -497,8 +714,8 @@ async function exportAuditLogs() {
             params.set("search", search);
         }
 
-        if (action) {
-            params.set("action", action);
+        if (category) {
+            params.set("category", category);
         }
 
         try {
@@ -669,8 +886,10 @@ document.addEventListener(
         const searchInput =
             document.getElementById("auditSearch");
 
-        const actionFilter =
-            document.getElementById("auditAction");
+        const categoryFilter =
+            document.getElementById(
+                "auditCategory"
+            );
 
         const previousButton =
             document.getElementById("auditPrevious");
@@ -678,8 +897,89 @@ document.addEventListener(
         const nextButton =
             document.getElementById("auditNext");
 
-        const refreshButton =
-            document.getElementById("auditRefresh");
+
+        const auditRowsContainer =
+            document.getElementById(
+                "auditLogRows"
+            );
+
+        if (auditRowsContainer) {
+
+            auditRowsContainer.addEventListener(
+                "click",
+                event => {
+
+                    const button =
+                        event.target.closest(
+                            ".audit-group-toggle"
+                        );
+
+                    if (!button) {
+                        return;
+                    }
+
+                    const groupKey =
+                        button.dataset.groupKey;
+
+                    const details =
+                        document.getElementById(
+                            "audit-group-" +
+                            groupKey
+                        );
+
+                    if (!groupKey || !details) {
+                        return;
+                    }
+
+                    const expanded =
+                        expandedAuditGroups.has(
+                            groupKey
+                        );
+
+                    if (expanded) {
+
+                        expandedAuditGroups.delete(
+                            groupKey
+                        );
+
+                    } else {
+
+                        expandedAuditGroups.add(
+                            groupKey
+                        );
+
+                    }
+
+                    const nextExpanded =
+                        !expanded;
+
+                    details.hidden =
+                        !nextExpanded;
+
+                    button.setAttribute(
+                        "aria-expanded",
+                        String(nextExpanded)
+                    );
+
+                    const chevron =
+                        button.querySelector(
+                            ".audit-group-chevron"
+                        );
+
+                    if (chevron) {
+
+                        chevron.textContent =
+                            nextExpanded
+                                ? "▴"
+                                : "▾";
+
+                    }
+
+                }
+            );
+
+        }
+
 
         if (searchInput) {
             searchInput.addEventListener(
@@ -694,8 +994,8 @@ document.addEventListener(
             );
         }
 
-        if (actionFilter) {
-            actionFilter.addEventListener(
+        if (categoryFilter) {
+            categoryFilter.addEventListener(
                 "change",
                 applyAuditFilters
             );
@@ -712,13 +1012,6 @@ document.addEventListener(
             nextButton.addEventListener(
                 "click",
                 () => changeAuditPage(1)
-            );
-        }
-
-        if (refreshButton) {
-            refreshButton.addEventListener(
-                "click",
-                () => loadAuditLogs(currentPage)
             );
         }
 
@@ -759,7 +1052,7 @@ document.addEventListener(
 
                 },
                 {
-                    intervalMs: 10000
+                    intervalMs: 5000
                 }
             );
 
