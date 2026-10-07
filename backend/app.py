@@ -134,13 +134,6 @@ def create_app():
     # DATABASE INITIALIZATION
     # =====================================================
 
-    database_path = (
-        Path(app.instance_path) /
-        "helpdesk.db"
-    )
-
-    database_existed = database_path.exists()
-
     db.init_app(
         app
     )
@@ -149,9 +142,7 @@ def create_app():
 
         from init_db import initialize_database
 
-        initialize_database(
-            create_default_admin=not database_existed
-        )
+        initialize_database()
 
 
     # =====================================================
