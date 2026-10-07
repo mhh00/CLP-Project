@@ -526,6 +526,66 @@ class AuditLog(db.Model):
     )
 
 
+
+# =========================================================
+# ARCHIVED AUDIT LOG
+# =========================================================
+
+class AuditLogArchive(db.Model):
+
+    __tablename__ = "audit_logs_archive"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    user_id: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    username: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
+    role: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
+    action: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    details: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    ip_address: Mapped[str | None] = mapped_column(
+        String(45),
+        nullable=True
+    )
+
+    user_agent: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    archived_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+
 # =========================================================
 # AI PREDICTION
 # =========================================================
