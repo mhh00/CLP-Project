@@ -127,8 +127,8 @@
         "accuracyAbove": 0.9309462915601023
       }
     },
-    "meanConfidenceCorrect": 0.7994091116167481,
-    "meanConfidenceWrong": 0.5828720570903297
+    "meanConfidenceCorrect": 0.799409111616749,
+    "meanConfidenceWrong": 0.582872057090329
   },
   "severityRubric": {
     "Low": {

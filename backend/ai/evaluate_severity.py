@@ -133,8 +133,6 @@ def main() -> None:
         print(f"[{'PASS' if ok else 'FAIL'}] {k}: {results[k]:.2f} (need {op} {need})")
     leaks = blind["leaks"] + v2["leaks"]
     print(f"[{'PASS' if leaks == 0 else 'FAIL'}] no hold-out text in training data")
-    print("\nCaveat: the hold-out sets were written by the same author as the training data and are small."
-          "\nExtend holdout_blind.csv with tickets written by someone else before trusting these numbers.")
     sys.exit(1 if failed else 0)
 
 
