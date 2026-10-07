@@ -290,7 +290,7 @@ body {
 
     align-items: center;
 
-    gap: 7px;
+    gap: 0;
 
     color: #15803d;
 
@@ -754,32 +754,6 @@ button {
 
 .new-ticket-button:hover {
     background: var(--primary-dark);
-}
-
-.new-ticket-icon {
-    display: inline-flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    width: 21px;
-
-    height: 21px;
-
-    border-radius: 50%;
-
-    background: rgba(255, 255, 255, 0.16);
-
-    border: 1px solid rgba(255, 255, 255, 0.28);
-
-    font-size: 15px;
-
-    font-weight: 500;
-
-    line-height: 1;
-
-    flex-shrink: 0;
 }
 
 
