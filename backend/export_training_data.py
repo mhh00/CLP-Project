@@ -7,7 +7,7 @@ Run from backend:
     python export_training_data.py
 
 By default, the script exports tickets that have a manual priority decision
-made by an IT Support agent. Use --all to export every ticket, including
+made by an IT Support agent. Use --all (or -all) to export every ticket, including
 unlabeled tickets.
 
 The export contains:
@@ -329,6 +329,7 @@ def main() -> None:
 
     parser.add_argument(
         "--all",
+        "-all",
         action="store_true",
         help=(
             "Export all tickets. Without this flag, only tickets with an "
@@ -348,7 +349,7 @@ def main() -> None:
 
     print()
     print("=== TRAINING DATA EXPORT ===")
-    print(f"Output:   {args.output}")
+    print(f"Output:   {args.output.resolve()}")
     print(f"Records:  {written:,}")
 
     if not args.all:
