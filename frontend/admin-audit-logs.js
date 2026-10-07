@@ -31,6 +31,10 @@ function getAuditActionClass(action) {
         return "security";
     }
 
+    if (value.includes("ai severity")) {
+        return "security";
+    }
+
     if (value.includes("created") || value === "login successful") {
         return "success";
     }
