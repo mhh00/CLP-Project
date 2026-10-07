@@ -1,6 +1,6 @@
 from app import app
 from extensions import   db
-from models import Role, Permission
+from models import Role, Permission, AuditLogArchive
 
 
 ROLES = {
@@ -29,6 +29,11 @@ PERMISSIONS = {
 with app.app_context():
 
     db.create_all()
+
+    AuditLogArchive.__table__.create(
+        bind=db.engine,
+        checkfirst=True
+    )
 
 
     # -----------------------------------------------------
