@@ -134,14 +134,29 @@ def create_app():
     # DATABASE INITIALIZATION
     # =====================================================
 
+    database_path = (
+        Path(app.instance_path) /
+        "helpdesk.db"
+    )
+
+    database_existed = database_path.exists()
+
     db.init_app(
         app
     )
 
+    with app.app_context():
+
+        from init_db import initialize_database
+
+        initialize_database(
+            create_default_admin=not database_existed
+        )
+
 
     # =====================================================
     # UPLOAD LIMIT
-    # =====================================================
+    =====================================================
 
     app.config["MAX_CONTENT_LENGTH"] = (
         6 * 1024 * 1024
