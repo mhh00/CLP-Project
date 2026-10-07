@@ -5506,3 +5506,128 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+/* =========================
+   AI SEVERITY PANEL
+========================= */
+
+.ai-severity-card {
+    border-left: 3px solid #2563eb;
+}
+
+.ai-severity-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 21px 18px;
+    min-width: 0;
+}
+
+.ai-severity-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ai-severity-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    flex: 0 0 auto;
+}
+
+.ai-severity-badge.low {
+    background: #ecfdf3;
+    color: #15803d;
+}
+
+.ai-severity-badge.medium {
+    background: #fffbeb;
+    color: #b45309;
+}
+
+.ai-severity-badge.high {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.ai-severity-badge.critical {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.ai-confidence {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ai-note {
+    margin: 0;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.ai-review-note {
+    background: #fff7ed;
+    color: #9a3412;
+}
+
+.ai-override-note {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.ai-model-meta {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 10px;
+    min-width: 0;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.ai-model-meta span {
+    color: #64748b;
+}
+
+.ai-model-meta strong {
+    min-width: 0;
+    color: #334155;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.4;
+}
+
+.ai-priority-notice {
+    min-height: 42px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    background: #eff6ff;
+}
+
+.ai-priority-notice strong {
+    color: #1d4ed8;
+    font-size: 12px;
+}
+
+.ai-priority-notice small {
+    color: #475569;
+    line-height: 1.45;
+}

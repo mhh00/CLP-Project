@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Secure IT Helpdesk</title>
 
-    <link rel="stylesheet" href="style.css?v=20261007-ai2">
+    <link rel="stylesheet" href="style.css?v=20261001-7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -186,18 +186,25 @@
 
 
                     <div class="form-group">
-                        <label>
+                        <label for="priority">
                             Priority
+                            <span>*</span>
                         </label>
 
-                        <div class="ai-priority-notice">
-                            <strong>Determined automatically by AI</strong>
-                            <small>
-                                The system will assess the issue severity from your
-                                title and description. IT Support and Administrators
-                                can adjust the priority after submission.
-                            </small>
-                        </div>
+                        <select id="priority" name="priority" required>
+                            <option value="" disabled selected>
+                                Select priority
+                            </option>
+
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+
+                        <small class="ai-hint">
+                            AI severity assessment will be added later.
+                        </small>
                     </div>
 
                 </div>
@@ -324,7 +331,7 @@
     <script src="auth.js?v=20261001-3"></script>
     <script src="logout.js"></script>
     <script src="script-core.js"></script>
-    <script src="script-forms.js?v=20261007-ai2"></script>
+    <script src="script-forms.js"></script>
     <script src="script.js?v=20261001-2"></script>
 
 </body>
