@@ -1,6 +1,12 @@
-from app import app
-from extensions import   db
-from models import Role, Permission, AuditLogArchive
+from werkzeug.security import generate_password_hash
+
+from extensions import db
+from models import (
+    Role,
+    Permission,
+    User,
+    AuditLogArchive
+)
 
 
 ROLES = {
@@ -26,7 +32,7 @@ PERMISSIONS = {
 }
 
 
-with app.app_context():
+def initialize_database(create_default_admin=False):
 
     db.create_all()
 
@@ -134,8 +140,52 @@ with app.app_context():
     )
 
 
+    # -----------------------------------------------------
+    # CREATE DEFAULT ADMIN ON A FRESH DATABASE
+    # -----------------------------------------------------
+
+    if create_default_admin:
+
+        existing_admin = db.session.execute(
+            db.select(User).where(
+                User.username == "admin"
+            )
+        ).scalar_one_or_none()
+
+
+        if existing_admin is None:
+
+            admin = User(
+                username="admin",
+                email="admin@localhost",
+                password_hash=generate_password_hash(
+                    "admin"
+                ),
+                role=roles["Administrator"],
+                is_active=True
+            )
+
+            db.session.add(admin)
+
+
     db.session.commit()
 
 
-    print("Database initialized successfully.")
-    print("Roles and permissions created successfully.")
+    if create_default_admin:
+
+        print("Fresh database initialized.")
+        print("Default administrator created: admin / admin")
+    else:
+
+        print("Database checked successfully.")
+
+
+if __name__ == "__main__":
+
+    from app import app
+
+    with app.app_context():
+
+        initialize_database(
+            create_default_admin=False
+        )
