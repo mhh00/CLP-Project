@@ -19,8 +19,3 @@ backend/instance/
 
 # AI training data and generated model artifacts
 backend/ai/models/*.joblib
-
-# Patch files
-\ai-website-integration.patch
-\apply_ai_website_integration_resume.py
-\apply_ai_website_integration.py
