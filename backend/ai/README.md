@@ -11,7 +11,12 @@ The suggestion is stored in `ai_predictions`; the user-selected priority is **ne
    training/awareness wording.
 3. **Rubric consistency** - Critical means *security compromise* (a normal outage is High). The model
    alone cannot return Critical without security evidence.
-4. **needsReview** - set when confidence < 0.50, rules and model disagree, or the text is too short /
+4. **Physical safety** - fire, smoke, burning smell, sparks, electric shock, swollen batteries and
+   water near equipment get a High floor, `safetyHazard: true` and a forced review. Phrases such as
+   "firewall", "fire drill", "smoke test" or "burn a DVD" are ignored. The project rubric has no
+   safety level; if life-safety should outrank everything, set `SAFETY_FLOOR = "Critical"` in
+   `severity_rubric.py`.
+5. **needsReview** - set when confidence < 0.50, rules and model disagree, or the text is too short /
    not English.
 
 ## Data (all committed, small)
@@ -21,7 +26,8 @@ The suggestion is stored in `ai_predictions`; the user-selected priority is **ne
 | `data/label_overrides.csv` | Rubric corrections to the original labels, with a reason for each |
 | `data/curated_tickets.csv` | 163 hand-written tickets, one scenario each |
 | `data/holdout_blind.csv` | 65 tickets never used for training/tuning (gated) |
-| `data/holdout_dev.csv` | 46 tickets used while developing the rules (informational) |
+| `data/holdout_blind_v2.csv` | 51 probes: physical hazards, credential theft, look-alikes, manipulation (gated) |
+| `data/holdout_dev.csv` | 49 tickets used while developing the rules (informational) |
 
 The README previously said the data was the Kaggle "Customer Support Ticket Dataset". The code
 never used it; the data above is what is actually trained on.
@@ -31,6 +37,7 @@ never used it; the data above is what is actually trained on.
 python ai/train_severity_model.py          # full model search, writes model + training_report.json
 python ai/train_severity_model.py --fast   # no search (used by the Docker build)
 python ai/evaluate_severity.py             # grouped CV + hold-outs + release gates
+python ai/try_severity.py                  # type your own scenarios (or --csv file.csv)
 python -m unittest ai.test_severity_pipeline -v
 python ai/test_severity_rules.py
 ```

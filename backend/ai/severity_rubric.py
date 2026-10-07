@@ -77,8 +77,8 @@ BENIGN_CONTEXT = re.compile(
 
 # The person says they did NOT perform the risky action. Suppresses action-based rules.
 EVENT_NEGATION = re.compile(
-    r"\b(did not|didn'?t|never|have not|haven'?t|without|not)\s+(\w+\s+){0,2}"
-    r"(enter\w*|click\w*|open\w*|type\w*|submit\w*|provid\w*|giv\w*|shar\w*|download\w*|install\w*|reply|replied|respond\w*|tap\w*)\b"
+    r"\b(did not|didn'?t|never|have not|haven'?t|without|not|nobody|no ?one)\s+(\w+\s+){0,2}"
+    r"(enter\w*|click\w*|open\w*|type\w*|submit\w*|provid\w*|giv\w*|shar\w*|download\w*|install\w*|reply|replied|respond\w*|tap\w*|buy|bought|paid|pay)\b"
 )
 
 # Ticket says the service is fine. Suppresses outage High rules.
@@ -91,7 +91,7 @@ SECURITY_VOCAB = re.compile(
     r"\b(unauthori[sz]ed|compromis\w*|breach\w*|leak\w*|exfiltrat\w*|malware|ransom\w*|phish\w*|attack\w*|malicious"
     r"|intrusion|hack\w*|stolen|steal|theft|exposed|exposure|taken over|hijack\w*|incident|credential\w*|security"
     r"|fraud\w*|spoof\w*|impersonat\w*|trojan|virus|infect\w*|backdoor|unknown (user|device|person|account|ip)"
-    r"|not me|someone (else|unknown)|encrypted|ransom|public(ly)?)\b"
+    r"|not me|someone (else|unknown)|encrypted|ransom|public(ly)?|verification code)\b"
 )
 
 
@@ -105,13 +105,16 @@ class Rule:
     patterns: tuple[str, ...]      # ALL patterns must match (AND)
     weak: bool = False             # single-keyword rule: suppressed by BENIGN_CONTEXT
     action: bool = False           # depends on a risky action: suppressed by EVENT_NEGATION
+    exclude: tuple[str, ...] = ()  # if ANY of these match, the rule does not fire
 
     def matches(self, text: str) -> bool:
+        if any(re.search(p, text) for p in self.exclude):
+            return False
         return all(re.search(p, text) for p in self.patterns)
 
 
-def R(name: str, *patterns: str, weak: bool = False, action: bool = False) -> Rule:
-    return Rule(name, patterns, weak, action)
+def R(name: str, *patterns: str, weak: bool = False, action: bool = False, exclude: tuple[str, ...] = ()) -> Rule:
+    return Rule(name, patterns, weak, action, exclude)
 
 
 SENSITIVE = (
@@ -129,6 +132,7 @@ CRITICAL_RULES: tuple[Rule, ...] = (
     R("sensitive data exposed", r"\b(sensitive|confidential|private) (data|information) .*\b(exposed|leaked|stolen)\b", weak=True),
     R("personal data exposed", r"\b(personal|customer|employee) (data|information|records) .*\b(exposed|leaked|stolen)\b", weak=True),
     R("credentials stolen", r"\b(credentials?|passwords?|login details) .*\b(stolen|compromised|exposed|leaked)\b", weak=True),
+    R("suspected infection", r"\b(has|have|got|caught|think (it|there)'?s?) (a |some )?(virus|viruses|malware|trojan|spyware|infection)\b", weak=True),
     R("malware running", r"\bmalware .*\b(installed|executed|infected|running)\b", weak=True),
     R("confirmed attack", r"\bconfirmed .*\b(cyber.?attack|security breach|compromise)\b", weak=True),
     R("security breach keyword", r"\b(security breach|cyber.?attack|intrusion|breached)\b", weak=True),
@@ -158,6 +162,12 @@ CRITICAL_RULES: tuple[Rule, ...] = (
     R("phishing then credentials", r"\b(phishing|fake|suspicious) .*\b(link|website|site|page)\b .*\b(entered|gave|typed|submitted|provided) .*\b(password|credentials|login details)\b", action=True),
     R("clicked phishing password", r"\bclicked .*\b(phishing|fake|suspicious)\b .*\b(password|credentials)\b", action=True),
     R("social engineering", r"\b(claim\w*|pretend\w*|pos(ing|ed) as|impersonat\w*|said (he|she|they) (was|were)|persuaded|caller|phoned|rang)\b", r"(\b(gave|told|read out|shared?|provided|revealed|disclosed|handed|share)\b.{0,50}\b(password|passcode|code|credentials?|login|pin|otp|mfa)\b|\b(password|passcode|code|credentials?|login|pin|otp|mfa)\b.{0,60}\b(i|and i) (gave|told|read|shared|provided|revealed|disclosed|handed)\b)", action=True),
+    R("typed credentials after contact", r"\b(entered|typed|gave|submitted|provided|put in|filled in)\b.{0,50}\b(username|password|credentials|login( details)?)\b", r"\b(clicked|opened|followed|tapped|received)\b.{0,50}\b(link|e-?mail|message|text|sms|attachment|survey|pop-?up)\b|\b(survey|prize|giveaway|pop-?up)\b", action=True, exclude=(r"\b(reset|forgot|forgotten|expired|renew\w*|change my password|new password)\b",)),
+    R("asked for credentials and gave", r"\b(asked|requested|wanted|demanded|needed)\b.{0,40}\b(login|password|credentials|passcode|pin|code)\b", r"\b(i|and i)\b.{0,12}\b(gave|told|read out|shared|provided|handed|sent|entered|replied with|confirmed|typed)\b", action=True, exclude=(r"\b(reset|forgot|forgotten|expired)\b",)),
+    R("mfa code shared", r"\b((six|6)[- ]digit code|verification code|one.?time (code|password)|mfa code|security code|authenticator code|otp|code (from|on) my (phone|token|authenticator))\b", r"\b(sent|gave|told|read|shared|replied|forwarded|texted|forward)\b", action=True),
+    R("remote tool installed for caller", r"\b(phone|rang|called|caller|person on the phone)\b", r"\b(install\w*|download\w*)\b.{0,30}\b(remote|teamviewer|anydesk|tool)\b", r"\b(control\w*|access)\b", action=True),
+    R("approved unsolicited prompt", r"\b(approved|accepted)\b.{0,40}\b(sign-?in|login|log-?in|request|prompt)\b", r"\b(didn'?t|did not|never) (start|request|initiate|make)\b"),
+    R("gift card scam", r"\bgift cards?\b", r"\b(bought|purchased|paid|sent|transferred|ordered|bought us)\b", r"\b(ceo|director|manager|boss)\b", r"\b(wasn'?t|was not|fake|scam|impersonat\w*|not (the|our))\b", action=True),
     R("business email fraud", r"\b(bank details|payment details|account number|sort code|iban)\b", r"\b(changed|change|updated|new account)\b", r"\b(fraud\w*|spoof\w*|fake|impersonat\w*|already (paid|transferred)|money is gone|scam)\b"),
     R("fraud keywords", r"\b(business email compromise|wire fraud|fraudulent (payment|transfer|invoice)|invoice fraud|ceo fraud|spoofed (supplier|invoice))\b"),
     R("funds sent to impersonator", r"\b(transferred|wired|paid|sent)\b.{0,15}\b(funds|money|payment)\b|\bfunds\b.{0,30}\btransferred\b", r"\b(impersonat\w*|spoof\w*|pretending|fake|scam)\b"),
@@ -200,7 +210,7 @@ HIGH_SECURITY_RULES: tuple[Rule, ...] = (
 # Service / availability High rules (suppressed only by SERVICE_OK)
 _SERVICES = r"(website|portal|erp|crm|intranet|sso|single sign-on|vpn|e-?mail|mail (server|relay)|exchange|phone system|phone lines?|telephony|database|payment\w*|api gateway|ticketing|file server|shared drive|wi-?fi|network|internet|server)"
 _DOWN = r"(down|outage|unreachable|unavailable|offline|returning errors|not responding|timing out|failing|errors?)"
-_EVERYONE = r"\b(everyone|everybody|all (staff|employees|users|customers|visitors|remote (employees|workers)|agents|warehouse users)|whole (company|organi[sz]ation|office|department|team|building)|entire (company|organi[sz]ation|office|department|team|building|floor)|every (user|employee|customer|visitor)|company-?wide|(\d{2,}|dozens of|hundreds of) (people|users|staff|employees|customers|agents)|head office|all offices|across (the )?(building|floor|office|company))\b"
+_EVERYONE = r"\b(everyone|everybody|all (staff|employees|users|customers|visitors|remote (employees|workers)|agents|warehouse users)|whole (company|organi[sz]ation|office|department|team|building)|entire (company|organi[sz]ation|office|department|team|building|floor)|every (single )?(user|employee|customer|visitor|dispatcher|operator|agent|member|person|colleague|trader|till|store|tenant)|company-?wide|all (operators|tills|stores|tenants|traders|analysers)|(\d{2,}|dozens of|hundreds of) (people|users|staff|employees|customers|agents)|head office|all offices|across (the )?(building|floor|office|company))\b"
 
 HIGH_SERVICE_RULES: tuple[Rule, ...] = (
     R("network outage", r"\bnetwork outage\b"),
@@ -239,3 +249,28 @@ LOW_PATTERNS = [
     r"\bmouse\b.*\boccasionally\b.*\bstops? responding\b",
     r"\bmouse\b.*\bminor\b",
 ]
+
+
+# ----------------------------- PHYSICAL SAFETY -----------------------------
+# Fire, smoke, electric shock, battery failure, water near equipment. These are not
+# security incidents (so they are not "Critical" under the project rubric) but they are
+# never routine either: they get a High floor, a `safetyHazard` flag and a forced review.
+# If your organisation treats life-safety as the top priority, set SAFETY_FLOOR = "Critical".
+SAFETY_FLOOR = "High"
+
+# Phrases that LOOK like hazards but are not (removed from the text before matching).
+SAFETY_LOOKALIKES = re.compile(
+    r"\b(fire ?wall\w*|fire drill\w*|fire alarm test\w*|fire marshal\w*|extinguishers?|fire safety (training|course)|fire evacuation|evacuation plan"
+    r"|fired|fire ?fox|fire ?base|smoke tests?|smoke testing|burn(ing)? (a |some )?(dvd|cd|disc|iso)s?|dvd burner"
+    r"|(no|not|isn'?t|without) (on )?(fire|smoke|flames?)|false alarm|detector (battery|chirp\w*)|flame ?graph\w*)\b"
+)
+
+SAFETY_RULES: tuple[Rule, ...] = (
+    R("fire", r"\b(on fire|c(au|ou)ght (on )?fire|catch(es|ing)? fire|set (on )?fire|burst into flames|in flames|flames?|fire (broke|started|spread|came))\b"),
+    R("smoke or burning", r"\b(smoke|smoking|smouldering|smoldering|burning smell|burnt smell|smells? (of )?(burning|burnt|smoke|melting|plastic|electrical|rubber)|smelled of burning|something (is )?burning|started burning|scorch\w*|charred|melt(ed|ing))\b"),
+    R("sparks or shock", r"\b(sparks?|sparking|arcing|electric(al)? shock|electrocut\w*|got shocked|shocked me|received a shock|got a shock)\b"),
+    R("battery failure", r"\b(batter(y|ies))\b.{0,60}\b(swollen|swelling|bulging|bloated|explod\w*|leaking|burst|ruptured)\b|\b(swollen|bulging|bloated)\b.{0,30}\bbatter(y|ies)\b"),
+    R("explosion", r"\b(explosion|explod\w*|loud bang|popped|burst)\b.{0,50}\b(monitor|laptop|pc|computer|battery|charger|ups|screen|psu|power supply|adapter)\b|\b(monitor|laptop|pc|computer|battery|charger|ups|screen|psu|power supply|adapter)\b.{0,50}\b(exploded|explod\w*|loud bang|made a bang|popped)\b"),
+    R("water near equipment", r"\b(dripping|pouring|flooding|flooded|leaking|leak|burst pipe|water ingress)\b", r"\b(server|rack|comms room|data ?cent\w*|ups|switch(es)?|network cabinet|cabinet|wiring closet)\b"),
+    R("overheating hazard", r"\b(overheat\w*|too hot to touch|burning hot|very hot)\b", r"\b(smell\w*|smoke|melt\w*|charger|batter(y|ies)|ups|power supply|psu|plug)\b"),
+)

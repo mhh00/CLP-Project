@@ -162,3 +162,51 @@ curated-160,Compromised website admin,The website admin panel shows login by an 
 curated-161,Cryptolocker alert,Our endpoint tool detected ransomware encrypting files on a department's shared drive.,Critical
 curated-162,Sensitive board papers leaked,The confidential board papers were forwarded to someone outside the company without approval.,Critical
 curated-163,Hijacked social media account,The company social media account was taken over and is posting scam links.,Critical
+curated-164,Laptop on fire while charging,My laptop suddenly caught fire while charging. I unplugged everything and put it out.,High
+curated-165,Burnt plastic smell from PC,There's a burnt plastic smell coming from under my desk where the PC is.,High
+curated-166,Power adapter sparking,The power adapter for my docking station is sparking at the plug.,High
+curated-167,Battery bulging in tablet,The tablet battery is bulging and the screen has popped out of the frame.,High
+curated-168,UPS smoking,The UPS in the wiring closet is smoking and hot.,High
+curated-169,Ceiling leak above switches,Water is leaking from the ceiling above the network cabinet.,High
+curated-170,Shock from laptop,I received a shock from my laptop casing when I touched it while it was charging.,High
+curated-171,Monitor popped and smelled,"My monitor popped and smelled of burning, then went dark.",High
+curated-172,Printer smoking,The printer is smoking and smells like burnt rubber.,High
+curated-173,Power supply too hot,The server's power supply smells burnt and the case is too hot to touch.,High
+curated-174,Extension cable melted,The extension cable under the desk has melted at the plug.,High
+curated-175,Small fire in bin,A small fire started in the bin next to the workstation after a charger shorted.,High
+curated-176,Dispatch app crashing,The dispatch application closes for every operator on shift and deliveries cannot be scheduled.,High
+curated-177,Checkout offline,Every till in all our stores is showing a connection error and sales have stopped.,High
+curated-178,Booking tool unavailable,"Every staff member trying the booking tool gets a blank page, no appointments can be made.",High
+curated-179,Trading platform frozen,The trading platform is frozen for every trader on the desk.,High
+curated-180,Lab systems down,All lab analysers have lost connection to the results system and nothing can be reported.,High
+curated-181,Intercom outage,The site intercom and door entry are dead for all tenants in the building.,High
+curated-182,Read code to caller,Someone rang saying they were from the bank and I read them the code from my token.,Critical
+curated-183,Entered login on survey,"I followed a link to a customer satisfaction survey and it asked for my company login, which I typed in.",Critical
+curated-184,Told password to chat stranger,An unknown person on chat said they were from IT and asked me to confirm my password so I told them.,Critical
+curated-185,Forwarded verification code,A message asked me to forward the verification code I received and I did.,Critical
+curated-186,Signed in via invoice email,"I opened an email about an invoice, clicked the button and signed in with my work details on the page that appeared.",Critical
+curated-187,Approved prompt after call,After a phone call I approved a sign-in request on my phone that I didn't start.,Critical
+curated-188,Gift cards after fake CEO email,The finance team bought gift cards after an email from the 'CEO' asked them to; it wasn't the CEO.,Critical
+curated-189,Phone scammer controls screen,A person on the phone made me install a remote tool and now they control my screen.,Critical
+curated-190,Firewall exception for tool,"Please add a firewall exception for the new test tool, nothing is broken.",Low
+curated-191,Fire evacuation plan wifi,Does the fire evacuation plan update affect the guest Wi-Fi sign-in page text? Just asking.,Low
+curated-192,Reset password worked,"I used the reset password link and set a new password, all good now.",Low
+curated-193,Sticky keys after spill,"A bit of juice spilled on my keyboard and a few keys are sticky, I can still type.",Low
+curated-194,Laptop warm when charging,My laptop is warm when plugged in for a long time but performance is normal.,Low
+curated-195,Need DVD burner,I need a DVD burner for archiving old training videos.,Low
+curated-196,Hot desk system wrong floors,"The hot desk booking system shows wrong floors, I have to guess where to sit.",Low
+curated-197,Toner faint lines,"The toner cartridge needs replacing, it prints faint lines.",Low
+curated-198,VS Code for next sprint,Could you install Visual Studio Code on my machine before the sprint starts in two weeks?,Low
+curated-199,Excel feels sluggish,Large workbooks in Excel feel sluggish but I can still finish my work.,Low
+curated-200,Request Visio,"Please install Visio when convenient, I need it for diagrams next month.",Low
+curated-201,Rename shared drive,Could the shared drive be renamed to the new department name when you have a moment?,Low
+curated-202,Larger monitor,"I'd like a larger monitor for my desk, current one is fine but small.",Low
+curated-203,Teams status stuck,"My Teams status sometimes stays on away for a minute, no real impact.",Low
+curated-204,Add colour printer,"Please add the new colour printer to my laptop, I can use the old one meanwhile.",Low
+curated-205,Outlook dark mode,Can I switch Outlook to dark mode?,Low
+curated-206,Spare wireless mouse,Could I get a spare wireless mouse for the meeting room?,Low
+curated-207,Wallpaper rule,Is there a rule on custom wallpapers? Just curious.,Low
+curated-208,Ergonomic keyboard trial,I'd like to trial an ergonomic keyboard if available.,Low
+curated-209,Restart for updates,"Windows keeps asking me to restart for updates, I'll do it tonight.",Low
+curated-210,Smoke tests failing in CI,The smoke tests in our CI pipeline fail intermittently on the staging build.,Medium
+curated-211,Forgot password reset rejected,I forgot my password and the self-service reset doesn't accept my new one.,Medium

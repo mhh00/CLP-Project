@@ -26,6 +26,8 @@ def show(title: str, description: str) -> dict:
     print(f"\n  Suggested severity : {r['severity']}")
     print(f"  Model alone said   : {r['modelSeverity']}  (confidence {r['confidence']:.2f})")
     print(f"  Rule matched       : {r['ruleName'] or '-'}" + (f"  -> {r['ruleSeverity']}" if r['ruleSeverity'] else ""))
+    if r.get("safetyHazard"):
+        print("  PHYSICAL SAFETY HAZARD: tell the person to make themselves safe / contact facilities or emergency services")
     print(f"  Needs human review : {'YES' if r['needsReview'] else 'no'}"
           + ("  (too short / not English)" if r.get("lowInformation") else ""))
     return r

@@ -17,6 +17,9 @@ from .severity_rubric import (
     ATTEMPT_BLOCKED,
     NEGATION_GUARD,
     RUBRIC_VERSION,
+    SAFETY_FLOOR,
+    SAFETY_LOOKALIKES,
+    SAFETY_RULES,
     SECURITY_VOCAB,
     SEVERITY_ORDER,
     SERVICE_OK,
@@ -26,7 +29,7 @@ from .severity_rubric import (
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "severity_model.joblib"
 
-MODEL_VERSION = "tfidf-logistic-regression-v2+risk-rules-v3"
+MODEL_VERSION = "tfidf-logreg-v3+risk-rules-v4"
 
 # Below this model confidence, a human should confirm the suggestion.
 # Chosen in train_severity_model.py from cross-validation (see training_report.json).
@@ -95,6 +98,15 @@ def _match_rule(text: str) -> tuple[str | None, str | None]:
     return None, None
 
 
+def _safety_hazard(text: str) -> str | None:
+    """Name of the physical-safety rule that matched (fire, smoke, shock, ...), or None."""
+    remainder = SAFETY_LOOKALIKES.sub(" ", clean_text(text))
+    for rule in SAFETY_RULES:
+        if rule.matches(remainder):
+            return rule.name
+    return None
+
+
 def _rule_based_classification(text: str) -> str | None:
     """Severity suggested by explicit rubric rules, or None."""
     return _match_rule(text)[0]
@@ -150,6 +162,7 @@ def predict_severity(title: str, description: str) -> dict:
             "ruleName": None,
             "needsReview": True,
             "lowInformation": True,
+            "safetyHazard": False,
             "rubricVersion": RUBRIC_VERSION,
             "modelVersion": MODEL_VERSION,
         }
@@ -217,10 +230,16 @@ def finalize_prediction(
         if rule_severity == "High":
             final = _raise_severity(final, "High")
 
+    hazard = _safety_hazard(text)
+    if hazard:
+        final = _raise_severity(final, SAFETY_FLOOR)
+        rule_name = rule_name or f"physical safety: {hazard}"
+
     low_info = _low_information(text)
 
     needs_review = (
-        confidence < REVIEW_CONFIDENCE_THRESHOLD
+        bool(hazard)
+        or confidence < REVIEW_CONFIDENCE_THRESHOLD
         or (rule_severity is not None and rule_severity != prediction)
         or low_info
     )
@@ -235,6 +254,7 @@ def finalize_prediction(
         "ruleName": rule_name,
         "needsReview": needs_review,
         "lowInformation": low_info,
+        "safetyHazard": bool(hazard),
         "rubricVersion": RUBRIC_VERSION,
         "modelVersion": MODEL_VERSION,
     }

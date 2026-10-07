@@ -1,134 +1,134 @@
 {
-  "modelVersion": "tfidf-logistic-regression-v2+risk-rules-v3",
+  "modelVersion": "tfidf-logreg-v3+risk-rules-v4",
   "riskRulesVersion": "severity-rubric-v2",
   "dataset": {
-    "rows": 563,
-    "scenarios": 264,
+    "rows": 611,
+    "scenarios": 312,
     "classCounts": {
-      "High": 184,
-      "Medium": 139,
-      "Low": 136,
-      "Critical": 104
+      "High": 202,
+      "Low": 156,
+      "Medium": 141,
+      "Critical": 112
     },
     "sources": {
       "original": 400,
-      "curated": 163
+      "curated": 211
     }
   },
   "selectedConfig": {
     "charNgrams": true,
-    "C": 5,
-    "cvMacroF1": 0.8284655355012042
+    "C": 20,
+    "cvMacroF1": 0.8215469957101346
   },
   "groupedCrossValidation": {
     "method": "StratifiedGroupKFold(5), folds split by scenario",
     "mlOnly": {
-      "accuracy": 0.8241563055062167,
-      "macroF1": 0.8216469907663075,
-      "criticalRecall": 0.8269230769230769
+      "accuracy": 0.8183306055646481,
+      "macroF1": 0.815580582939542,
+      "criticalRecall": 0.7857142857142857
     },
     "mlPlusRules": {
-      "accuracy": 0.8472468916518651,
-      "macroF1": 0.8454336758329498,
-      "criticalRecall": 0.9134615384615384
+      "accuracy": 0.8641571194762684,
+      "macroF1": 0.8615242856041446,
+      "criticalRecall": 0.8928571428571429
     },
     "classificationReport": {
       "Low": {
-        "precision": 0.832,
-        "recall": 0.7647058823529411,
-        "f1-score": 0.7969348659003831,
-        "support": 136.0
+        "precision": 0.868421052631579,
+        "recall": 0.8461538461538461,
+        "f1-score": 0.8571428571428571,
+        "support": 156.0
       },
       "Medium": {
-        "precision": 0.7534246575342466,
-        "recall": 0.7913669064748201,
-        "f1-score": 0.7719298245614035,
-        "support": 139.0
+        "precision": 0.8029197080291971,
+        "recall": 0.7801418439716312,
+        "f1-score": 0.7913669064748201,
+        "support": 141.0
       },
       "High": {
-        "precision": 0.9032258064516129,
-        "recall": 0.9130434782608695,
-        "f1-score": 0.9081081081081082,
-        "support": 184.0
+        "precision": 0.8815165876777251,
+        "recall": 0.9207920792079208,
+        "f1-score": 0.9007263922518159,
+        "support": 202.0
       },
       "Critical": {
-        "precision": 0.8962264150943396,
-        "recall": 0.9134615384615384,
-        "f1-score": 0.9047619047619048,
-        "support": 104.0
+        "precision": 0.9009009009009009,
+        "recall": 0.8928571428571429,
+        "f1-score": 0.8968609865470852,
+        "support": 112.0
       },
-      "accuracy": 0.8472468916518651,
+      "accuracy": 0.8641571194762684,
       "macro avg": {
-        "precision": 0.8462192197700498,
-        "recall": 0.8456444513875423,
-        "f1-score": 0.8454336758329498,
-        "support": 563.0
+        "precision": 0.8634395623098505,
+        "recall": 0.8599862280476352,
+        "f1-score": 0.8615242856041446,
+        "support": 611.0
       },
       "weighted avg": {
-        "precision": 0.8477426695455922,
-        "recall": 0.8472468916518651,
-        "f1-score": 0.8470133523332454,
-        "support": 563.0
+        "precision": 0.863588567355883,
+        "recall": 0.8641571194762684,
+        "f1-score": 0.8636533244768835,
+        "support": 611.0
       }
     },
     "confusionMatrix": [
       [
-        104,
-        29,
-        2,
-        1
+        132,
+        20,
+        4,
+        0
       ],
       [
         19,
         110,
-        9,
+        11,
         1
       ],
       [
-        1,
+        0,
         6,
-        168,
-        9
+        186,
+        10
       ],
       [
         1,
         1,
-        7,
-        95
+        10,
+        100
       ]
     ],
     "confidenceThresholds": {
       "0.35": {
-        "coverage": 0.9875666074600356,
-        "accuracyAbove": 0.829136690647482
+        "coverage": 0.9918166939443536,
+        "accuracyAbove": 0.8234323432343235
       },
       "0.4": {
-        "coverage": 0.9467140319715808,
-        "accuracyAbove": 0.8442776735459663
+        "coverage": 0.9787234042553191,
+        "accuracyAbove": 0.8311036789297659
       },
       "0.45": {
-        "coverage": 0.8845470692717584,
-        "accuracyAbove": 0.8614457831325302
+        "coverage": 0.9427168576104746,
+        "accuracyAbove": 0.8506944444444444
       },
       "0.5": {
-        "coverage": 0.8063943161634103,
-        "accuracyAbove": 0.9030837004405287
+        "coverage": 0.8870703764320785,
+        "accuracyAbove": 0.8653136531365314
       },
       "0.55": {
-        "coverage": 0.7193605683836589,
-        "accuracyAbove": 0.9185185185185185
+        "coverage": 0.8199672667757774,
+        "accuracyAbove": 0.8802395209580839
       },
       "0.6": {
-        "coverage": 0.6447602131438721,
-        "accuracyAbove": 0.931129476584022
+        "coverage": 0.7561374795417348,
+        "accuracyAbove": 0.9090909090909091
       },
       "0.7": {
-        "coverage": 0.4991119005328597,
-        "accuracyAbove": 0.9537366548042705
+        "coverage": 0.6399345335515548,
+        "accuracyAbove": 0.9309462915601023
       }
     },
-    "meanConfidenceCorrect": 0.7215644373171386,
-    "meanConfidenceWrong": 0.5216925137064661
+    "meanConfidenceCorrect": 0.7994091116167481,
+    "meanConfidenceWrong": 0.5828720570903297
   },
   "severityRubric": {
     "Low": {

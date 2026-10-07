@@ -1,0 +1,401 @@
+issueid,author_role,actionbody
+10083,reporter,Please investigate the file association problem. A spreadsheet file type is associated with an older application on my workstation.
+10072,reporter,I noticed an issue involving local audio driver. The sound output device is briefly missing after a system update and returns after reopening the audio settings.
+10388,reporter,"I noticed an issue involving storage array failure. The storage platform supporting critical applications has failed, leaving dependent systems unavailable."
+10165,reporter,I’m reporting a problem with database application. The business application connects to its database but queries are taking several minutes instead of seconds.
+10274,reporter,"The server backup failure problem started today. Backup monitoring shows repeated failures for the server supporting our team, leaving the newest work without a confirmed backup."
+10327,reporter,Please investigate the widespread malware outbreak problem. A malicious process is spreading between many endpoints and containment actions are already affecting several teams.
+10221,reporter,I’m reporting a problem with malware detected on one endpoint. The endpoint protection system isolated my workstation after detecting a suspicious executable from an email attachment.
+10011,reporter,"Please investigate the keyboard and mouse problem. My keyboard has a few sticky keys after being bumped, although I can still type."
+10045,reporter,I’m reporting a problem with scanner. The scanner takes two attempts before it starts a scan from my workstation.
+10265,reporter,"I’m reporting a problem with shared authentication token issue. A common authentication service is failing for multiple employees, preventing them from signing in to the same application."
+10351,reporter,Please investigate the cloud tenant compromise problem. The cloud control plane has been accessed without authorization and administrative changes are visible across core resources.
+10194,reporter,The USB docking station problem started today. Several devices connected through the dock disconnect when I resume the laptop from sleep.
+10283,reporter,"Please investigate the database connection outage for a team problem. The application front end loads, but the underlying database is unavailable to multiple staff members."
+10280,reporter,I noticed an issue involving security software disabled. The security console is reporting missing protection status across multiple employee laptops.
+10077,reporter,"I’m reporting a problem with meeting plugin. The meeting add-in takes a long time to load in my email client, but I can still join meetings from the web."
+10105,reporter,"I’m reporting a problem with mailbox access. I can sign in to the company portal, but the mailbox itself is not loading for my account."
+10114,reporter,"The password expiration problem started today. The system says my password has expired, and the normal password-change page is not accepting the request."
+10090,reporter,The local file sync problem started today. The sync client shows a stale status icon even though recent changes have reached the server.
+10282,reporter,The database connection outage for a team problem started today. Several users receive database connection errors when they try to perform normal transactions.
+10379,reporter,Please investigate the mass endpoint lockdown problem. A widespread endpoint security event has forced large numbers of corporate laptops into isolation.
+10169,reporter,"I’m reporting a problem with account provisioning. A new application access request was approved, but the role has not appeared on my account."
+10334,reporter,The firewall infrastructure failure problem started today. A core firewall cluster is offline and traffic to major business services has stopped across the environment.
+10179,reporter,Please investigate the conference application problem. The desktop meeting client shows me as offline even though other network services work.
+10354,reporter,The customer data exposure problem started today. Security monitoring confirms that customer information was accessible from an unauthorized external location.
+10128,reporter,I noticed an issue involving application crash. My copy of the inventory software is failing on startup after the latest update.
+10337,reporter,I’m reporting a problem with production database failure. The main production database is unavailable and the applications that depend on it cannot serve transactions.
+10023,reporter,Please investigate the webcam problem. The webcam defaults to a lower resolution after reboot and I have to select the normal setting again.
+10013,reporter,"I’m reporting a problem with browser display. A few buttons on the internal web portal are misaligned in my browser, although the functions are still usable."
+10223,reporter,Please investigate the malware detected on one endpoint problem. An approved application suddenly spawned a process that the security software flagged and blocked.
+10174,reporter,"The cloud file access problem started today. Files in one cloud folder are visible, but downloading them returns an access error."
+10216,reporter,I noticed an issue involving phishing credential submission. A deceptive login request reached my inbox and I provided my credentials before I realized the site was fraudulent.
+10206,reporter,The department shared drive outage problem started today. Everyone in our group is receiving errors when accessing the shared drive used for daily work.
+10088,reporter,I noticed an issue involving desk phone handset. One phone key requires a harder press than before but still responds.
+10243,reporter,Please investigate the core file server unavailable problem. The server hosting several departmental shares is unavailable and work is backing up while files cannot be opened.
+10156,reporter,I noticed an issue involving laptop performance. The system has started freezing when I open several approved business applications at once.
+10214,reporter,"The phishing credential submission problem started today. A suspicious message directed me to a fake login page, and I submitted my account credentials before noticing the warning signs."
+10251,reporter,Please investigate the suspicious macro outbreak problem. Security monitoring has detected the same malicious macro behavior on several machines after users opened a common attachment.
+10231,reporter,Please investigate the network segment outage problem. Users connected to one network segment are offline and cannot access shared applications.
+10378,reporter,"The mass endpoint lockdown problem started today. Security controls have quarantined many employee devices at once, leaving multiple departments unable to operate normally."
+10343,reporter,Please investigate the company-wide authentication outage problem. A failure in central authentication has locked staff out of core applications throughout the company.
+10204,reporter,I noticed an issue involving VPN outage for remote staff. The VPN gateway became unreachable this morning and affected staff who need internal resources remotely.
+10177,reporter,I’m reporting a problem with conference application. The meeting application launches but I cannot join scheduled calls from my desktop client.
+10266,reporter,The shared authentication token issue problem started today. Several staff members are receiving token validation errors when accessing a business platform.
+10196,reporter,"I noticed an issue involving USB docking station. The laptop sees the dock, but the network interface attached to it is not available."
+10065,reporter,I’m reporting a problem with application tooltip. Several tooltips in the inventory application appear off-screen on my monitor.
+10123,reporter,Please investigate the VPN for one employee problem. My remote access client keeps asking for credentials even though the same account works on the office network.
+10164,reporter,I noticed an issue involving document management. The document repository is loading slowly enough that normal filing work is being delayed.
+10317,reporter,I’m reporting a problem with core production platform outage. The production platform that supports the main business operation is completely unavailable and transactions cannot be processed.
+10160,reporter,"I noticed an issue involving mail attachments. I can send normal email, but messages with attachments remain queued and do not leave the outbox."
+10182,reporter,The server-hosted application problem started today. The service loads for a few minutes and then times out while I am completing a routine transaction.
+10267,reporter,Please investigate the shared authentication token issue problem. The application rejects otherwise valid sessions for a group of users because token verification is failing.
+10356,reporter,I noticed an issue involving customer data exposure. Sensitive customer records have been confirmed accessible outside the intended environment.
+10325,reporter,I’m reporting a problem with widespread malware outbreak. Endpoint monitoring shows the same malicious program spreading across a large number of employee machines.
+10099,reporter,Please investigate the local printer scan profile problem. One scan preset disappeared from the device menu while the standard presets still work.
+10157,reporter,I’m reporting a problem with mail attachments. Attachments from my mailbox fail to download for certain messages even though the messages themselves open.
+10096,reporter,I noticed an issue involving application theme. A color preference is reset whenever I reopen the application.
+10377,reporter,I’m reporting a problem with mass endpoint lockdown. A containment policy has isolated a large number of workstations from the network after malicious activity was detected across the fleet.
+10384,reporter,"I noticed an issue involving domain controller failure. The directory infrastructure is unavailable at all major sites, preventing normal corporate logins."
+10134,reporter,"The shared folder permissions problem started today. My access to a team folder disappeared after I changed departments, and I need the files for current work."
+10203,reporter,Please investigate the VPN outage for remote staff problem. A number of people working from home have lost access to the company network through the VPN.
+10154,reporter,The laptop performance problem started today. The workstation takes several minutes to become usable after login each morning.
+10350,reporter,The cloud tenant compromise problem started today. Security monitoring has verified that an attacker obtained privileged access to the corporate cloud tenant.
+10294,reporter,"The service restart loop problem started today. The application server starts successfully and then stops again, causing repeated interruptions for staff."
+10339,reporter,"Please investigate the production database failure problem. The central database cluster is not accepting requests, leaving multiple production services offline."
+10075,reporter,Please investigate the browser cache problem. Old search results continue appearing in one internal portal until the site data is refreshed.
+10299,reporter,"Please investigate the department Wi-Fi authentication problem. The wireless network is visible across the office, but a group of users receives authentication errors when joining it."
+10360,reporter,I noticed an issue involving destructive privileged activity. Security responders are observing ongoing destructive changes performed through a compromised privileged identity.
+10061,reporter,I’m reporting a problem with mapped drive reconnect. A mapped shared drive is missing when I first sign in and returns after I restart the file explorer.
+10014,reporter,"The browser display problem started today. The dashboard takes a refresh before the icons appear, but I can still complete my work."
+10152,reporter,I noticed an issue involving remote desktop. I receive a connection error when trying to reach my office workstation from home.
+10347,reporter,Please investigate the widespread email compromise problem. The mail system is showing coordinated unauthorized access to multiple accounts and outbound messages are being generated without user approval.
+10366,reporter,The major ERP outage problem started today. All major teams using the ERP platform are locked out and normal business transactions cannot be completed.
+10209,reporter,"I’m reporting a problem with business application outage. The order management application is not loading for our team, so new work cannot be entered."
+10016,reporter,"I noticed an issue involving browser display. The portal's side panel collapses unexpectedly on my screen, though the main page remains accessible."
+10009,reporter,"I’m reporting a problem with keyboard and mouse. One key on my keyboard sometimes repeats, so I am using the on-screen keyboard for that character."
+10104,reporter,I noticed an issue involving email sending. My mailbox intermittently reports that it cannot contact the mail service when I try to send.
+10153,reporter,"I’m reporting a problem with laptop performance. My laptop has become unusually slow when opening normal office applications, and the delay is affecting routine work."
+10289,reporter,I’m reporting a problem with mail relay issue. Outbound mail from several departments is being delayed because the central mail relay is returning errors.
+10139,reporter,Please investigate the printer access problem. The queue for our department printer is stuck and I cannot clear my own job from it.
+10085,reporter,"I’m reporting a problem with desk phone handset. The handset cable crackles when moved, but calls remain understandable."
+10298,reporter,The department Wi-Fi authentication problem started today. Multiple staff members lost wireless access after a network policy change and cannot reconnect with their normal accounts.
+10353,reporter,I’m reporting a problem with customer data exposure. A protected customer database was exposed outside its approved security boundary and sensitive records may be accessible externally.
+10076,reporter,I noticed an issue involving browser cache. The browser keeps restoring an outdated preference for one internal application.
+10078,reporter,The meeting plugin problem started today. The conferencing plug-in icon is missing from new messages but the meeting link itself works.
+10027,reporter,Please investigate the headset audio problem. Audio from one conferencing application is slightly distorted while other programs sound normal.
+10193,reporter,I’m reporting a problem with USB docking station. The docking station no longer detects my external display and network adapter together after a driver update.
+10263,reporter,"Please investigate the wireless outage for a floor problem. The access points serving our floor appear unavailable, leaving many staff without wireless access."
+10168,reporter,"I noticed an issue involving database application. My team can open the database front end, but saving updated records fails unpredictably."
+10393,reporter,I’m reporting a problem with business continuity failure. A major service outage has exhausted the available workaround capacity and the organization cannot continue normal operations.
+10270,reporter,The cloud storage permission failure problem started today. Multiple staff members suddenly lost access to a team cloud folder that contains current work.
+10030,reporter,"The software shortcut problem started today. One shortcut now opens a different panel than before, so I am using the menu until it is corrected."
+10100,reporter,I noticed an issue involving local printer scan profile. The multifunction printer opens the scan utility with an incorrect paper size setting.
+10375,reporter,"Please investigate the security monitoring failure during incident problem. Incident responders have lost central log visibility during a live security event, preventing normal investigation and detection."
+10093,reporter,I’m reporting a problem with application theme. A software update changed the theme on my workstation and I cannot restore the previous appearance.
+10097,reporter,"I’m reporting a problem with local printer scan profile. The scanner profile selected by the office printer is not the one I normally use, so I have to change it before each scan."
+10308,reporter,I noticed an issue involving confirmed administrator account compromise. The organization has confirmed unauthorized control of a privileged account and malicious actions have already occurred.
+10328,reporter,I noticed an issue involving widespread malware outbreak. Security monitoring indicates a broad malware outbreak involving numerous corporate devices.
+10320,reporter,I noticed an issue involving core production platform outage. A core business platform is fully offline and every operational team is blocked from using it.
+10019,reporter,Please investigate the PDF and document software problem. The PDF preview sometimes displays a blank first page until I reopen the file.
+10225,reporter,"I’m reporting a problem with email service outage for a group. Our department has stopped receiving new messages, and multiple users are seeing the same mailbox error."
+10322,reporter,The identity infrastructure compromise problem started today. The central directory environment shows evidence of compromise and privileged settings were changed without approval.
+10218,reporter,The suspected account compromise problem started today. My account shows unexpected login activity and a security setting was changed without my involvement.
+10048,reporter,"I noticed an issue involving scanner. My scanner is not listed immediately when I open the capture utility, but refreshing the device list finds it."
+10359,reporter,Please investigate the destructive privileged activity problem. Core services are being disabled through unauthorized administrative commands while the incident remains active.
+10296,reporter,I noticed an issue involving service restart loop. The service cannot remain online long enough for the department to complete normal work.
+10052,reporter,"I noticed an issue involving email signature. The signature appears twice when I reply from the web mailbox, so I am deleting one copy manually."
+10071,reporter,Please investigate the local audio driver problem. A local audio driver warning appears once during startup but clears after reconnecting the headset.
+10371,reporter,Please investigate the server cluster failure problem. A failure across the application server cluster has removed access to several core systems simultaneously.
+10367,reporter,"Please investigate the major ERP outage problem. The central ERP system has gone offline, halting organization-wide operational processing."
+10387,reporter,Please investigate the storage array failure problem. Production workloads have lost access to their main storage platform and several services have stopped responding.
+10195,reporter,Please investigate the USB docking station problem. The dock works for power but its USB ports stop responding until I unplug the dock and reconnect it.
+10057,reporter,"I’m reporting a problem with Wi-Fi at a single desk. Wi-Fi drops for a few seconds at my desk several times a day, but the wired connection is available."
+10172,reporter,"I noticed an issue involving account provisioning. The requested permissions have not propagated to the application, leaving one part of my work blocked."
+10122,reporter,The VPN for one employee problem started today. The VPN connects and immediately drops when I try to access a shared resource.
+10159,reporter,Please investigate the mail attachments problem. The attachment pane stays blank until I close and reopen the message.
+10197,reporter,I’m reporting a problem with local network authentication. My workstation repeatedly asks for network credentials when opening internal resources I normally use without prompts.
+10181,reporter,"I’m reporting a problem with server-hosted application. The internal application is reachable, but one function returns an error each time I try to submit it."
+10200,reporter,I noticed an issue involving local network authentication. Network sign-in succeeds initially but fails again when I try to open the shared application later.
+10236,reporter,"I noticed an issue involving authentication service disruption. Authentication requests are failing for several staff members, and retries produce the same error."
+10171,reporter,"Please investigate the account provisioning problem. My account is active in the directory, yet the business system continues to report that no profile exists."
+10049,reporter,I’m reporting a problem with email signature. My email signature is missing from replies even though it appears on new messages.
+10362,reporter,"The distributed denial of service problem started today. The public-facing platform is being saturated by hostile traffic, causing widespread service failure for customers and staff."
+10288,reporter,I noticed an issue involving remote authentication gateway. Users outside the office are being blocked at the authentication gateway even though their accounts are active.
+10115,reporter,Please investigate the password expiration problem. I was prompted to change my password and the new one is not being accepted by the VPN client.
+10324,reporter,I noticed an issue involving identity infrastructure compromise. The identity system has been compromised and responders are seeing unauthorized administrative changes in the directory.
+10240,reporter,I noticed an issue involving print server failure. All managed printers in our area are unreachable from user workstations at the same time.
+10074,reporter,The browser cache problem started today. The page loads correctly in a private window but has stale formatting in my normal session.
+10373,reporter,"I’m reporting a problem with security monitoring failure during incident. Central security logging has stopped during an active incident, leaving responders without visibility into affected systems."
+10141,reporter,"I’m reporting a problem with internet access. Internet access on my workstation keeps timing out, while the local company applications remain reachable."
+10275,reporter,Please investigate the server backup failure problem. The backup process for a key business service stopped running and recovery points are falling behind.
+10047,reporter,Please investigate the scanner problem. The scanner application forgets my preferred resolution after a restart.
+10036,reporter,"I noticed an issue involving USB device. One external drive disconnects when the laptop is moved, but it stays connected if the cable is left untouched."
+10245,reporter,"I’m reporting a problem with lost company laptop. A company laptop containing locally stored work files cannot be located, and I am not sure whether the device is still in the office."
+10205,reporter,"I’m reporting a problem with department shared drive outage. Our department share is unavailable for the whole team, and current project files cannot be opened."
+10276,reporter,I noticed an issue involving server backup failure. Several scheduled backups for the same application server have failed and the repository does not show a current recovery image.
+10340,reporter,I noticed an issue involving production database failure. Core applications are failing because the production database has stopped responding to all normal requests.
+10175,reporter,Please investigate the cloud file access problem. The cloud application repeatedly asks me to sign in again while I am working in a shared folder.
+10333,reporter,"I’m reporting a problem with firewall infrastructure failure. The primary network firewall has failed, cutting off connectivity between the company network, external services, and protected systems."
+10053,reporter,"I’m reporting a problem with calendar formatting. Some meeting invites show the wrong time format in my desktop calendar, while the web calendar is fine."
+10290,reporter,The mail relay issue problem started today. Multiple users can read mail but outgoing messages are failing through the shared relay.
+10150,reporter,"The remote desktop problem started today. I can start the remote desktop session, but it disconnects within a minute."
+10188,reporter,I noticed an issue involving file recovery. One folder was accidentally moved during cleanup and I cannot locate its original contents.
+10102,reporter,"The email sending problem started today. I can read incoming mail, but outgoing messages fail until I restart the mail client."
+10081,reporter,"I’m reporting a problem with file association. Double-clicking a certain document type opens the wrong application, although I can choose the correct one manually."
+10022,reporter,"The webcam problem started today. My camera takes a few seconds to appear in the meeting application, but it eventually works."
+10247,reporter,Please investigate the lost company laptop problem. A corporate laptop was lost during travel and may still contain cached internal documents.
+10116,reporter,"I noticed an issue involving password expiration. My sign-in stopped working after a password expiry notice, leaving me unable to use the main application."
+10217,reporter,I’m reporting a problem with suspected account compromise. I received several sign-in alerts from locations I do not recognize and one session appeared while I was not using the account.
+10119,reporter,Please investigate the MFA problem problem. I can enter my password but the second authentication step keeps timing out.
+10345,reporter,I’m reporting a problem with widespread email compromise. Security responders have confirmed unauthorized access to multiple mailboxes and malicious messages are being sent from affected accounts.
+10032,reporter,"I noticed an issue involving software shortcut. A custom shortcut disappeared from my profile, although the underlying feature still works."
+10098,reporter,"The local printer scan profile problem started today. The printer remembers the wrong scan destination after a restart, although I can select the correct destination manually."
+10314,reporter,The company-wide network outage problem started today. The entire corporate network is unavailable and staff in multiple locations cannot reach normal business services.
+10315,reporter,"Please investigate the company-wide network outage problem. Network connectivity has failed company-wide, leaving workstations, shared systems, and internet access offline."
+10389,reporter,I’m reporting a problem with mass credential theft. Security investigators have confirmed that credentials for many employee accounts were collected by an attacker.
+10220,reporter,I noticed an issue involving suspected account compromise. The security portal is reporting repeated authentication attempts against my account from an unknown source.
+10185,reporter,I’m reporting a problem with file recovery. A document I worked on yesterday is missing from my normal folder and I cannot find it in the recycle bin.
+10062,reporter,"The mapped drive reconnect problem started today. The shared drive disconnects after the laptop wakes from sleep, then reconnects when I open it again."
+10173,reporter,I’m reporting a problem with cloud file access. I can sign in to the cloud storage portal but one shared workspace refuses to open.
+10392,reporter,I noticed an issue involving mass credential theft. Multiple user credentials have been confirmed stolen and investigators are seeing related unauthorized access attempts.
+10372,reporter,I noticed an issue involving server cluster failure. The central server cluster is down and the business services hosted on it are no longer available.
+10396,reporter,"I noticed an issue involving business continuity failure. Normal and contingency systems are both unavailable for a core process, leaving the business unable to continue that operation."
+10330,reporter,"The backup infrastructure attack problem started today. Critical backup repositories are showing unauthorized changes, and recent recovery points are no longer available."
+10268,reporter,I noticed an issue involving shared authentication token issue. Multiple employees were signed out at once and cannot complete the authentication step again.
+10273,reporter,I’m reporting a problem with server backup failure. The latest backup jobs for an important departmental server have failed for several cycles and the system reports no recent successful copy.
+10303,reporter,Please investigate the widespread ransomware encryption problem. A malicious process is rapidly encrypting files across several business systems and staff are unable to open their work.
+10129,reporter,"I’m reporting a problem with software installation. I need a required application installed for my role, but the managed software portal fails during installation."
+10202,reporter,The VPN outage for remote staff problem started today. The remote access service is accepting credentials but dropping sessions for multiple staff members.
+10192,reporter,I noticed an issue involving authentication sync. The sign-in service appears out of sync with the workstation and keeps returning an outdated access message.
+10133,reporter,I’m reporting a problem with shared folder permissions. I can open the shared drive but a project folder now says I do not have permission to view its contents.
+10229,reporter,I’m reporting a problem with network segment outage. Most workstations on one office floor lost network access while other floors remain online.
+10394,reporter,"The business continuity failure problem started today. Several fallback systems are unavailable at the same time, leaving critical business processes without a working alternative."
+10068,reporter,I noticed an issue involving application tooltip. The application help pop-up uses very small text after the latest interface update.
+10234,reporter,The authentication service disruption problem started today. Multiple users are unable to complete authentication to the internal portal at the same time.
+10326,reporter,The widespread malware outbreak problem started today. Multiple security agents have identified a common malware family on workstations throughout the organization.
+10080,reporter,I noticed an issue involving meeting plugin. Meeting details sometimes take a second refresh before the plug-in buttons appear.
+10210,reporter,The business application outage problem started today. Several users are getting the same error when they try to open the scheduling system.
+10226,reporter,The email service outage for a group problem started today. Incoming mail is delayed or missing for several staff members in our office.
+10316,reporter,I noticed an issue involving company-wide network outage. All major office locations are reporting a simultaneous loss of network service.
+10025,reporter,"I’m reporting a problem with headset audio. My headset microphone sounds quiet in calls, although colleagues can still hear me."
+10201,reporter,"I’m reporting a problem with VPN outage for remote staff. Several remote employees cannot establish the VPN connection, leaving them unable to reach internal systems."
+10370,reporter,The server cluster failure problem started today. Multiple production servers in the same high-availability cluster are unavailable and dependent applications have stopped.
+10257,reporter,I’m reporting a problem with DNS issue affecting an office. Users across the office can reach some network services but name resolution is failing for several internal applications.
+10398,reporter,The major branch connectivity loss problem started today. A site-wide connectivity failure has isolated a large office from the rest of the organization and stopped normal operations.
+10383,reporter,"Please investigate the domain controller failure problem. Domain controller services are down across the environment, blocking sign-in and access to protected business resources."
+10397,reporter,"I’m reporting a problem with major branch connectivity loss. All network paths to a major office location have failed, leaving staff there without access to central business systems."
+10259,reporter,Please investigate the DNS issue affecting an office problem. The office network is online but several internal sites are unreachable by name for many employees.
+10137,reporter,I’m reporting a problem with printer access. The printer assigned to my team is visible but every job fails with an error before it reaches the device.
+10241,reporter,"I’m reporting a problem with core file server unavailable. The file server used by our operations team is down, so staff cannot retrieve active case files."
+10286,reporter,The remote authentication gateway problem started today. The remote authentication gateway is failing for multiple employees and home workers are unable to get into the network.
+10368,reporter,"I noticed an issue involving major ERP outage. Departments across the company cannot access the ERP platform, and critical business workflows are stopped."
+10381,reporter,"I’m reporting a problem with domain controller failure. All domain controllers are unavailable, preventing organization-wide authentication and access to several critical resources."
+10089,reporter,"I’m reporting a problem with local file sync. A small folder on my laptop is taking longer than usual to sync, but the files are still available locally."
+10143,reporter,"Please investigate the internet access problem. External sites are very slow from my laptop, making it difficult to use a required online service."
+10386,reporter,"The storage array failure problem started today. A central storage array is unavailable, taking multiple business systems offline at the same time."
+10198,reporter,The local network authentication problem started today. The computer connects to the office network but cannot authenticate to a business service.
+10162,reporter,The document management problem started today. I can open a document from the repository but the edit button is unavailable for my account.
+10167,reporter,Please investigate the database application problem. The application returns a database connection error several times a day before working again.
+10106,reporter,The mailbox access problem started today. The mail application opens and then closes when it starts syncing my inbox.
+10365,reporter,"I’m reporting a problem with major ERP outage. The enterprise resource planning system is fully unavailable across departments, stopping purchasing, inventory, and financial processing."
+10125,reporter,"I’m reporting a problem with application crash. The finance application closes whenever I open a particular report, so I cannot finish that report from my workstation."
+10070,reporter,The local audio driver problem started today. The speaker volume resets to a low level whenever I dock the laptop.
+10307,reporter,Please investigate the confirmed administrator account compromise problem. An administrator identity has been taken over and the incident response team has observed changes made with that account.
+10007,reporter,Please investigate the desktop monitor problem. The screen brightness resets after each reboot and I have to adjust it again.
+10390,reporter,The mass credential theft problem started today. A coordinated credential theft incident has exposed authentication information for users across several departments.
+10230,reporter,The network segment outage problem started today. A section of the building can no longer reach internal services or the internet over the wired network.
+10186,reporter,The file recovery problem started today. Several recent files disappeared from my local project folder after a synchronization issue.
+10264,reporter,I noticed an issue involving wireless outage for a floor. Employees on the upper floor are losing Wi-Fi at the same time and cannot use normal wireless business services.
+10313,reporter,"I’m reporting a problem with company-wide network outage. Employees across the organization have lost both internal and internet connectivity, including wired and wireless users."
+10285,reporter,I’m reporting a problem with remote authentication gateway. Remote users are reaching the gateway but are rejected before they can access internal applications.
+10176,reporter,I noticed an issue involving cloud file access. I can edit personal files but a team workspace gives an error when I try to save changes.
+10103,reporter,Please investigate the email sending problem. Email sent from the desktop client reaches recipients late while webmail sends normally.
+10304,reporter,I noticed an issue involving widespread ransomware encryption. Large numbers of shared documents have changed to unreadable encrypted files and recovery access is being disrupted.
+10136,reporter,I noticed an issue involving shared folder permissions. A folder that I used yesterday is still visible but every document opens with an access denied message.
+10029,reporter,"I’m reporting a problem with software shortcut. A keyboard shortcut in the design application stopped working after an update, but the same command is available from the menu."
+10145,reporter,I’m reporting a problem with shared drive missing. A project share that I normally use is no longer appearing in the file explorer.
+10215,reporter,Please investigate the phishing credential submission problem. I followed a link in an email that looked like a routine security notice and entered my password before closing the page.
+10331,reporter,Please investigate the backup infrastructure attack problem. The organization has detected an attack against its backup systems that is removing or disabling recovery data.
+10163,reporter,Please investigate the document management problem. Search in the document system returns an error for terms that worked yesterday.
+10063,reporter,Please investigate the mapped drive reconnect problem. One mapped folder shows as unavailable until I sign out and back in.
+10135,reporter,Please investigate the shared folder permissions problem. I can see a shared directory but cannot create or edit files inside it anymore.
+10130,reporter,The software installation problem started today. The installer completes most of the process and then rolls back with an error.
+10309,reporter,I’m reporting a problem with confirmed data exfiltration. Security monitoring confirms that a large set of confidential business files was copied to an external destination without authorization.
+10246,reporter,The lost company laptop problem started today. A managed laptop with business documents on it is missing and the device has not checked in since earlier today.
+10190,reporter,"The authentication sync problem started today. I changed my password successfully, but one internal service still rejects the new password."
+10138,reporter,The printer access problem started today. I can print from the web application but not from my workstation's normal print dialog.
+10306,reporter,"The confirmed administrator account compromise problem started today. A privileged account is confirmed compromised, with unauthorized administrative activity recorded across core infrastructure."
+10369,reporter,"I’m reporting a problem with server cluster failure. The cluster hosting several core applications has failed, taking multiple services offline at once."
+10008,reporter,I noticed an issue involving desktop monitor. The second monitor is detected only after I open the display settings and press refresh.
+10111,reporter,Please investigate the account lockout problem. I was signed out of a business application and repeated login attempts have triggered an account lock.
+10142,reporter,The internet access problem started today. Websites load for a few minutes and then stop responding until I reconnect to the network.
+10010,reporter,"The keyboard and mouse problem started today. The mouse occasionally stops tracking for a moment when the desk is moved, but it reconnects on its own."
+10232,reporter,"I noticed an issue involving network segment outage. The network connection has failed across our area, affecting multiple desks and connected devices."
+10107,reporter,Please investigate the mailbox access problem. My inbox has stopped updating since this morning even though other web services work.
+10278,reporter,The security software disabled problem started today. Security agents on multiple machines have stopped checking in and are no longer reporting current protection status.
+10319,reporter,"Please investigate the core production platform outage problem. The central production service has stopped responding, preventing the organization from performing its core workflow."
+10041,reporter,I’m reporting a problem with system notification. I keep getting a harmless storage reminder even though there is still enough free space for my current work.
+10187,reporter,Please investigate the file recovery problem. A spreadsheet was overwritten by an older copy and I need help recovering the latest version.
+10178,reporter,The conference application problem started today. Calls connect but the application freezes when I turn on screen sharing.
+10026,reporter,The headset audio problem started today. The headset output switches to the laptop speakers after waking from sleep.
+10161,reporter,I’m reporting a problem with document management. The document management application saves my files but does not let me check them back in.
+10312,reporter,I noticed an issue involving confirmed data exfiltration. A security investigation has confirmed that confidential information left the environment without approval.
+10092,reporter,I noticed an issue involving local file sync. The desktop sync app pauses itself after sleep and resumes when I click the notification.
+10110,reporter,The account lockout problem started today. The workstation keeps rejecting my correct sign-in and now my account shows as locked.
+10113,reporter,I’m reporting a problem with password expiration. My password expired overnight and I cannot access the internal application until it is reset.
+10144,reporter,I noticed an issue involving internet access. I can reach internal systems but public websites return connection errors from my desk.
+10040,reporter,I noticed an issue involving file thumbnail preview. The thumbnail pane is blank for a few document types even though the files open correctly.
+10305,reporter,I’m reporting a problem with confirmed administrator account compromise. The security team has confirmed that a privileged administrator account was accessed by an unauthorized party and used to enter internal systems.
+10002,reporter,The office printer problem started today. Jobs sent from my laptop stay in the queue until I restart the print service.
+10127,reporter,Please investigate the application crash problem. The scheduling application freezes for several minutes and then closes when I save changes.
+10329,reporter,I’m reporting a problem with backup infrastructure attack. The backup environment has been deliberately altered and several recovery copies have been deleted or made inaccessible.
+10004,reporter,"I noticed an issue involving office printer. My document prints with the wrong paper tray selected, although printing still works after I change it manually."
+10124,reporter,I noticed an issue involving VPN for one employee. The VPN tunnel comes up but internal applications remain unreachable from my workstation.
+10035,reporter,Please investigate the USB device problem. The docking station takes an extra few seconds to recognize my keyboard after startup.
+10310,reporter,The confirmed data exfiltration problem started today. The incident response team has verified that sensitive records were transferred outside the company network.
+10227,reporter,Please investigate the email service outage for a group problem. The team mailboxes are not updating and several users cannot send messages to external recipients.
+10318,reporter,The core production platform outage problem started today. The primary production system is down for all operational teams and there is no working path to complete current transactions.
+10281,reporter,"I’m reporting a problem with database connection outage for a team. The database-backed application is refusing connections for our team, so records cannot be opened or updated."
+10244,reporter,I noticed an issue involving core file server unavailable. Users can reach the network but the main file server is not responding to requests from several teams.
+10146,reporter,"The shared drive missing problem started today. The shared drive is listed, but several expected folders are missing from my view."
+10208,reporter,I noticed an issue involving department shared drive outage. Multiple users can see the server but cannot open the department share or retrieve documents from it.
+10043,reporter,Please investigate the system notification problem. The taskbar occasionally shows an outdated sync notification that clears when I open the app.
+10260,reporter,I noticed an issue involving DNS issue affecting an office. Name resolution failures are affecting multiple users and causing repeated connection errors to internal services.
+10046,reporter,"The scanner problem started today. Scanned pages come out slightly rotated, but I can correct them in the document software."
+10301,reporter,I’m reporting a problem with widespread ransomware encryption. Shared company files across multiple departments are suddenly being encrypted and users are seeing ransom notes on affected folders.
+10341,reporter,I’m reporting a problem with company-wide authentication outage. Employees across the organization cannot complete sign-in because the central authentication service is unavailable.
+10358,reporter,The destructive privileged activity problem started today. A compromised privileged session is being used to shut down important systems and responders are still seeing new destructive actions.
+10292,reporter,I noticed an issue involving mail relay issue. Several departments are reporting queued outbound messages that never leave the corporate mail system.
+10149,reporter,I’m reporting a problem with remote desktop. Remote desktop to my assigned work machine fails before the session opens.
+10028,reporter,I noticed an issue involving headset audio. The mute button on my headset does not always update the meeting window immediately.
+10184,reporter,I noticed an issue involving server-hosted application. I can open the server-hosted system but cannot complete a save operation without retrying.
+10233,reporter,I’m reporting a problem with authentication service disruption. Several employees are being rejected by the same sign-in service even though their credentials were working earlier.
+10258,reporter,"The DNS issue affecting an office problem started today. Multiple workstations are reporting that internal hostnames cannot be resolved, preventing access to business systems."
+10250,reporter,The suspicious macro outbreak problem started today. A shared document appears to be triggering unusual script activity on multiple endpoints and the security team has been alerted.
+10212,reporter,I noticed an issue involving business application outage. Staff across our group are unable to complete transactions because the main business application is down.
+10293,reporter,I’m reporting a problem with service restart loop. A shared business service keeps restarting and users are repeatedly losing access while it comes back online.
+10349,reporter,I’m reporting a problem with cloud tenant compromise. The organization's cloud environment shows confirmed unauthorized administrative activity affecting multiple services.
+10252,reporter,"I noticed an issue involving suspicious macro outbreak. Multiple workstations reported blocked script execution from the same business document, suggesting the issue is not isolated to one user."
+10166,reporter,"The database application problem started today. Records load intermittently in the internal database tool, causing me to retry routine tasks."
+10335,reporter,"Please investigate the firewall infrastructure failure problem. The organization's main firewall infrastructure is unavailable, causing a broad loss of network access."
+10222,reporter,The malware detected on one endpoint problem started today. My laptop was automatically quarantined after the security agent identified unusual process activity.
+10302,reporter,"The widespread ransomware encryption problem started today. Workstations and file shares are showing mass file encryption at the same time, and normal documents are becoming unreadable."
+10242,reporter,The core file server unavailable problem started today. Multiple shared folders have become inaccessible because the underlying file service is not responding.
+10300,reporter,I noticed an issue involving department Wi-Fi authentication. Our team's laptops repeatedly ask for wireless credentials and fail to complete the connection.
+10191,reporter,Please investigate the authentication sync problem. A newly granted role is visible in the directory but not in the application after several hours.
+10385,reporter,I’m reporting a problem with storage array failure. The storage system hosting several production applications has failed and the affected services cannot retrieve their data.
+10364,reporter,I noticed an issue involving distributed denial of service. The company's public services are being overwhelmed by an active distributed traffic attack and normal access has stopped.
+10005,reporter,"I’m reporting a problem with desktop monitor. The external display briefly goes black when I wake the laptop, then returns after reconnecting the cable."
+10207,reporter,"Please investigate the department shared drive outage problem. The file share for our operations team has stopped responding, blocking access to active cases."
+10012,reporter,I noticed an issue involving keyboard and mouse. The mouse scroll wheel is inconsistent in one application and works normally everywhere else.
+10357,reporter,I’m reporting a problem with destructive privileged activity. Unauthorized administrative actions are actively deleting or disabling critical services across the environment.
+10213,reporter,I’m reporting a problem with phishing credential submission. I entered my work password into a sign-in page from an unexpected email before realizing the page was not legitimate.
+10039,reporter,"Please investigate the file thumbnail preview problem. Preview images take a while to populate in one shared folder, but the folder remains usable."
+10261,reporter,I’m reporting a problem with wireless outage for a floor. Wi-Fi service has stopped working across our floor while wired connections in another area remain available.
+10054,reporter,The calendar formatting problem started today. The calendar view occasionally jumps back to the previous week after I open an event.
+10131,reporter,Please investigate the software installation problem. A workstation application is missing after a rebuild and I cannot install it through the normal company catalog.
+10374,reporter,The security monitoring failure during incident problem started today. The organization's security monitoring platform is unavailable while suspicious activity is still being investigated.
+10091,reporter,Please investigate the local file sync problem. One file remains marked as pending until I reopen the sync application.
+10239,reporter,"Please investigate the print server failure problem. The print server appears to be offline, leaving multiple departments unable to produce required documents."
+10059,reporter,Please investigate the Wi-Fi at a single desk problem. My laptop reconnects to the office Wi-Fi after sleep but takes longer than usual.
+10228,reporter,I noticed an issue involving email service outage for a group. Multiple people in our group are unable to access email at the same time.
+10034,reporter,The USB device problem started today. A USB headset is not detected on the first connection but appears after unplugging and reconnecting it.
+10038,reporter,The file thumbnail preview problem started today. The file explorer shows generic icons for some PDFs until I open each file once.
+10037,reporter,"I’m reporting a problem with file thumbnail preview. Thumbnail previews are missing for a folder of images, although the files themselves open normally."
+10277,reporter,I’m reporting a problem with security software disabled. Endpoint protection is reporting as disabled on several workstations even though the users did not change the setting.
+10073,reporter,I’m reporting a problem with browser cache. An internal site keeps showing an old logo until I clear the browser cache.
+10155,reporter,Please investigate the laptop performance problem. Applications are frequently showing 'not responding' for short periods during normal use.
+10344,reporter,"I noticed an issue involving company-wide authentication outage. The organization-wide login service is unavailable, preventing employees from accessing protected resources."
+10118,reporter,The MFA problem problem started today. The authentication app generates a code that the service rejects during sign-in.
+10253,reporter,I’m reporting a problem with application server degradation. The application server is responding so slowly that our team cannot complete normal transactions within the required time.
+10055,reporter,Please investigate the calendar formatting problem. Event colors reset for a few recurring meetings after synchronization.
+10271,reporter,"Please investigate the cloud storage permission failure problem. The cloud storage service is available, but our group cannot open the main shared workspace."
+10018,reporter,"The PDF and document software problem started today. My document editor is showing a formatting warning on one template, and I can work around it by copying the text."
+10238,reporter,The print server failure problem started today. Several office printers show the same connection error and no staff can submit normal print jobs.
+10058,reporter,The Wi-Fi at a single desk problem started today. The wireless signal is weak in my office while nearby desks have normal connectivity.
+10067,reporter,Please investigate the application tooltip problem. A tooltip stays visible after the cursor moves away until I click somewhere else.
+10024,reporter,I noticed an issue involving webcam. Video occasionally freezes for a second during calls while audio remains clear.
+10284,reporter,I noticed an issue involving database connection outage for a team. A shared database service has stopped accepting requests and our department cannot complete active work.
+10079,reporter,Please investigate the meeting plugin problem. The add-in shows a warning after startup and works after I reopen the email client.
+10361,reporter,I’m reporting a problem with distributed denial of service. A sustained external traffic flood is overwhelming the company's public services and legitimate users cannot reach the main site.
+10291,reporter,"Please investigate the mail relay issue problem. The mail relay is rejecting external delivery for many users, disrupting normal correspondence."
+10095,reporter,Please investigate the application theme problem. The application uses a different font size from my normal workstation settings.
+10248,reporter,"I noticed an issue involving lost company laptop. A company-issued machine has gone missing, and the device management console has not reported its location since it was last used."
+10151,reporter,Please investigate the remote desktop problem. The remote session works but applications inside it stop responding after I sign in.
+10158,reporter,The mail attachments problem started today. I can receive small files but larger attachments time out from my mail client.
+10348,reporter,I noticed an issue involving widespread email compromise. Multiple employee mailboxes have been taken over and the incident is spreading through the corporate email environment.
+10297,reporter,I’m reporting a problem with department Wi-Fi authentication. Several employees on the same floor are being rejected by Wi-Fi authentication even though wired connections still work.
+10170,reporter,The account provisioning problem started today. I was added to a team but still cannot access the application needed for the assignment.
+10272,reporter,I noticed an issue involving cloud storage permission failure. Users across the team can sign in but are denied access to the shared cloud repository.
+10382,reporter,The domain controller failure problem started today. The central directory servers have failed together and employees across the company cannot authenticate normally.
+10180,reporter,"I noticed an issue involving conference application. I can join meetings from the browser, but the managed desktop client fails for normal sessions."
+10311,reporter,Please investigate the confirmed data exfiltration problem. Logs show confirmed unauthorized extraction of company data from a protected server to an external system.
+10376,reporter,I noticed an issue involving security monitoring failure during incident. The security monitoring infrastructure has failed at the same time that a major incident is still unfolding.
+10338,reporter,The production database failure problem started today. A production database failure has stopped access to customer and operational records across the business platform.
+10087,reporter,Please investigate the desk phone handset problem. The phone display is dimmer than usual while call functionality still works.
+10255,reporter,Please investigate the application server degradation problem. The service remains reachable but processing is failing frequently enough to stop normal workflow.
+10211,reporter,Please investigate the business application outage problem. The core application used by our department is unavailable and routine processing has stopped.
+10021,reporter,I’m reporting a problem with webcam. The webcam image is slightly blurry in meetings even after I wipe the lens.
+10355,reporter,Please investigate the customer data exposure problem. An investigation found that a large customer dataset was exposed due to unauthorized changes to a production system.
+10051,reporter,Please investigate the email signature problem. A recent template change removed one line from my standard signature.
+10108,reporter,I noticed an issue involving mailbox access. I get an authentication error whenever the mail client attempts to connect to the mailbox.
+10336,reporter,I noticed an issue involving firewall infrastructure failure. A failure in the central firewall stack has interrupted connectivity for internal users and critical services.
+10126,reporter,The application crash problem started today. A business application crashes each time I submit a form with several attachments.
+10323,reporter,"Please investigate the identity infrastructure compromise problem. Core identity servers are affected by confirmed malicious activity, raising the risk of unauthorized access across the environment."
+10001,reporter,"I’m reporting a problem with office printer. The printer on my floor keeps pausing between pages, but I can use the second printer nearby."
+10400,reporter,I noticed an issue involving major branch connectivity loss. A major site is completely disconnected from corporate services and staff cannot continue normal network-dependent work.
+10395,reporter,"Please investigate the business continuity failure problem. The incident has affected primary and backup service paths, and core operations cannot be maintained."
+10020,reporter,"I noticed an issue involving PDF and document software. One document toolbar icon is missing after the latest update, but the same command is available from the menu."
+10352,reporter,I noticed an issue involving cloud tenant compromise. A confirmed compromise of the central cloud environment is affecting several business services at once.
+10183,reporter,Please investigate the server-hosted application problem. The application responds slowly from my workstation and several normal tasks are taking much longer.
+10082,reporter,The file association problem started today. My laptop stopped remembering the default viewer for PDF files.
+10117,reporter,"I’m reporting a problem with MFA problem. My multi-factor prompt is not reaching my registered device, so I cannot finish the login."
+10249,reporter,I’m reporting a problem with suspicious macro outbreak. Several users received the same document and security controls flagged a suspicious macro after it was opened on more than one workstation.
+10199,reporter,"Please investigate the local network authentication problem. I am connected to Wi-Fi, yet the workstation keeps rejecting access to one internal application."
+10064,reporter,"I noticed an issue involving mapped drive reconnect. The drive mapping is not restored after reboot, although the share itself can still be opened manually."
+10140,reporter,I noticed an issue involving printer access. My workstation lost the department printer after an update and reinstalling it from the server does not work.
+10094,reporter,The application theme problem started today. Text in one older application is difficult to read because its theme ignores the system setting.
+10033,reporter,"I’m reporting a problem with USB device. One USB port on my docking station intermittently drops a flash drive, while the other ports work."
+10224,reporter,I noticed an issue involving malware detected on one endpoint. The antivirus console reported a malicious file on my workstation and the machine has been restricted from the network.
+10050,reporter,"The email signature problem started today. The signature logo is too large in sent messages, while the text remains correct."
+10342,reporter,The company-wide authentication outage problem started today. The identity service is down and users in multiple departments are being unable to authenticate to business systems.
+10015,reporter,Please investigate the browser display problem. One internal page keeps showing an old layout until I clear the browser cache.
+10031,reporter,Please investigate the software shortcut problem. The application shortcut only works after the program window has been clicked first.
+10235,reporter,"Please investigate the authentication service disruption problem. The login service is intermittently refusing valid users across our team, preventing access to key applications."
+10332,reporter,I noticed an issue involving backup infrastructure attack. Backup servers are under confirmed malicious activity and essential recovery copies are being affected.
+10086,reporter,The desk phone handset problem started today. The desk phone takes a few seconds to register after a restart.
+10066,reporter,The application tooltip problem started today. Help text in one application is cut off when the window is resized.
+10109,reporter,I’m reporting a problem with account lockout. My account is locked after several failed sign-in attempts and I cannot get back into the application.
+10069,reporter,"I’m reporting a problem with local audio driver. The laptop audio device disappears once after waking from sleep, and a restart brings it back."
+10256,reporter,I noticed an issue involving application server degradation. Several teams are reporting severe delays when submitting work to the application server.
+10084,reporter,I noticed an issue involving file association. One image format now opens in the browser instead of the image viewer.
+10044,reporter,I noticed an issue involving system notification. A non-urgent update reminder keeps returning during the day and is distracting.
+10003,reporter,Please investigate the office printer problem. The printer is producing faded text on a few pages while other output looks normal.
+10112,reporter,I noticed an issue involving account lockout. My account remains locked even after I stopped entering credentials and tried again later.
+10189,reporter,"I’m reporting a problem with authentication sync. My account changes are taking a long time to reach the application, so the old sign-in details are still being used."
+10219,reporter,Please investigate the suspected account compromise problem. I noticed an unfamiliar active session on my account and cannot explain how it was created.
+10295,reporter,Please investigate the service restart loop problem. Users are being disconnected because the same backend service is cycling between running and stopped states.
+10237,reporter,I’m reporting a problem with print server failure. Printers across our floor stopped accepting jobs after the central print service became unavailable.
+10132,reporter,I noticed an issue involving software installation. The software package downloads successfully but refuses to finish the installation on my laptop.
+10380,reporter,I noticed an issue involving mass endpoint lockdown. Many workstations have been automatically cut off from the network because of a confirmed threat spreading across the environment.
+10399,reporter,"Please investigate the major branch connectivity loss problem. The branch has lost its primary and backup network connections, leaving users unable to reach hosted business services."
+10060,reporter,"I noticed an issue involving Wi-Fi at a single desk. The wireless connection slows down near one corner of the room, but moving closer to the access point fixes it."
+10121,reporter,"I’m reporting a problem with VPN for one employee. I cannot establish the remote access connection from my laptop, which is preventing me from reaching internal systems from home."
+10006,reporter,"The desktop monitor problem started today. The monitor flickers for a few seconds when I open certain windows, but I can continue working."
+10056,reporter,I noticed an issue involving calendar formatting. The monthly calendar takes a refresh before newly created events appear.
+10017,reporter,I’m reporting a problem with PDF and document software. The PDF viewer opens slowly for large files but eventually loads them without errors.
+10279,reporter,Please investigate the security software disabled problem. Several managed endpoints suddenly show that their malware protection is inactive.
+10363,reporter,Please investigate the distributed denial of service problem. A large-scale traffic attack has made the primary internet-facing service unavailable to normal users.
+10391,reporter,Please investigate the mass credential theft problem. The security team has confirmed that a large number of corporate credentials were captured during the attack.
+10321,reporter,I’m reporting a problem with identity infrastructure compromise. Security responders have confirmed unauthorized changes to the organization's central identity infrastructure.
+10269,reporter,I’m reporting a problem with cloud storage permission failure. A shared cloud workspace used by our department is returning access errors for several users.
+10120,reporter,I noticed an issue involving MFA problem. The account works from one browser but the MFA challenge fails consistently from my workstation.
+10287,reporter,Please investigate the remote authentication gateway problem. Several staff members can connect to the remote access entry point but cannot complete authentication.
+10101,reporter,I’m reporting a problem with email sending. Messages from my mailbox are staying in the outbox for several minutes before they send.
+10262,reporter,The wireless outage for a floor problem started today. Most wireless users on one floor are disconnected and cannot reconnect to the office network.
+10148,reporter,I noticed an issue involving shared drive missing. I can open other team shares but the folder for my current project is unavailable.
+10147,reporter,"Please investigate the shared drive missing problem. The file server responds, but one team share returns an error when I open it."
+10346,reporter,"The widespread email compromise problem started today. Several corporate mailboxes are confirmed compromised, with attacker activity observed across the mail environment."
+10042,reporter,The system notification problem started today. A desktop notification appears after every restart about a setting I do not use.
+10254,reporter,The application server degradation problem started today. Users across the department are experiencing repeated timeouts from the same server-hosted business system.

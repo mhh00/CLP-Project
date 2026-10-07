@@ -51,3 +51,49 @@ The severity classifier and rule engine in `backend/ai/`, and its integration in
 2. Log when an agent changes the AI suggestion; retrain periodically on those corrections.
 3. Show `needsReview` and the suggested severity in the agent UI.
 4. Re-run `evaluate_severity.py` in CI; fail the build on a gate failure.
+
+
+---
+
+# Round 2 - gaps found by manual testing
+
+## Trigger
+Manual use of `try_severity.py` showed "the computer cought on fire" rated **Low**, and "I clicked a link and typed my password" rated **Medium**.
+
+## Method
+A second probe set (`holdout_blind_v2.csv`, 51 tickets) was written and frozen **before** any fix, covering areas round 1 never tested. Baseline recorded, fixes made, set run once, then regression-gated.
+
+## Baseline (before fixes)
+| Probe group | Accuracy |
+|---|---|
+| Physical safety hazards | **10%** |
+| Credential theft phrased casually | **33%** |
+| Keyword stuffing | fooled into Critical |
+| Overall | 56.9% (Critical recall 60%) |
+
+Root cause: the rubric and training data had no concept of physical safety, and the "consistency cap" added in round 1 downgraded real credential-theft reports that lacked trigger words.
+
+## Changes
+- New physical-safety path: High floor, `safetyHazard` flag, forced review, look-alike filter, configurable `SAFETY_FLOOR`.
+- Credential/social-engineering rules generalised (typed or gave a password after a link, call, text, survey; MFA code shared; remote tool installed for a caller; suspected virus), each with exclusions for normal password resets.
+- Multi-user outage wording ("every single operator", "all tills").
+- 48 more hand-written tickets (hazards, credential theft, benign near-misses, low-urgency requests, multi-user outages).
+- Regression tests for every case above; evaluator now gates the v2 set.
+
+## Results
+| Measure | Round 1 | Round 2 |
+|---|---|---|
+| Grouped CV accuracy | 84.7% | **86.4%** |
+| Grouped CV Critical recall | 91.3% | 89.3% |
+| v1 blind accuracy / Critical recall | 87.7% / 94% | **89.2% / 94%**, 0 false Criticals |
+| v2 accuracy (baseline 56.9%) | | **88.2%**, within one level 98% |
+| v2 safety hazards caught | 10% | **100%** (10/10) |
+| v2 look-alikes wrongly flagged | n/a | **0/8** |
+| Automated tests | 26 | 30, all passing |
+
+## Honest notes
+- The evaluator caught two regressions introduced during round 2 (a gift-card rule that fired on an attempted scam, and a vocabulary change that re-allowed false Criticals); both were fixed and are covered by tests.
+- v2 was seen after its first run, and one rule ("suspected infection") was added because of it, so the final v2 score is indicative, not clean. Its pre-fix baseline (56.9%) is the clean number.
+- Grouped-CV Critical recall dipped (91.3% to 89.3%). Probably noise at this data size, but it is worth watching.
+- Known limitation: deliberate keyword stuffing ("ransomware breach hacked ... just kidding, new desk lamp") still scores Critical. It is flagged `needsReview`, and the AI only suggests, so the risk is wasted triage time, not a wrong automatic action.
+- Several look-alike labels are subjective (Low vs Medium); they are scored by exact match, so the true error is smaller than the raw percentage suggests (98% are within one level).

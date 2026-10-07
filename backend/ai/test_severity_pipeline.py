@@ -42,7 +42,7 @@ class ModelLoading(unittest.TestCase):
 
 class OutputContract(unittest.TestCase):
     REQUIRED = {"severity", "modelSeverity", "confidence", "ruleApplied", "ruleSeverity",
-                "ruleName", "needsReview", "rubricVersion", "modelVersion"}
+                "ruleName", "needsReview", "safetyHazard", "rubricVersion", "modelVersion"}
 
     def test_keys_and_ranges(self):
         r = predict_severity("Laptop slow", "My laptop is slow and delays my work")
@@ -102,6 +102,67 @@ class SafetyRules(unittest.TestCase):
         for text in self.HIGH:
             with self.subTest(text=text):
                 self.assertGreaterEqual(SEVERITY_ORDER[predict_severity("x", text)["severity"]], SEVERITY_ORDER["High"])
+                self.assertNotEqual(predict_severity("x", text)["severity"], "Critical")
+
+
+class PhysicalSafety(unittest.TestCase):
+    """Fire, smoke, shock, swollen batteries, water near equipment must never be routine."""
+
+    HAZARDS = [
+        "the computer cought on fire",
+        "Computer is on fire and is not working",
+        "There is smoke coming out of my laptop charger.",
+        "A strong burning smell is coming from the printer.",
+        "My laptop battery has swollen and the trackpad is lifting.",
+        "Sparks flew out of the power strip when I plugged in my monitor.",
+        "I got an electric shock when I touched my docking station.",
+        "Water is dripping from the ceiling onto the server rack.",
+    ]
+
+    LOOKALIKES = [
+        "Please open port 8443 on the firewall for the new app.",
+        "The smoke test for the release failed on staging.",
+        "Will tomorrow's fire drill clash with the Wi-Fi maintenance window?",
+        "How do I burn a DVD of the training videos?",
+        "Please add the fire extinguisher check to the facilities schedule.",
+        "There is no smoke and no fire, the alarm was a false alarm.",
+    ]
+
+    def test_hazards_are_flagged_high_and_reviewed(self):
+        for text in self.HAZARDS:
+            with self.subTest(text=text):
+                r = predict_severity("Hazard", text)
+                self.assertTrue(r["safetyHazard"])
+                self.assertGreaterEqual(SEVERITY_ORDER[r["severity"]], SEVERITY_ORDER["High"])
+                self.assertTrue(r["needsReview"])
+
+    def test_lookalikes_are_not_hazards(self):
+        for text in self.LOOKALIKES:
+            with self.subTest(text=text):
+                self.assertFalse(predict_severity("Question", text)["safetyHazard"])
+
+
+class CredentialTheftWithoutKeywords(unittest.TestCase):
+    CRITICAL = [
+        "I clicked a link in an email and typed my password",
+        "A man at the front desk asked for my login to fix the printer and I gave it to him.",
+        "Someone texted asking for the six digit code from my phone and I sent it.",
+        "A website survey asked for my work email and password to claim a prize and I entered them.",
+        "I think my computer has a virus, there are pop-ups everywhere and files are going missing.",
+    ]
+    NORMAL = [
+        "I clicked the reset password link and typed my new password, it said success.",
+        "I typed my password wrong three times and now I'm locked out of my laptop.",
+    ]
+
+    def test_critical(self):
+        for text in self.CRITICAL:
+            with self.subTest(text=text):
+                self.assertEqual(predict_severity("x", text)["severity"], "Critical")
+
+    def test_normal_password_tickets_are_not_critical(self):
+        for text in self.NORMAL:
+            with self.subTest(text=text):
                 self.assertNotEqual(predict_severity("x", text)["severity"], "Critical")
 
 
