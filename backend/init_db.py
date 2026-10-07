@@ -32,7 +32,7 @@ PERMISSIONS = {
 }
 
 
-def initialize_database(create_default_admin=False):
+def initialize_database():
 
     db.create_all()
 
@@ -141,39 +141,35 @@ def initialize_database(create_default_admin=False):
 
 
     # -----------------------------------------------------
-    # CREATE DEFAULT ADMIN ON A FRESH DATABASE
+    # CREATE DEFAULT ADMIN WHEN THE DATABASE HAS NO USERS
     # -----------------------------------------------------
 
-    if create_default_admin:
-
-        existing_admin = db.session.execute(
-            db.select(User).where(
-                User.username == "admin"
-            )
-        ).scalar_one_or_none()
+    has_users = db.session.execute(
+        db.select(User.id).limit(1)
+    ).first() is not None
 
 
-        if existing_admin is None:
+    if not has_users:
 
-            admin = User(
-                username="admin",
-                email="admin@localhost",
-                password_hash=generate_password_hash(
-                    "admin"
-                ),
-                role=roles["Administrator"],
-                is_active=True
-            )
+        admin = User(
+            username="admin",
+            email="admin@localhost",
+            password_hash=generate_password_hash(
+                "admin"
+            ),
+            role=roles["Administrator"],
+            is_active=True
+        )
 
-            db.session.add(admin)
+        db.session.add(admin)
 
 
     db.session.commit()
 
 
-    if create_default_admin:
+    if not has_users:
 
-        print("Fresh database initialized.")
+        print("Database contained no users.")
         print("Default administrator created: admin / admin")
     else:
 
@@ -186,6 +182,4 @@ if __name__ == "__main__":
 
     with app.app_context():
 
-        initialize_database(
-            create_default_admin=False
-        )
+        initialize_database()
