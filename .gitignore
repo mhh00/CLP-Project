@@ -19,3 +19,5 @@ backend/instance/
 
 # AI training data and generated model artifacts
 backend/ai/models/*.joblib
+# Generated live ticket training exports (may contain real ticket text)
+backend/ai/data/generated/
