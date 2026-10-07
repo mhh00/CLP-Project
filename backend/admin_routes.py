@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, Response, jsonify, request
 
@@ -10,7 +10,7 @@ from extensions import db
 from models import User, Role, Ticket, AuditLog
 
 from auth import get_user_from_session, is_admin_reauthenticated
-from audit_utils import create_audit_log
+from audit_utils import create_audit_log, archive_old_audit_logs
 
 
 admin_bp = Blueprint(
@@ -1138,9 +1138,159 @@ def reset_password(
     }), 200
 
 
+
+# =========================================================
+# AUDIT LOG HELPERS
+# =========================================================
+
+AUDIT_CATEGORY_ACTIONS = {
+    "Authentication": {
+        "Login Successful",
+        "Login Failed",
+        "Logout",
+        "Password Changed",
+        "Admin Reauthentication Successful",
+        "Admin Reauthentication Failed"
+    },
+    "Tickets": {
+        "Ticket Created",
+        "Ticket Assignment Changed",
+        "Ticket Status Changed",
+        "Ticket Priority Changed",
+        "AI Severity Suggested",
+        "AI Severity Prediction Failed",
+        "Comment Added",
+        "Attachment Uploaded"
+    },
+    "Users": {
+        "User Created",
+        "User Updated",
+        "User Status Changed",
+        "Password Reset"
+    },
+    "Admin": {
+        "Admin Action Authentication Failed",
+        "Audit Logs Exported"
+    }
+}
+
+
+AUDIT_ACTION_CATEGORY = {
+    action: category
+    for category, actions in AUDIT_CATEGORY_ACTIONS.items()
+    for action in actions
+}
+
+
+def get_audit_category(action):
+    return AUDIT_ACTION_CATEGORY.get(
+        action,
+        "Admin"
+    )
+
+
+def serialize_audit_log(log):
+    return {
+        "id": log.id,
+        "username": (
+            log.user.username
+            if log.user
+            else "Unknown"
+        ),
+        "role": (
+            log.user.role.name
+            if log.user and log.user.role
+            else "Unknown"
+        ),
+        "action": log.action,
+        "category": get_audit_category(
+            log.action
+        ),
+        "details": log.details,
+        "ipAddress": log.ip_address,
+        "userAgent": log.user_agent,
+        "createdAt": (
+            log.created_at.isoformat()
+            if log.created_at
+            else None
+        )
+    }
+
+
+def group_audit_logs(logs):
+    groups = []
+
+    for log in logs:
+
+        serialized = serialize_audit_log(log)
+
+        is_failure = (
+            "failed"
+            in str(log.action).lower()
+        )
+
+        if groups:
+
+            current_group = groups[-1]
+
+            if (
+                is_failure
+                and current_group["_isFailure"]
+                and current_group["action"] == serialized["action"]
+                and current_group["username"] == serialized["username"]
+                and current_group["role"] == serialized["role"]
+                and current_group["ipAddress"] == serialized["ipAddress"]
+                and current_group["category"] == serialized["category"]
+            ):
+
+                current_group["entries"].append(
+                    serialized
+                )
+
+                continue
+
+        groups.append({
+            **serialized,
+            "_isFailure": is_failure,
+            "entries": [
+                serialized
+            ]
+        })
+
+    for group in groups:
+
+        entries = group.pop("entries")
+        group.pop("_isFailure", None)
+
+        group["count"] = len(entries)
+        group["grouped"] = len(entries) > 1
+
+        if group["grouped"]:
+
+            group["groupKey"] = (
+                str(entries[-1]["id"]) +
+                "-" +
+                str(entries[0]["id"])
+            )
+
+            group["details"] = (
+                str(len(entries)) +
+                " repeated failure events. Click to expand."
+            )
+
+            group["entries"] = entries
+
+        else:
+
+            group["groupKey"] = None
+
+    return groups
+
+
 # =========================================================
 # AUDIT LOGS
 # =========================================================
+
 
 @admin_bp.route(
     "/audit-logs",
@@ -1150,7 +1300,6 @@ def list_audit_logs():
 
     admin = get_sensitive_admin_user()
 
-
     if admin is None:
 
         return jsonify({
@@ -1158,33 +1307,51 @@ def list_audit_logs():
             "message": "Administrator access required."
         }), 403
 
-
     try:
-        page = int(request.args.get("page", 1))
+        page = int(
+            request.args.get(
+                "page",
+                1
+            )
+        )
     except (TypeError, ValueError):
         page = 1
 
-
     try:
-        per_page = int(request.args.get("perPage", 20))
+        per_page = int(
+            request.args.get(
+                "perPage",
+                20
+            )
+        )
     except (TypeError, ValueError):
         per_page = 20
 
-
     page = max(page, 1)
-    per_page = min(max(per_page, 1), 50)
-
+    per_page = min(
+        max(per_page, 1),
+        50
+    )
 
     search = request.args.get(
         "search",
         ""
     ).strip()
 
-    action = request.args.get(
-        "action",
+    category = request.args.get(
+        "category",
         ""
     ).strip()
 
+    archived_count = archive_old_audit_logs()
+
+    if archived_count:
+        db.session.commit()
+
+    retention_cutoff = (
+        datetime.now(timezone.utc) -
+        timedelta(days=90)
+    )
 
     query = (
         db.select(AuditLog)
@@ -1192,8 +1359,10 @@ def list_audit_logs():
             User,
             AuditLog.user_id == User.id
         )
+        .where(
+            AuditLog.created_at >= retention_cutoff
+        )
     )
-
 
     if search:
 
@@ -1208,73 +1377,73 @@ def list_audit_logs():
             )
         )
 
+    if category:
 
-    if action:
-
-        query = query.where(
-            AuditLog.action == action
+        category_actions = AUDIT_CATEGORY_ACTIONS.get(
+            category
         )
 
+        if category_actions is None:
 
-    total = db.session.scalar(
-        db.select(
-            func.count()
-        ).select_from(
-            query.subquery()
-        )
-    ) or 0
+            return jsonify({
+                "success": False,
+                "message": "Invalid audit category."
+            }), 400
 
+        if category == "Admin":
 
-    logs = db.session.scalars(
+            all_mapped_actions = set(
+                AUDIT_ACTION_CATEGORY.keys()
+            )
+
+            query = query.where(
+                ~AuditLog.action.in_(
+                    all_mapped_actions
+                )
+            )
+
+        else:
+
+            query = query.where(
+                AuditLog.action.in_(
+                    category_actions
+                )
+            )
+
+    raw_logs = db.session.scalars(
         query
         .order_by(
             AuditLog.created_at.desc(),
             AuditLog.id.desc()
         )
-        .offset(
-            (page - 1) * per_page
-        )
-        .limit(
-            per_page
-        )
     ).all()
 
+    grouped_logs = group_audit_logs(
+        raw_logs
+    )
+
+    total = len(
+        grouped_logs
+    )
+
+    start = (
+        (page - 1) *
+        per_page
+    )
+
+    page_logs = grouped_logs[
+        start:start + per_page
+    ]
 
     total_pages = max(
         1,
-        (total + per_page - 1) // per_page
+        (total + per_page - 1) //
+        per_page
     )
-
 
     return jsonify({
         "success": True,
-
-        "logs": [
-            {
-                "id": log.id,
-                "username": (
-                    log.user.username
-                    if log.user
-                    else "Unknown"
-                ),
-                "role": (
-                    log.user.role.name
-                    if log.user and log.user.role
-                    else "Unknown"
-                ),
-                "action": log.action,
-                "details": log.details,
-                "ipAddress": log.ip_address,
-                "userAgent": log.user_agent,
-                "createdAt": (
-                    log.created_at.isoformat()
-                    if log.created_at
-                    else None
-                )
-            }
-            for log in logs
-        ],
-
+        "logs": page_logs,
         "pagination": {
             "page": page,
             "perPage": per_page,
@@ -1282,6 +1451,9 @@ def list_audit_logs():
             "totalPages": total_pages,
             "hasPrevious": page > 1,
             "hasNext": page < total_pages
+        },
+        "retention": {
+            "onlineDays": 90
         }
     }), 200
 
@@ -1327,17 +1499,30 @@ def export_audit_logs():
         ""
     ).strip()
 
-    action = request.args.get(
-        "action",
+    category = request.args.get(
+        "category",
         ""
     ).strip()
 
+
+    archived_count = archive_old_audit_logs()
+
+    if archived_count:
+        db.session.commit()
+
+    retention_cutoff = (
+        datetime.now(timezone.utc) -
+        timedelta(days=90)
+    )
 
     query = (
         db.select(AuditLog)
         .outerjoin(
             User,
             AuditLog.user_id == User.id
+        )
+        .where(
+            AuditLog.created_at >= retention_cutoff
         )
     )
 
@@ -1356,11 +1541,38 @@ def export_audit_logs():
         )
 
 
-    if action:
+    if category:
 
-        query = query.where(
-            AuditLog.action == action
+        category_actions = AUDIT_CATEGORY_ACTIONS.get(
+            category
         )
+
+        if category_actions is None:
+
+            return jsonify({
+                "success": False,
+                "message": "Invalid audit category."
+            }), 400
+
+        if category == "Admin":
+
+            all_mapped_actions = set(
+                AUDIT_ACTION_CATEGORY.keys()
+            )
+
+            query = query.where(
+                ~AuditLog.action.in_(
+                    all_mapped_actions
+                )
+            )
+
+        else:
+
+            query = query.where(
+                AuditLog.action.in_(
+                    category_actions
+                )
+            )
 
 
     logs = db.session.scalars(
@@ -1434,6 +1646,7 @@ def export_audit_logs():
             f"Date & Time: {created_at}",
             f"User: {export_text(username)}",
             f"Role: {export_text(role)}",
+            f"Category: {export_text(get_audit_category(log.action))}",
             f"Action: {export_text(log.action)}",
             f"Details: {export_text(log.details)}",
             f"IP Address: {export_text(log.ip_address)}",
