@@ -408,11 +408,6 @@ function renderAISeverity(ticket) {
             "aiOverrideNote"
         );
 
-    const modelVersion =
-        document.getElementById(
-            "aiModelVersion"
-        );
-
     if (severityBadge) {
         severityBadge.textContent =
             prediction.severity;
@@ -441,12 +436,6 @@ function renderAISeverity(ticket) {
         overrideNote.hidden =
             ticket.priority ===
             prediction.severity;
-    }
-
-    if (modelVersion) {
-        modelVersion.textContent =
-            prediction.modelVersion ||
-            "Unknown";
     }
 
     panel.hidden = false;
