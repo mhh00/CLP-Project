@@ -211,13 +211,6 @@ function setupTicketForm() {
                 .value;
 
 
-            const priority =
-                document.getElementById(
-                    "priority"
-                )
-                .value;
-
-
             const issue =
                 description
                     .value
@@ -227,7 +220,6 @@ function setupTicketForm() {
             if (
                 !title ||
                 !category ||
-                !priority ||
                 !issue
             ) {
 
@@ -252,12 +244,6 @@ function setupTicketForm() {
             formData.append(
                 "category",
                 category
-            );
-
-
-            formData.append(
-                "priority",
-                priority
             );
 
 

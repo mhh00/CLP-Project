@@ -336,6 +336,7 @@ function getTicketRealtimeFingerprint(
         assignedAgentId: ticket.assignedAgentId,
         comments: ticket.comments,
         history: ticket.history,
+        aiPrediction: ticket.aiPrediction,
         attachment: ticket.attachment
             ? {
                 name: ticket.attachment.name,
@@ -348,6 +349,107 @@ function getTicketRealtimeFingerprint(
             : null
     });
 
+}
+
+
+/* =========================================================
+   AI SEVERITY
+========================================================= */
+
+function renderAISeverity(ticket) {
+
+    const panel =
+        document.getElementById(
+            "aiSeverityPanel"
+        );
+
+    if (!panel) {
+        return;
+    }
+
+    const prediction =
+        ticket &&
+        ticket.aiPrediction;
+
+    const allowedSeverities = new Set([
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+    ]);
+
+    if (
+        !prediction ||
+        !allowedSeverities.has(
+            prediction.severity
+        )
+    ) {
+        panel.hidden = true;
+        return;
+    }
+
+    const severityBadge =
+        document.getElementById(
+            "aiSeverityBadge"
+        );
+
+    const confidence =
+        document.getElementById(
+            "aiConfidence"
+        );
+
+    const reviewNote =
+        document.getElementById(
+            "aiReviewNote"
+        );
+
+    const overrideNote =
+        document.getElementById(
+            "aiOverrideNote"
+        );
+
+    const modelVersion =
+        document.getElementById(
+            "aiModelVersion"
+        );
+
+    if (severityBadge) {
+        severityBadge.textContent =
+            prediction.severity;
+
+        severityBadge.className =
+            "ai-severity-badge " +
+            prediction.severity.toLowerCase();
+    }
+
+    if (confidence) {
+        const score =
+            Number(prediction.confidence);
+
+        confidence.textContent =
+            Number.isFinite(score)
+                ? `${(score * 100).toFixed(1)}% confidence`
+                : "Confidence unavailable";
+    }
+
+    if (reviewNote) {
+        reviewNote.hidden =
+            prediction.needsReview !== true;
+    }
+
+    if (overrideNote) {
+        overrideNote.hidden =
+            ticket.priority ===
+            prediction.severity;
+    }
+
+    if (modelVersion) {
+        modelVersion.textContent =
+            prediction.modelVersion ||
+            "Unknown";
+    }
+
+    panel.hidden = false;
 }
 
 
@@ -636,6 +738,11 @@ async function renderTicketDetails() {
             ticket
         );
 
+
+        renderAISeverity(
+            ticket
+        );
+
         updateTimeline(
             ticket
         );
@@ -893,6 +1000,11 @@ async function refreshTicketDetailsRealtime() {
 
 
     renderActivity(
+        ticket
+    );
+
+
+    renderAISeverity(
         ticket
     );
 
