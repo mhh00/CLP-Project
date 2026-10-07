@@ -1610,7 +1610,7 @@ def export_audit_logs():
         "",
         "FILTERS",
         f"Search: {export_text(search) if search else 'All'}",
-        f"Action: {export_text(action) if action else 'All actions'}",
+        f"Category: {export_text(category) if category else 'All categories'}",
         "",
         "=" * 80,
         ""
@@ -1669,8 +1669,8 @@ def export_audit_logs():
             f"Exported {len(logs)} audit log entries "
             f"to TXT. Search filter used: "
             f"{'Yes' if search else 'No'}; "
-            f"Action filter: "
-            f"'{export_text(action) if action else 'All actions'}'."
+            f"Category filter: "
+            f"'{export_text(category) if category else 'All categories'}'."
         )
     )
 
