@@ -1099,11 +1099,6 @@ async function refreshTicketDetailsRealtime() {
         supportFormState
     ) {
 
-        const statusSelect =
-            document.getElementById(
-                "supportStatus"
-            );
-
         const prioritySelect =
             document.getElementById(
                 "supportPriority"
@@ -1113,12 +1108,6 @@ async function refreshTicketDetailsRealtime() {
             document.getElementById(
                 "supportAgent"
             );
-
-
-        if (statusSelect) {
-            statusSelect.value =
-                ticket.status;
-        }
 
 
         if (prioritySelect) {
@@ -1142,11 +1131,6 @@ async function refreshTicketDetailsRealtime() {
 
 
         supportFormState.initial = {
-
-            status:
-                statusSelect
-                    ? statusSelect.value
-                    : "",
 
             priority:
                 prioritySelect
