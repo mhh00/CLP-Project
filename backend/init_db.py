@@ -1,4 +1,5 @@
 from werkzeug.security import generate_password_hash
+from sqlalchemy import text
 
 from extensions import db
 from models import (
@@ -35,6 +36,57 @@ PERMISSIONS = {
 def initialize_database():
 
     db.create_all()
+
+    # Keep older databases compatible with the current AuditLog model.
+    audit_log_columns = {
+        column["name"]
+        for column in db.inspect(db.engine).get_columns("audit_logs")
+    }
+
+    with db.engine.begin() as connection:
+
+        if "username_snapshot" not in audit_log_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE audit_logs "
+                    "ADD COLUMN username_snapshot VARCHAR(50)"
+                )
+            )
+            print("[OK] Added username_snapshot column to audit_logs.")
+
+        if "role_snapshot" not in audit_log_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE audit_logs "
+                    "ADD COLUMN role_snapshot VARCHAR(50)"
+                )
+            )
+            print("[OK] Added role_snapshot column to audit_logs.")
+
+        connection.execute(
+            text(
+                "UPDATE audit_logs "
+                "SET username_snapshot = ("
+                    "SELECT username FROM users WHERE users.id = audit_logs.user_id"
+                ") "
+                "WHERE username_snapshot IS NULL "
+                "AND user_id IS NOT NULL"
+            )
+        )
+
+        connection.execute(
+            text(
+                "UPDATE audit_logs "
+                "SET role_snapshot = ("
+                    "SELECT roles.name "
+                    "FROM users "
+                    "JOIN roles ON roles.id = users.role_id "
+                    "WHERE users.id = audit_logs.user_id"
+                ") "
+                "WHERE role_snapshot IS NULL "
+                "AND user_id IS NOT NULL"
+            )
+        )
 
     AuditLogArchive.__table__.create(
         bind=db.engine,
