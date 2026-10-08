@@ -1518,6 +1518,43 @@ def update_ticket(
 
 
     # -----------------------------------------------------
+    # CLOSED TICKET PROTECTION
+    # -----------------------------------------------------
+    # Closed tickets cannot receive communication or ordinary
+    # metadata changes. IT Support / Administrators can only
+    # reopen a closed ticket by moving it to In Progress.
+    if ticket.status == "Closed":
+
+        non_status_fields = {
+            field
+            for field in data
+            if field != "status"
+        }
+
+        requested_status = str(
+            data.get("status", "")
+        ).strip()
+
+        if non_status_fields:
+            return jsonify({
+                "success": False,
+                "message": (
+                    "Closed tickets cannot be modified or "
+                    "receive further communication."
+                )
+            }), 409
+
+        if requested_status != "In Progress":
+            return jsonify({
+                "success": False,
+                "message": (
+                    "A closed ticket can only be reopened "
+                    "by IT Support or an Administrator."
+                )
+            }), 400
+
+
+    # -----------------------------------------------------
     # STATUS
     # -----------------------------------------------------
 
@@ -1545,7 +1582,8 @@ def update_ticket(
         allowed_statuses = {
             "Open",
             "In Progress",
-            "Resolved"
+            "Resolved",
+            "Closed"
         }
 
 
@@ -1560,7 +1598,65 @@ def update_ticket(
         old_status = ticket.status
 
 
+        # -------------------------------------------------
+        # ENFORCE THE TICKET WORKFLOW
+        # -------------------------------------------------
+        valid_transitions = {
+            "Open": {
+                "Open",
+                "In Progress"
+            },
+            "In Progress": {
+                "In Progress",
+                "Resolved"
+            },
+            "Resolved": {
+                "Resolved",
+                "Closed",
+                "In Progress"
+            },
+            "Closed": {
+                "In Progress"
+            }
+        }
 
+
+        if new_status not in valid_transitions.get(
+            old_status,
+            {old_status}
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": (
+                    f"Ticket cannot move directly from "
+                    f"'{old_status}' to '{new_status}'."
+                )
+            }), 400
+
+
+        # A resolution note is required when support/admin
+        # marks the ticket as Resolved.
+        if (
+            new_status == "Resolved"
+            and old_status != "Resolved"
+        ):
+
+            resolution_note = str(
+                data.get("comment", "")
+                or ""
+            ).strip()
+
+            if not resolution_note:
+
+                return jsonify({
+                    "success": False,
+                    "code": "RESOLUTION_NOTE_REQUIRED",
+                    "message": (
+                        "A resolution note is required before "
+                        "marking the ticket as Resolved."
+                    )
+                }), 400
 
 
         if old_status != new_status:
@@ -1625,10 +1721,14 @@ def update_ticket(
                 )
 
             elif (
-                old_status == "Resolved"
-                and new_status != "Resolved"
+                new_status == "In Progress"
+                and old_status in {
+                    "Resolved",
+                    "Closed"
+                }
             ):
 
+                # Reopening clears the previous resolution timestamp.
                 ticket.resolved_at = None
 
 
@@ -2047,6 +2147,17 @@ def add_comment(
             "success": False,
             "message": "You do not have access to this ticket."
         }), 403
+
+
+    if ticket.status == "Closed":
+
+        return jsonify({
+            "success": False,
+            "message": (
+                "Closed tickets do not allow further communication. "
+                "Please open a new ticket for further assistance."
+            )
+        }), 409
 
 
     data = request.get_json(
