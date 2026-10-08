@@ -43,6 +43,11 @@ function openTicketUserModal(
             "ticketUserEmail"
         );
 
+    const phone =
+        document.getElementById(
+            "ticketUserPhone"
+        );
+
     const office =
         document.getElementById(
             "ticketUserOffice"
