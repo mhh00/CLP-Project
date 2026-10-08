@@ -846,13 +846,6 @@ def serialize_ticket(ticket, viewer=None):
             )
         )
 
-        response["canRunAIAssessment"] = bool(
-            has_permission(
-                viewer,
-                "tickets.update"
-            )
-        )
-
     return response
 
 
@@ -1894,6 +1887,14 @@ def record_ai_feedback(
             return jsonify({
                 "success": False,
                 "message": "Choose a valid corrected priority."
+            }), 400
+
+
+        if corrected_priority == ai_priority:
+
+            return jsonify({
+                "success": False,
+                "message": "The corrected priority must be different from the AI prediction."
             }), 400
 
 
