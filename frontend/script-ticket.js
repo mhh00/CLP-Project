@@ -493,8 +493,21 @@ function renderAIFeedback(ticket) {
             "aiReviewedNote"
         );
 
+    const reviewedFromHistory =
+        Array.isArray(ticket.history) &&
+        ticket.history.some(
+            item =>
+                item &&
+                [
+                    "Priority Confirmed",
+                    "AI Feedback Correct",
+                    "AI Feedback Incorrect"
+                ].includes(item.action)
+        );
+
     const reviewed =
-        ticket.priorityReviewed === true;
+        ticket.priorityReviewed === true ||
+        reviewedFromHistory;
 
     const canFeedback =
         ticket.canConfirmPriority === true &&
@@ -503,6 +516,16 @@ function renderAIFeedback(ticket) {
     if (reviewedNote) {
         reviewedNote.hidden =
             !reviewed;
+    }
+
+    if (correctButton) {
+        correctButton.hidden =
+            reviewed;
+    }
+
+    if (incorrectButton) {
+        incorrectButton.hidden =
+            reviewed;
     }
 
     if (!row) {
