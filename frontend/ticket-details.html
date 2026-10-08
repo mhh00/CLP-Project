@@ -534,12 +534,20 @@
 
                     <div class="ai-severity-summary">
 
-                        <span
-                            id="aiSeverityBadge"
-                            class="ai-severity-badge"
-                        >
-                            —
-                        </span>
+                        <div class="ai-severity-heading">
+
+                            <span class="ai-label">
+                                Suggested Priority
+                            </span>
+
+                            <span
+                                id="aiSeverityBadge"
+                                class="ai-severity-badge"
+                            >
+                                —
+                            </span>
+
+                        </div>
 
                         <span
                             id="aiConfidence"
@@ -552,11 +560,44 @@
 
 
                     <p
+                        id="aiAssessmentUnavailable"
+                        class="ai-note ai-assessment-unavailable"
+                        hidden
+                    >
+                        No AI assessment has been generated for this ticket yet.
+                    </p>
+
+
+                    <div
+                        id="aiAssessmentDetails"
+                        class="ai-assessment-details"
+                        hidden
+                    >
+
+                        <div class="ai-assessment-item">
+                            <span>Model version</span>
+                            <strong id="aiModelVersion">—</strong>
+                        </div>
+
+                        <div class="ai-assessment-item">
+                            <span>Review status</span>
+                            <strong id="aiReviewStatus">—</strong>
+                        </div>
+
+                        <div class="ai-assessment-item">
+                            <span>Safety check</span>
+                            <strong id="aiSafetyStatus">—</strong>
+                        </div>
+
+                    </div>
+
+
+                    <p
                         id="aiReviewNote"
                         class="ai-note ai-review-note"
                         hidden
                     >
-                        Human review is recommended for this prediction.
+                        Human review is recommended because the AI is not sufficiently confident.
                     </p>
 
 
@@ -568,6 +609,7 @@
                         The current priority differs from the original AI severity.
                     </p>
 
+
                     <p
                         id="aiHazardNote"
                         class="ai-note ai-hazard-note"
@@ -577,37 +619,115 @@
                         move to safety and contact facilities or emergency services.
                     </p>
 
+
                     <div
-                        id="aiConfirmRow"
-                        class="ai-confirm-row"
+                        id="aiAssessmentActionRow"
+                        class="ai-assessment-action-row"
                         hidden
                     >
+
                         <button
                             type="button"
-                            id="aiConfirmButton"
-                            class="ai-confirm-button"
+                            id="aiRunAssessmentButton"
+                            class="ai-assessment-button"
                         >
-                            Confirm priority is correct
+                            Run AI Assessment
                         </button>
 
                         <span
-                            id="aiConfirmMessage"
+                            id="aiAssessmentMessage"
                             class="ai-note"
                             role="status"
                             hidden
                         ></span>
+
                     </div>
+
+
+                    <div
+                        id="aiFeedbackRow"
+                        class="ai-feedback-row"
+                        hidden
+                    >
+
+                        <div class="ai-feedback-text">
+
+                            <strong>
+                                AI Feedback
+                            </strong>
+
+                            <p>
+                                Was the AI priority correct? Your decision will be recorded for future evaluation and training.
+                            </p>
+
+                        </div>
+
+                        <div class="ai-feedback-actions">
+
+                            <button
+                                type="button"
+                                id="aiCorrectButton"
+                                class="ai-feedback-button ai-feedback-correct"
+                            >
+                                Correct
+                            </button>
+
+                            <button
+                                type="button"
+                                id="aiIncorrectButton"
+                                class="ai-feedback-button ai-feedback-incorrect"
+                            >
+                                Incorrect
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="aiCorrectionRow"
+                        class="ai-correction-row"
+                        hidden
+                    >
+
+                        <label for="aiCorrectionPriority">
+                            Correct priority
+                        </label>
+
+                        <select
+                            id="aiCorrectionPriority"
+                            class="ai-correction-select"
+                        >
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                            <option value="Critical">Critical</option>
+                        </select>
+
+                        <button
+                            type="button"
+                            id="aiSubmitCorrectionButton"
+                            class="ai-feedback-button ai-feedback-submit"
+                        >
+                            Save Feedback
+                        </button>
+
+                    </div>
+
 
                     <p
                         id="aiReviewedNote"
                         class="ai-note ai-reviewed-note"
                         hidden
                     >
-                        A staff member has reviewed this priority.
+                        Staff feedback has already been recorded for this ticket.
                     </p>
 
 
-        
+                    <p class="ai-disclaimer">
+                        AI provides a recommendation only. The final ticket priority remains a staff decision.
+                    </p>
 
                 </div>
 
