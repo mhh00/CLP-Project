@@ -477,8 +477,13 @@ function refreshUnifiedSubmitLabel() {
 
     if (commentLabel) {
 
+        const pendingChanges =
+            getPendingTicketChanges();
+
         commentLabel.textContent =
-            "Add a Comment (optional)";
+            pendingChanges.status === "Resolved"
+                ? "Resolution Note (required)"
+                : "Add a Comment (optional)";
     }
 
     if (hasChanges && hasComment) {
@@ -525,6 +530,200 @@ function setFormMessage(
             ? "form-message error"
             : "form-message";
 }
+
+function applyClosedTicketCommunicationState(
+    ticket
+) {
+
+    const isClosed =
+        ticket?.status === "Closed";
+
+    const comment =
+        document.getElementById(
+            "comment"
+        );
+
+    const commentCount =
+        document.getElementById(
+            "commentCount"
+        );
+
+    const submitButton =
+        document.getElementById(
+            "commentSubmit"
+        );
+
+    const commentLabel =
+        document.getElementById(
+            "commentLabel"
+        );
+
+    const management =
+        document.getElementById(
+            "supportManagement"
+        );
+
+    const managementToggle =
+        document.getElementById(
+            "ticketManagementToggle"
+        );
+
+    const statusSelect =
+        document.getElementById(
+            "supportStatus"
+        );
+
+    const prioritySelect =
+        document.getElementById(
+            "supportPriority"
+        );
+
+    const agentSelect =
+        document.getElementById(
+            "supportAgent"
+        );
+
+    const message =
+        document.getElementById(
+            "commentFormMessage"
+        );
+
+    if (!isClosed) {
+
+        if (comment) {
+            comment.disabled = false;
+            comment.placeholder =
+                "Write a message to the IT support team...";
+        }
+
+        if (commentLabel) {
+            commentLabel.textContent =
+                supportFormState &&
+                supportFormState.canUpdate
+                    ? "Add a Comment (optional)"
+                    : "Add a Comment";
+        }
+
+        if (message && message.textContent ===
+            "This ticket is closed. Open a new ticket for further assistance.") {
+            message.textContent = "";
+        }
+
+        if (statusSelect) {
+            statusSelect.disabled =
+                !supportFormState?.canUpdate;
+        }
+
+        if (prioritySelect) {
+            prioritySelect.disabled =
+                !supportFormState?.canUpdate;
+        }
+
+        if (agentSelect) {
+            agentSelect.disabled =
+                !supportFormState?.canAssign;
+        }
+
+        if (managementToggle && supportFormState) {
+            managementToggle.hidden =
+                !supportFormState.canUpdate &&
+                !supportFormState.canAssign;
+        }
+
+        refreshUnifiedSubmitLabel();
+        return;
+    }
+
+    if (comment) {
+        comment.value = "";
+        comment.disabled = true;
+        comment.placeholder =
+            "This ticket is closed. Open a new ticket for further assistance.";
+    }
+
+    if (commentCount) {
+        commentCount.textContent = "0";
+    }
+
+    if (commentLabel) {
+        commentLabel.textContent =
+            "Communication closed";
+    }
+
+    if (message) {
+        message.textContent =
+            "This ticket is closed. Open a new ticket for further assistance.";
+        message.className =
+            "form-message";
+    }
+
+    if (statusSelect) {
+        statusSelect.disabled =
+            !supportFormState?.canUpdate;
+    }
+
+    if (prioritySelect) {
+        prioritySelect.disabled = true;
+    }
+
+    if (agentSelect) {
+        agentSelect.disabled = true;
+    }
+
+    if (supportFormState?.canUpdate) {
+
+        if (managementToggle) {
+            managementToggle.hidden = false;
+        }
+
+        if (management) {
+            management.hidden = true;
+        }
+
+        refreshUnifiedSubmitLabel();
+
+    } else {
+
+        if (managementToggle) {
+            managementToggle.hidden = true;
+        }
+
+        if (management) {
+            management.hidden = true;
+        }
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+    }
+}
+
+
+/* =========================================================
+   RESOLUTION NOTE VALIDATION
+========================================================= */
+
+function validateResolutionNote(
+    changes,
+    message
+) {
+
+    if (
+        changes.status === "Resolved" &&
+        !message
+    ) {
+
+        setFormMessage(
+            "A resolution note is required before marking the ticket as Resolved.",
+            true
+        );
+
+        return false;
+    }
+
+    return true;
+}
+
 
 function setupCommentForm() {
 
@@ -603,6 +802,16 @@ function setupCommentForm() {
 
             const hasChanges =
                 Object.keys(changes).length > 0;
+
+            if (
+                hasChanges &&
+                !validateResolutionNote(
+                    changes,
+                    message
+                )
+            ) {
+                return;
+            }
 
             if (
                 !message &&
