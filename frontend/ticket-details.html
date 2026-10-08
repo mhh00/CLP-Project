@@ -190,32 +190,6 @@
 
     <section class="ticket-details-header">
 
-        <div class="ticket-header-primary-action">
-
-            <button
-                type="button"
-                id="ticketPrimaryAction"
-                class="ticket-workflow-action"
-                hidden
-                aria-expanded="false"
-                aria-haspopup="menu"
-            >
-                Update Ticket
-                <span class="ticket-workflow-chevron">▾</span>
-            </button>
-
-            <div id="ticketSubmitMenu" class="ticket-submit-menu" role="menu" hidden>
-
-                <div class="ticket-submit-menu-title">Submit as</div>
-
-                <button type="button" class="ticket-submit-option" data-ticket-status="Open" role="menuitem">Open</button>
-                <button type="button" class="ticket-submit-option" data-ticket-status="In Progress" role="menuitem">In Progress</button>
-                <button type="button" class="ticket-submit-option" data-ticket-status="Resolved" role="menuitem">Resolved</button>
-
-            </div>
-
-        </div>
-
         <div class="ticket-header-content">
 
             <p class="eyebrow">TICKET DETAILS</p>
@@ -351,23 +325,17 @@
 
                     <div class="comment-footer">
 
-                        <span>
+                        <div class="comment-footer-left">
 
-                            <span id="commentCount">
-                                0
+                            <span class="comment-count">
+
+                                <span id="commentCount">
+                                    0
+                                </span>
+
+                                / 1000
+
                             </span>
-
-                            / 1000
-
-                        </span>
-
-                        <div class="comment-actions">
-
-                            <span
-                                id="commentFormMessage"
-                                class="form-message"
-                                role="status"
-                            ></span>
 
                             <button
                                 type="submit"
@@ -386,7 +354,74 @@
 
                         </div>
 
-                    </div>
+
+                        <div class="comment-footer-right">
+
+                            <span
+                                id="commentFormMessage"
+                                class="form-message"
+                                role="status"
+                            ></span>
+
+                            <div class="ticket-footer-update">
+
+                                <button
+                                    type="button"
+                                    id="ticketPrimaryAction"
+                                    class="ticket-workflow-action"
+                                    hidden
+                                    aria-expanded="false"
+                                    aria-haspopup="menu"
+                                >
+                                    Update Ticket
+                                    <span class="ticket-workflow-chevron">▾</span>
+                                </button>
+
+                                <div
+                                    id="ticketSubmitMenu"
+                                    class="ticket-submit-menu"
+                                    role="menu"
+                                    hidden
+                                >
+
+                                    <div class="ticket-submit-menu-title">
+                                        Submit as
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        class="ticket-submit-option"
+                                        data-ticket-status="Open"
+                                        role="menuitem"
+                                    >
+                                        Open
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="ticket-submit-option"
+                                        data-ticket-status="In Progress"
+                                        role="menuitem"
+                                    >
+                                        In Progress
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="ticket-submit-option"
+                                        data-ticket-status="Resolved"
+                                        role="menuitem"
+                                    >
+                                        Resolved
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>                </div>
 
                 </form>
 
