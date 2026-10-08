@@ -44,7 +44,7 @@ DEMO_TICKETS = [
         "title": "Software Installation",
         "category": "Software",
         "priority": "Low",
-        "status": "Resolved",
+        "status": "Closed",
         "description":
             "I requested the installation of the required "
             "software on my workstation.",
@@ -56,7 +56,7 @@ DEMO_TICKETS = [
         "title": "Password Reset Request",
         "category": "Account & Access",
         "priority": "Medium",
-        "status": "Resolved",
+        "status": "Closed",
         "description":
             "I was unable to access my account and required "
             "a password reset.",

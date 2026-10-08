@@ -254,7 +254,11 @@ def build_training_record(ticket: Ticket) -> dict:
         "eligible_for_training": final_agent_priority is not None,
         "created_at": iso_datetime(ticket.created_at),
         "updated_at": iso_datetime(ticket.updated_at),
-        "status": ticket.status,
+        "status": (
+            "Resolved"
+            if ticket.status == "Closed"
+            else ticket.status
+        ),
     }
 
 

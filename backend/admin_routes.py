@@ -314,7 +314,7 @@ def dashboard_stats():
         db.select(
             func.count(Ticket.id)
         ).where(
-            Ticket.status == "Resolved"
+            Ticket.status.in_(["Closed", "Resolved"])
         )
     ) or 0
 
