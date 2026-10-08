@@ -1000,6 +1000,12 @@ button {
     background: #f0fdf4;
 }
 
+.ticket-status.closed {
+    color: #475569;
+
+    background: #f1f5f9;
+}
+
 .ticket-arrow {
     color: #98a2b3;
 
@@ -1368,6 +1374,12 @@ button {
     background: #f0fdf4;
 
     color: #15803d;
+}
+
+.my-ticket-status.closed {
+    background: #f1f5f9;
+
+    color: #475569;
 }
 
 
@@ -3355,6 +3367,11 @@ footer {
 .support-status.resolved {
     background: #dcfce7;
     color: #166534;
+}
+
+.support-status.closed {
+    background: #e5e7eb;
+    color: #374151;
 }
 
 
