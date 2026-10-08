@@ -330,7 +330,13 @@ function setupRoleBasedNavigation(
 
         if (
             currentPage ===
-            "admin-dashboard.html"
+                "admin-dashboard.html"
+            ||
+            currentPage ===
+                "user-management.html"
+            ||
+            currentPage ===
+                "audit-logs.html"
         ) {
 
             dashboardLink.classList.add(
