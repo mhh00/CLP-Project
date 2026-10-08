@@ -6039,9 +6039,10 @@ a.admin-management-card:hover {
 ========================================================= */
 
 .ticket-info-edit-select {
-    min-width: 120px;
-    max-width: 190px;
-    padding: 0 20px 0 0;
+    min-width: 0;
+    width: 110px;
+    max-width: 145px;
+    padding: 0 14px 0 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -6053,6 +6054,44 @@ a.admin-management-card:hover {
     text-align: right;
     cursor: pointer;
     appearance: auto;
+}
+
+#sidebarCategoryEdit {
+    width: 145px;
+}
+
+#sidebarPriorityEdit {
+    width: 105px;
+}
+
+#sidebarStatusEdit {
+    width: 105px;
+}
+
+#sidebarAgentEdit {
+    width: 140px;
+}
+
+.ticket-info-edit-select option {
+    color: var(--text);
+    background: #ffffff;
+    text-align: left;
+}
+
+#sidebarPriorityEdit option[value="Low"] {
+    color: #16a34a;
+}
+
+#sidebarPriorityEdit option[value="Medium"] {
+    color: #d97706;
+}
+
+#sidebarPriorityEdit option[value="High"] {
+    color: #dc2626;
+}
+
+#sidebarPriorityEdit option[value="Critical"] {
+    color: #b91c1c;
 }
 
 .ticket-info-edit-select.priority-low {
@@ -6149,7 +6188,20 @@ a.admin-management-card:hover {
     }
 
     .ticket-info-edit-select {
-        max-width: 180px;
+        max-width: 145px;
+    }
+
+    #sidebarCategoryEdit {
+        width: 145px;
+    }
+
+    #sidebarPriorityEdit,
+    #sidebarStatusEdit {
+        width: 105px;
+    }
+
+    #sidebarAgentEdit {
+        width: 140px;
     }
 
 }
