@@ -603,12 +603,12 @@ function renderAIFeedback(ticket) {
 
                 if (
                     correctedPriority ===
-                    ticket.priority
+                    ticket.aiPrediction.severity
                 ) {
 
                     showAIFeedbackMessage({
                         message:
-                            "The corrected priority must be different from the current ticket priority."
+                            "Choose a priority different from the AI prediction."
                     });
 
                     return;
