@@ -38,6 +38,13 @@ function getSupportStatusClass(
         return "resolved";
     }
 
+    if (
+        status === "Closed"
+    ) {
+
+        return "closed";
+    }
+
 
     return "open";
 }
@@ -674,6 +681,27 @@ async function setupSupportTicketControls(
 
             statusSelect.disabled =
                 !canUpdate;
+
+            Array.from(
+                statusSelect.options
+            ).forEach(
+                option => {
+                    option.disabled = false;
+                }
+            );
+
+            if (ticket.status === "Closed") {
+
+                Array.from(
+                    statusSelect.options
+                ).forEach(
+                    option => {
+                        option.disabled =
+                            option.value !== "Closed" &&
+                            option.value !== "In Progress";
+                    }
+                );
+            }
         }
 
         if (prioritySelect) {
@@ -688,7 +716,9 @@ async function setupSupportTicketControls(
         if (agentSelect) {
 
             agentSelect.disabled =
-                !canAssign;
+                ticket.status === "Closed"
+                    ? true
+                    : !canAssign;
 
             if (canAssign) {
 
