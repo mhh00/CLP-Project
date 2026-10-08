@@ -452,6 +452,13 @@ def change_password():
     # the current authenticated session active.
     user.session_version += 1
 
+    # Changing the password invalidates the current administrator
+    # re-authentication window, requiring the new password again.
+    session.pop(
+        "admin_reauth_until",
+        None
+    )
+
 
     create_audit_log(
         user,
