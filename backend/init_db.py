@@ -37,13 +37,48 @@ def initialize_database():
 
     db.create_all()
 
-    # Keep older databases compatible with the current AuditLog model.
+    # Keep older databases compatible with the current schema.
     audit_log_columns = {
         column["name"]
         for column in db.inspect(db.engine).get_columns("audit_logs")
     }
 
+    user_columns = {
+        column["name"]
+        for column in db.inspect(db.engine).get_columns("users")
+    }
+
     with db.engine.begin() as connection:
+
+        # Older versions stored office number and office name separately.
+        # Keep the existing office information by folding an old office
+        # number into the unified office field when needed.
+        if (
+            "office_number" in user_columns
+            and "office_name" in user_columns
+        ):
+            connection.execute(
+                text(
+                    "UPDATE users "
+                    "SET office_name = "
+                    "CASE "
+                        "WHEN (office_name IS NULL OR TRIM(office_name) = '') "
+                        "AND office_number IS NOT NULL "
+                        "THEN office_number "
+                        "ELSE office_name "
+                    "END "
+                    "WHERE office_number IS NOT NULL"
+                )
+            )
+
+        if "phone_number" not in user_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE users "
+                    "ADD COLUMN phone_number VARCHAR(30)"
+                )
+            )
+            print("[OK] Added phone_number column to users.")
 
         if "username_snapshot" not in audit_log_columns:
             connection.execute(
