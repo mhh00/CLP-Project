@@ -2079,6 +2079,14 @@ function describeHistoryItem(
                 text: `${user} changed the priority from ${oldValue} to ${newValue}.`
             };
 
+        case "Category Changed":
+
+            return {
+                marker: "◆",
+                title: `Category changed to ${newValue}`,
+                text: `${user} changed the category from ${oldValue} to ${newValue}.`
+            };
+
         case "Assignment Changed":
 
             if (
