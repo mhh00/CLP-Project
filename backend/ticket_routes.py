@@ -845,6 +845,13 @@ def serialize_ticket(ticket, viewer=None):
             )
         )
 
+        response["canRunAIAssessment"] = bool(
+            has_permission(
+                viewer,
+                "tickets.update"
+            )
+        )
+
     return response
 
 
@@ -1492,6 +1499,150 @@ def get_ticket(
             serialize_ticket(ticket, user)
 
     }), 200
+
+# =========================================================
+# RUN AI SEVERITY ASSESSMENT
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>/ai-assess",
+    methods=["POST"]
+)
+def run_ai_assessment(
+    ticket_number
+):
+
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if (
+        not has_permission(
+            user,
+            "ai.view"
+        )
+        or
+        not has_permission(
+            user,
+            "tickets.update"
+        )
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to run an AI assessment."
+        }), 403
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    ai_result = record_ai_severity(
+        ticket
+    )
+
+
+    if ai_result is None:
+
+        db.session.rollback()
+
+        create_audit_log(
+            user,
+            "AI Severity Assessment Failed",
+            (
+                f"AI severity assessment failed for ticket "
+                f"'{ticket.ticket_number}'."
+            )
+        )
+
+        db.session.commit()
+
+        return jsonify({
+            "success": False,
+            "message": (
+                "The AI assessment could not be generated. "
+                "Make sure the AI model is available."
+            )
+        }), 503
+
+
+    ticket.updated_at = datetime.now(
+        timezone.utc
+    )
+
+
+    confidence = ai_result.get(
+        "confidence"
+    )
+
+    confidence_text = (
+        f"{float(confidence):.2%}"
+        if isinstance(confidence, (int, float))
+        else "Unavailable"
+    )
+
+    create_audit_log(
+        user,
+        "AI Severity Assessed",
+        (
+            f"Ticket '{ticket.ticket_number}' AI severity: "
+            f"'{ai_result.get('severity', 'Unknown')}'. "
+            f"Confidence: {confidence_text}. "
+            f"Needs review: "
+            f"{'Yes' if ai_result.get('needsReview') else 'No'}."
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            "AI severity assessment generated.",
+
+        "ticket":
+            serialize_ticket(
+                ticket,
+                user
+            )
+
+    }), 200
+
 
 # =========================================================
 # UPDATE TICKET
