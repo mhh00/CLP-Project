@@ -151,11 +151,6 @@ class User(db.Model):
         nullable=False
     )
 
-    office_number: Mapped[str | None] = mapped_column(
-        String(30),
-        nullable=True
-    )
-
     office_name: Mapped[str | None] = mapped_column(
         String(100),
         nullable=True
@@ -163,6 +158,11 @@ class User(db.Model):
 
     office_location: Mapped[str | None] = mapped_column(
         String(100),
+        nullable=True
+    )
+
+    phone_number: Mapped[str | None] = mapped_column(
+        String(30),
         nullable=True
     )
 
