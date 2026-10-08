@@ -6086,93 +6086,10 @@ a.admin-management-card:hover {
 }
 
 
+
 /* =========================================================
-   AI ASSESSMENT + FEEDBACK CONTROLS
+   AI FEEDBACK CONTROLS
 ========================================================= */
-
-.ai-severity-heading {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    min-width: 0;
-}
-
-.ai-label {
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.ai-severity-badge.unavailable {
-    background: #f1f5f9;
-    color: #64748b;
-}
-
-.ai-assessment-unavailable {
-    margin: 0;
-    background: #f8fafc;
-    color: #475569;
-}
-
-.ai-assessment-details {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-    margin-top: 2px;
-}
-
-.ai-assessment-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 10px 12px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #ffffff;
-}
-
-.ai-assessment-item span {
-    color: #64748b;
-    font-size: 12px;
-}
-
-.ai-assessment-item strong {
-    color: #111827;
-    font-size: 12px;
-    text-align: right;
-}
-
-.ai-assessment-action-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-}
-
-.ai-assessment-button {
-    padding: 9px 14px;
-    border: 1px solid #2563eb;
-    border-radius: 8px;
-    background: #2563eb;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.ai-assessment-button:hover:not(:disabled) {
-    background: #1d4ed8;
-    border-color: #1d4ed8;
-}
-
-.ai-assessment-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
 
 .ai-feedback-row {
     display: flex;
