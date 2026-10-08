@@ -763,6 +763,15 @@ async function renderTicketDetails() {
             );
         }
 
+        if (
+            typeof setupTicketWorkflowActions ===
+            "function"
+        ) {
+            setupTicketWorkflowActions(
+                ticket
+            );
+        }
+
 
     } catch (error) {
 
@@ -1037,6 +1046,15 @@ async function refreshTicketDetailsRealtime() {
         "function"
     ) {
         applyClosedTicketCommunicationState(
+            ticket
+        );
+    }
+
+    if (
+        typeof setupTicketWorkflowActions ===
+        "function"
+    ) {
+        setupTicketWorkflowActions(
             ticket
         );
     }
