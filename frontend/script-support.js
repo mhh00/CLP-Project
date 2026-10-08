@@ -1501,7 +1501,12 @@ function setupTicketWorkflowActions(
             "ticketSubmitMenu"
         );
 
-    if (!button || !menu) {
+    const control =
+        document.getElementById(
+            "ticketSupportSubmitControl"
+        );
+
+    if (!button || !menu || !control) {
         return;
     }
 
@@ -1509,6 +1514,7 @@ function setupTicketWorkflowActions(
         supportFormState?.canUpdate === true;
 
     if (!canUpdate) {
+        control.hidden = true;
         button.hidden = true;
         menu.hidden = true;
         closeTicketSubmitMenu();
@@ -1518,8 +1524,9 @@ function setupTicketWorkflowActions(
     ticketWorkflowTicket =
         ticket;
 
+    control.hidden = false;
     button.hidden = false;
-    button.innerHTML = 'Submit <span class="ticket-workflow-chevron">▾</span>';
+    button.innerHTML = 'Submit as <span class="ticket-workflow-chevron">▾</span>';
 
     if (
         button.dataset.bound !== "true"
