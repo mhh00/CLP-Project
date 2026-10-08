@@ -604,6 +604,15 @@ async function renderTicketDetails() {
 
                 statusClass =
                     "resolved";
+
+            if (
+                ticket.status ===
+                "Closed"
+            ) {
+
+                statusClass =
+                    "closed";
+            }
             }
 
 
@@ -744,6 +753,15 @@ async function renderTicketDetails() {
         await setupSupportTicketControls(
             ticket
         );
+
+        if (
+            typeof applyClosedTicketCommunicationState ===
+            "function"
+        ) {
+            applyClosedTicketCommunicationState(
+                ticket
+            );
+        }
 
 
     } catch (error) {
@@ -1005,6 +1023,15 @@ async function refreshTicketDetailsRealtime() {
     renderAttachment(
         ticket
     );
+
+    if (
+        typeof applyClosedTicketCommunicationState ===
+        "function"
+    ) {
+        applyClosedTicketCommunicationState(
+            ticket
+        );
+    }
 
 
     /*
@@ -2116,6 +2143,17 @@ function getCurrentActivity(
         "Resolved"
     ) {
 
+        return {
+            title: "Resolved — awaiting closure",
+            text: "The issue has been marked as resolved."
+        };
+    }
+
+    if (
+        ticket.status ===
+        "Closed"
+    ) {
+
         return null;
     }
 
@@ -2321,7 +2359,7 @@ function updateTimeline(
         );
 
     if (
-        timelineItems.length < 4
+        timelineItems.length < 5
     ) {
         return;
     }
@@ -2364,8 +2402,16 @@ function updateTimeline(
                 "Resolved"
         );
 
+    const closedEntry =
+        findLatestHistory(
+            ticket,
+            "Status Changed",
+            h => h.newValue ===
+                "Closed"
+        );
+
     /*
-       Steps: 0 Submitted, 1 Assigned, 2 In Progress, 3 Resolved
+       Steps: Submitted, Assigned, In Progress, Resolved, Closed
        completedCount = how many steps are finished; the next
        one (if any) is highlighted as the current step.
     */
@@ -2385,6 +2431,13 @@ function updateTimeline(
     ) {
 
         completedCount = 4;
+    }
+
+    if (
+        status === "Closed"
+    ) {
+
+        completedCount = 5;
     }
 
     const withTime = (
@@ -2448,12 +2501,27 @@ function updateTimeline(
             title: "Resolved",
 
             text:
-                status === "Resolved"
+                status === "Resolved" ||
+                status === "Closed"
                     ? withTime(
                         "Issue resolved",
                         resolvedEntry
                     )
                     : "Issue resolved"
+        },
+
+        {
+            title: "Closed",
+
+            text:
+                status === "Closed"
+                    ? withTime(
+                        "Ticket closed",
+                        closedEntry
+                    )
+                    : status === "Resolved"
+                        ? "Awaiting closure"
+                        : "Ticket closed"
         }
     ];
 
