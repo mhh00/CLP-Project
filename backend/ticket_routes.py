@@ -41,7 +41,41 @@ from models import (
 try:
     from ai.severity_model import REVIEW_CONFIDENCE_THRESHOLD
 except Exception:  # AI package unavailable: the helpdesk must still work
-    REVIEW_CONFIDENCE_THRESHOLD = 0.50
+    REVIEW_CONFIDENCE_THRESHOLD = 0.65
+
+
+def ai_review_needed(ticket, confidence):
+    """Same definition of needsReview as the AI module (low confidence or unreadable text)."""
+    try:
+        from ai.severity_model import review_needed
+
+        return bool(
+            review_needed(
+                ticket.title,
+                ticket.description,
+                confidence
+            )
+        )
+    except Exception:
+        return (
+            confidence is None
+            or confidence < REVIEW_CONFIDENCE_THRESHOLD
+        )
+
+
+def ai_safety_hazard(ticket):
+    """True if the ticket text describes a physical hazard (fire, smoke, shock...)."""
+    try:
+        from ai.severity_model import has_safety_hazard
+
+        return bool(
+            has_safety_hazard(
+                ticket.title,
+                ticket.description
+            )
+        )
+    except Exception:
+        return False
 
 
 def record_ai_severity(ticket):
@@ -282,6 +316,36 @@ def _priority_change_audit_details(
         )
     else:
         details += " No stored AI severity prediction was available."
+
+    return details
+
+
+def _priority_confirm_audit_details(
+    ticket,
+    priority
+):
+    """Describe a staff confirmation of the current priority versus the AI result."""
+    details = (
+        f"Ticket '{ticket.ticket_number}' priority '{priority}' "
+        "confirmed by staff."
+    )
+
+    if ticket.ai_predictions:
+        latest = max(
+            ticket.ai_predictions,
+            key=lambda item: (
+                item.created_at or datetime.min.replace(
+                    tzinfo=timezone.utc
+                ),
+                item.id
+            )
+        )
+
+        details += (
+            f" Original AI severity: '{latest.predicted_severity}'."
+            f" AI agreed: "
+            f"{'Yes' if latest.predicted_severity == priority else 'No'}."
+        )
 
     return details
 
@@ -630,10 +694,14 @@ def serialize_ticket(ticket, viewer=None):
                 prediction.model_version,
 
             "needsReview":
-                (
-                    prediction.confidence_score is None
-                    or prediction.confidence_score
-                    < REVIEW_CONFIDENCE_THRESHOLD
+                ai_review_needed(
+                    ticket,
+                    prediction.confidence_score
+                ),
+
+            "safetyHazard":
+                ai_safety_hazard(
+                    ticket
                 )
 
         }
@@ -700,9 +768,21 @@ def serialize_ticket(ticket, viewer=None):
 
         "creatorOffice":
             (
+                (
+                    "Office " +
+                    ticket.creator.office_number
+                    if ticket.creator.office_number
+                    else None
+                )
+                or
+                "Not assigned yet"
+            ),
+
+        "creatorOfficeName":
+            (
                 ticket.creator.office_name
                 if ticket.creator.office_name
-                else "Not assigned yet"
+                else None
             ),
 
         "creatorOfficeLocation":
@@ -760,6 +840,22 @@ def serialize_ticket(ticket, viewer=None):
         and has_permission(viewer, "ai.view")
     ):
         response["aiPrediction"] = latest_ai_prediction
+
+        response["priorityReviewed"] = any(
+            item.action in {
+                "Priority Changed",
+                "Priority Confirmed"
+            }
+            for item in ticket.history
+        )
+
+        response["canConfirmPriority"] = bool(
+            latest_ai_prediction is not None
+            and has_permission(
+                viewer,
+                "tickets.update"
+            )
+        )
 
     return response
 
@@ -1122,11 +1218,6 @@ def create_ticket():
 
     db.session.add(
         history
-    )
-
-
-    record_ai_severity(
-        ticket
     )
 
 
@@ -1883,6 +1974,57 @@ def update_ticket(
                     user
                 )
             )
+
+
+        elif data.get("confirm_priority") is True:
+
+            # Recording confirmation lets the AI measure correct predictions,
+            # not only overrides.
+            priority_events = sorted(
+                (
+                    item for item in ticket.history
+                    if item.action in {
+                        "Priority Changed",
+                        "Priority Confirmed"
+                    }
+                ),
+                key=lambda item: (
+                    item.created_at,
+                    item.id
+                )
+            )
+
+            already_confirmed = (
+                bool(priority_events)
+                and priority_events[-1].action == "Priority Confirmed"
+                and priority_events[-1].new_value == new_priority
+            )
+
+            if not already_confirmed:
+
+                db.session.add(
+                    TicketHistory(
+                        ticket_id=
+                            ticket.id,
+                        user_id=
+                            user.id,
+                        action=
+                            "Priority Confirmed",
+                        old_value=
+                            old_priority,
+                        new_value=
+                            new_priority
+                    )
+                )
+
+                create_audit_log(
+                    user,
+                    "Ticket Priority Confirmed",
+                    _priority_confirm_audit_details(
+                        ticket,
+                        new_priority
+                    )
+                )
 
 
     # -----------------------------------------------------
