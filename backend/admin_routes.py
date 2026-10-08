@@ -1193,14 +1193,20 @@ def serialize_audit_log(log):
     return {
         "id": log.id,
         "username": (
-            log.user.username
-            if log.user
-            else "Unknown"
+            log.username_snapshot
+            or (
+                log.user.username
+                if log.user
+                else "Unknown"
+            )
         ),
         "role": (
-            log.user.role.name
-            if log.user and log.user.role
-            else "Unknown"
+            log.role_snapshot
+            or (
+                log.user.role.name
+                if log.user and log.user.role
+                else "Unknown"
+            )
         ),
         "action": log.action,
         "category": get_audit_category(
