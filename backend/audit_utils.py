@@ -11,6 +11,16 @@ def create_audit_log(user, action, details):
 
     audit_log = AuditLog(
         user_id=user.id if user is not None else None,
+        username_snapshot=(
+            user.username
+            if user is not None
+            else None
+        ),
+        role_snapshot=(
+            user.role.name
+            if user is not None and user.role is not None
+            else None
+        ),
         action=action,
         details=details,
         ip_address=request.remote_addr,
@@ -62,15 +72,21 @@ def archive_old_audit_logs(retention_days=90):
         if existing_archive is None:
 
             username = (
-                log.user.username
-                if log.user
-                else None
+                log.username_snapshot
+                or (
+                    log.user.username
+                    if log.user
+                    else None
+                )
             )
 
             role = (
-                log.user.role.name
-                if log.user and log.user.role
-                else None
+                log.role_snapshot
+                or (
+                    log.user.role.name
+                    if log.user and log.user.role
+                    else None
+                )
             )
 
             db.session.add(
