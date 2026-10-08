@@ -700,27 +700,22 @@ def serialize_ticket(ticket, viewer=None):
 
         "creatorOffice":
             (
-                (
-                    "Office " +
-                    ticket.creator.office_number
-                    if ticket.creator.office_number
-                    else None
-                )
-                or
-                "Not assigned yet"
-            ),
-
-        "creatorOfficeName":
-            (
                 ticket.creator.office_name
                 if ticket.creator.office_name
-                else None
+                else "Not assigned yet"
             ),
 
         "creatorOfficeLocation":
             (
                 ticket.creator.office_location
                 if ticket.creator.office_location
+                else None
+            ),
+
+        "creatorPhone":
+            (
+                ticket.creator.phone_number
+                if ticket.creator.phone_number
                 else None
             ),
 
