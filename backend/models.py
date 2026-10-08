@@ -494,6 +494,16 @@ class AuditLog(db.Model):
         nullable=True
     )
 
+    username_snapshot: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
+    role_snapshot: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True
+    )
+
     action: Mapped[str] = mapped_column(
         String(100),
         nullable=False
