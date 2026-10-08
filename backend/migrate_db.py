@@ -80,6 +80,92 @@ with app.app_context():
 
 
     # =====================================================
+    # AUDIT LOG SNAPSHOT COLUMNS
+    # =====================================================
+
+    audit_log_columns = inspector.get_columns(
+        "audit_logs"
+    )
+
+    audit_log_column_names = {
+        column["name"]
+        for column in audit_log_columns
+    }
+
+
+    if "username_snapshot" not in audit_log_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE audit_logs "
+                    "ADD COLUMN username_snapshot VARCHAR(50)"
+                )
+            )
+
+        print(
+            "[OK] Added username_snapshot column to audit_logs."
+        )
+
+    else:
+
+        print(
+            "[OK] username_snapshot column already exists."
+        )
+
+
+    if "role_snapshot" not in audit_log_column_names:
+
+        with db.engine.begin() as connection:
+
+            connection.execute(
+                text(
+                    "ALTER TABLE audit_logs "
+                    "ADD COLUMN role_snapshot VARCHAR(50)"
+                )
+            )
+
+        print(
+            "[OK] Added role_snapshot column to audit_logs."
+        )
+
+    else:
+
+        print(
+            "[OK] role_snapshot column already exists."
+        )
+
+
+    with db.engine.begin() as connection:
+
+        connection.execute(
+            text(
+                "UPDATE audit_logs "
+                "SET username_snapshot = ("
+                    "SELECT username FROM users WHERE users.id = audit_logs.user_id"
+                ") "
+                "WHERE username_snapshot IS NULL "
+                "AND user_id IS NOT NULL"
+            )
+        )
+
+        connection.execute(
+            text(
+                "UPDATE audit_logs "
+                "SET role_snapshot = ("
+                    "SELECT roles.name "
+                    "FROM users "
+                    "JOIN roles ON roles.id = users.role_id "
+                    "WHERE users.id = audit_logs.user_id"
+                ") "
+                "WHERE role_snapshot IS NULL "
+                "AND user_id IS NOT NULL"
+            )
+        )
+
+
+    # =====================================================
     # USER COLUMNS
     # =====================================================
 
