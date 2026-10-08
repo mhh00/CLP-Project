@@ -357,9 +357,9 @@ def current_user():
             "email": user.email,
             "role": user.role.name,
             "isActive": user.is_active,
-            "officeNumber": user.office_number,
-            "officeName": user.office_name,
+            "office": user.office_name,
             "officeLocation": user.office_location,
+            "phoneNumber": user.phone_number,
             "permissions": permissions
         }
     }), 200
