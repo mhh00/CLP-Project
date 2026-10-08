@@ -64,8 +64,45 @@ def load_curated() -> pd.DataFrame:
     return c[["text", "label", "group", "source"]]
 
 
-def load_training_data() -> pd.DataFrame:
-    data = pd.concat([load_original(), load_curated()], ignore_index=True)
+FEEDBACK_PATH = DATA_DIR / "generated" / "ticket_training_export.jsonl"
+FEEDBACK_WEIGHT = 3.0   # a staff decision outranks a hand-written example
+
+
+def load_feedback(path: Path = FEEDBACK_PATH) -> pd.DataFrame:
+    """
+    Staff-labelled tickets exported by export_training_data.py.
+
+    The label is the final priority a support agent/administrator set or confirmed.
+    Agent comments are deliberately NOT part of the text (they are written after the
+    decision and would leak the answer).
+    """
+    import json
+
+    columns = ["text", "label", "group", "source", "weight"]
+    if not Path(path).exists():
+        return pd.DataFrame(columns=columns)
+
+    rows = []
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        label = r.get("label")
+        if not r.get("eligible_for_training") or label not in LABELS:
+            continue
+        text = combine_ticket_text(r.get("title", ""), r.get("description", ""))
+        if text:
+            rows.append((text, label, "fb-" + str(r.get("ticket_number")), "feedback", FEEDBACK_WEIGHT))
+    return pd.DataFrame(rows, columns=columns)
+
+
+def load_training_data(include_feedback: bool = False) -> pd.DataFrame:
+    parts = [load_original(), load_curated()]
+    for part in parts:
+        part["weight"] = 1.0
+    if include_feedback:
+        parts.append(load_feedback())
+    data = pd.concat(parts, ignore_index=True)
     data = data[data["text"].str.len() > 0]
     return data[data["label"].isin(LABELS)].reset_index(drop=True)
 

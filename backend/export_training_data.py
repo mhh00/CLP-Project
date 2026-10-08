@@ -29,8 +29,6 @@ import sys
 from pathlib import Path
 from datetime import datetime, timezone
 
-# The project uses direct backend imports such as "from models import Ticket".
-# Keep this script runnable from the backend directory.
 BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -79,7 +77,12 @@ def normalize_priority(value) -> str | None:
 
 def get_agent_priority_history(ticket: Ticket) -> list[dict]:
     """
-    Return manual priority changes made by IT Support agents or Administrators.
+    Return manual priority DECISIONS made by IT Support agents or Administrators.
+
+    A decision is either a change ("Priority Changed") or an explicit
+    confirmation that the AI-created priority is correct ("Priority Confirmed").
+    Counting confirmations matters: without them only disagreements are ever
+    exported, so the AI's real accuracy can never be measured.
 
     This intentionally uses TicketHistory instead of the current ticket
     priority so we can distinguish the AI-created priority from a later
@@ -95,7 +98,9 @@ def get_agent_priority_history(ticket: Ticket) -> list[dict]:
             )
             .where(
                 TicketHistory.ticket_id == ticket.id,
-                TicketHistory.action == "Priority Changed",
+                TicketHistory.action.in_(
+                    ("Priority Changed", "Priority Confirmed")
+                ),
             )
             .order_by(
                 TicketHistory.created_at.asc(),
@@ -126,6 +131,11 @@ def get_agent_priority_history(ticket: Ticket) -> list[dict]:
                 "new_priority": new_priority,
                 "created_at": iso_datetime(item.created_at),
                 "actor_role": role_name,
+                "decision": (
+                    "confirmed"
+                    if item.action == "Priority Confirmed"
+                    else "changed"
+                ),
             }
         )
 
@@ -187,6 +197,26 @@ def get_ai_predictions(ticket: Ticket) -> list[dict]:
         ),
     )
 
+    # Older tickets may hold duplicate rows from a double-prediction bug
+    # (identical result stored twice). Keep one of each identical result.
+    unique = []
+    seen = set()
+
+    for item in predictions:
+        key = (
+            item.predicted_severity,
+            item.confidence_score,
+            item.model_version,
+        )
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+        unique.append(item)
+
+    predictions = unique
+
     return [
         {
             "priority": normalize_priority(item.predicted_severity),
@@ -206,8 +236,8 @@ def build_training_record(ticket: Ticket) -> dict:
     """
     Build one ticket-level training record.
 
-    agent_priority is the final manual priority chosen by an IT Support agent or Administrator
-    agent. This is the preferred label for supervised training.
+    agent_priority is the final priority an IT Support agent or Administrator
+    set or confirmed. This is the preferred label for supervised training.
 
     training_text deliberately excludes agent comments so post-decision
     information cannot leak the answer into a model trained to predict
@@ -251,14 +281,20 @@ def build_training_record(ticket: Ticket) -> dict:
             "comments": agent_comments,
         },
         "label": final_agent_priority,
+        "decision": (
+            priority_history[-1]["decision"]
+            if priority_history
+            else None
+        ),
+        "ai_agreed": (
+            final_agent_priority == latest_ai["priority"]
+            if final_agent_priority is not None and latest_ai
+            else None
+        ),
         "eligible_for_training": final_agent_priority is not None,
         "created_at": iso_datetime(ticket.created_at),
         "updated_at": iso_datetime(ticket.updated_at),
-        "status": (
-            "Resolved"
-            if ticket.status == "Closed"
-            else ticket.status
-        ),
+        "status": ticket.status,
     }
 
 

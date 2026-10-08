@@ -433,7 +433,111 @@ function renderAISeverity(ticket) {
             prediction.severity;
     }
 
+    const hazardNote =
+        document.getElementById(
+            "aiHazardNote"
+        );
+
+    if (hazardNote) {
+        hazardNote.hidden =
+            prediction.safetyHazard !== true;
+    }
+
+    renderAIConfirmation(ticket);
+
     panel.hidden = false;
+}
+
+
+/* =========================================================
+   AI FEEDBACK: STAFF CONFIRM THE PRIORITY
+   Without confirmations only disagreements are ever recorded,
+   so the AI's real accuracy could not be measured.
+========================================================= */
+
+function renderAIConfirmation(ticket) {
+
+    const row =
+        document.getElementById(
+            "aiConfirmRow"
+        );
+
+    const button =
+        document.getElementById(
+            "aiConfirmButton"
+        );
+
+    const message =
+        document.getElementById(
+            "aiConfirmMessage"
+        );
+
+    const reviewedNote =
+        document.getElementById(
+            "aiReviewedNote"
+        );
+
+    const reviewed =
+        ticket.priorityReviewed === true;
+
+    const canConfirm =
+        ticket.canConfirmPriority === true &&
+        !reviewed;
+
+    if (reviewedNote) {
+        reviewedNote.hidden = !reviewed;
+    }
+
+    if (!row || !button) {
+        return;
+    }
+
+    row.hidden = !canConfirm;
+
+    if (message) {
+        message.hidden = true;
+        message.textContent = "";
+    }
+
+    button.disabled = false;
+
+    button.onclick = async () => {
+
+        button.disabled = true;
+
+        try {
+
+            await apiRequest(
+                `/api/tickets/${encodeURIComponent(ticket.id)}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+                    body: JSON.stringify({
+                        priority: ticket.priority,
+                        confirm_priority: true
+                    })
+                }
+            );
+
+            /* Reloads the ticket; the panel then shows "reviewed". */
+            await renderTicketDetails();
+
+        } catch (error) {
+
+            button.disabled = false;
+
+            if (message) {
+                message.textContent =
+                    error && error.message
+                        ? error.message
+                        : "Could not confirm the priority.";
+                message.hidden = false;
+            }
+        }
+    };
 }
 
 

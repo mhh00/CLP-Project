@@ -38,11 +38,12 @@ GATES = {
     "grouped_cv_accuracy": 0.80,
     "blind_accuracy": 0.80,
     "blind_critical_recall": 0.90,
-    "blind_false_critical": 0,       # benign/outage tickets labelled Critical
+    "blind_false_critical": 0,
     "v2_accuracy": 0.80,
-    "v2_within_one_level": 0.95,     # almost never off by 2+ levels
-    "v2_safety_recall": 1.0,         # every physical hazard flagged and >= High
-    "v2_lookalike_false_hazards": 0, # "firewall", "smoke test", "burn a DVD" are not hazards
+    "v2_within_one_level": 0.95,
+    "v2_safety_recall": 1.0,
+    "v2_lookalike_false_hazards": 0,
+    "cv_review_error_catch": 0.60,
 }
 ORDER = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
 
@@ -50,7 +51,7 @@ ORDER = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
 def grouped_cv(train: pd.DataFrame) -> dict:
     cfg = json.loads(REPORT.read_text())["selectedConfig"] if REPORT.exists() else {"charNgrams": True, "C": 5}
     X, y, g = train["text"], train["label"], train["group"]
-    pred, proba = grouped_oof(lambda: build_pipeline(cfg["charNgrams"], cfg["C"]), X, y, g)
+    pred, proba = grouped_oof(lambda: build_pipeline(cfg["charNgrams"], cfg["C"]), X, y, g, weights=train["weight"])
     conf = proba.max(axis=1)
     final = np.array([
         finalize_prediction(t, p, c, dict(zip(LABELS, row)))["severity"]
@@ -58,9 +59,15 @@ def grouped_cv(train: pd.DataFrame) -> dict:
     ])
     acc = float((final == y).mean())
     rec = float((final[y == "Critical"] == "Critical").mean())
+    outs = [finalize_prediction(t, p, c, dict(zip(LABELS, row))) for t, p, c, row in zip(X, pred, conf, proba)]
+    review = np.array([o["needsReview"] for o in outs])
+    wrong = final != y.to_numpy()
+    catch, false_flag, flagged = float(review[wrong].mean()), float(review[~wrong].mean()), float(review.mean())
     print(f"\n[1] Scenario-grouped 5-fold CV (ML + rules): accuracy {acc:.3f}, Critical recall {rec:.3f}"
           f"  ({len(train)} rows, {g.nunique()} scenarios)")
-    return {"acc": acc, "recall": rec}
+    print(f"    needsReview: flags {flagged:.0%} of tickets, catches {catch:.0%} of errors, "
+          f"flags {false_flag:.0%} of correct predictions")
+    return {"acc": acc, "recall": rec, "review_catch": catch}
 
 
 def run_holdout(name: str, path: Path, train: pd.DataFrame, verbose: bool = True) -> dict:
@@ -105,13 +112,37 @@ def run_holdout(name: str, path: Path, train: pd.DataFrame, verbose: bool = True
     return res
 
 
+def real_staff_decisions(trained_on_feedback: bool) -> None:
+    """Informational: how often does the CURRENT model agree with real staff decisions?"""
+    from ai.dataset import load_feedback
+
+    fb = load_feedback()
+    if fb.empty:
+        print("\n[4] Real staff decisions: none exported yet (run export_training_data.py).")
+        return
+    agree = 0
+    for text, label in zip(fb["text"], fb["label"]):
+        title, _, description = text.partition("\n")
+        agree += predict_severity(title, description)["severity"] == label
+    print(f"\n[4] Real staff decisions (informational): model agrees with {agree}/{len(fb)} = {agree / len(fb):.0%}")
+    if trained_on_feedback:
+        print("    The model was trained on these tickets, so this is NOT evidence of accuracy.")
+    else:
+        print("    Caveat: exports contain mostly OVERRIDES until staff use 'Confirm priority',")
+        print("    so this figure understates true agreement.")
+
+
 def main() -> None:
-    train = load_training_data()
+    include_feedback = False
+    if REPORT.exists():
+        include_feedback = json.loads(REPORT.read_text()).get("datasetOptions", {}).get("includeFeedback", False)
+    train = load_training_data(include_feedback=include_feedback)
     cv = grouped_cv(train)
     blind = run_holdout("BLIND hold-out (gated)", DATA_DIR / "holdout_blind.csv", train)
     v2 = run_holdout("BLIND v2: safety / credentials / look-alikes / manipulation (gated)",
                      DATA_DIR / "holdout_blind_v2.csv", train)
     dev = run_holdout("DEV hold-out (informational)", DATA_DIR / "holdout_dev.csv", train, verbose=False)
+    real_staff_decisions(include_feedback)
 
     results = {
         "grouped_cv_accuracy": cv["acc"],
@@ -122,6 +153,7 @@ def main() -> None:
         "v2_within_one_level": v2["within_one"],
         "v2_safety_recall": v2["safety_recall"],
         "v2_lookalike_false_hazards": v2["lookalike_false_hazards"],
+        "cv_review_error_catch": cv["review_catch"],
     }
     print("\n=== RELEASE GATES ===")
     failed = (blind["leaks"] + v2["leaks"]) > 0

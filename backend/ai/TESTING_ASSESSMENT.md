@@ -97,3 +97,39 @@ Root cause: the rubric and training data had no concept of physical safety, and 
 - Grouped-CV Critical recall dipped (91.3% to 89.3%). Probably noise at this data size, but it is worth watching.
 - Known limitation: deliberate keyword stuffing ("ransomware breach hacked ... just kidding, new desk lamp") still scores Critical. It is flagged `needsReview`, and the AI only suggests, so the risk is wasted triage time, not a wrong automatic action.
 - Several look-alike labels are subjective (Low vs Medium); they are scored by exact match, so the true error is smaller than the raw percentage suggests (98% are within one level).
+
+---
+
+# Round 4 - fixes driven by real staff decisions
+
+## Trigger
+The project owner exported 12 hand-written tickets with the AI result and the administrator's final
+priority (`ai/data/generated/ticket_training_export.jsonl`). It was the first evidence not written by the AI's author.
+
+## Findings
+| # | Finding | Evidence | Fix |
+|---|---|---|---|
+| 1 | Two security incidents rated **Low at 87% confidence** | "someone get access to the admin user" (typo "unauthorize"); admin set Critical | New rules for someone gaining access to a privileged account, typo-tolerant "unauthorized access" |
+| 2 | Physical theft rated Low (81%) | "Someone stole my PC RAMs"; admin set High | New High rule for theft of equipment |
+| 3 | **Every ticket had two identical predictions** | `record_ai_severity` was called twice in ticket creation (a leftover hook from an earlier delivery, made redundant by the owner's own integration) | Duplicate call removed; export also collapses old duplicates; e2e test asserts exactly one |
+| 4 | **Survivorship bias in the feedback data** | 12 of 12 records are overrides; agreement was unmeasurable | "Confirm priority is correct" button and `Priority Confirmed` history entry; export, report and training read confirmations |
+| 5 | 9 of 12 were over-triaged simple issues | Admin convention: simple single-user fault = Low | Not a rule bug: a labeling-policy question. `LABELING_GUIDE.md`; more staff labels needed |
+| 6 | `needsReview` mixed model doubt with safety hazards, and the API used a different definition than the AI module | Review flag did not discriminate on the adversarial set | One definition (`review_needed`): confidence < 0.65 or unreadable text. Hazards have their own flag |
+| 7 | Exported ticket text would be copied into the Docker image | `.dockerignore` did not exclude `ai/data/generated/` | Added |
+
+## Results
+| Measure | Before | After |
+|---|---|---|
+| Agreement with the 12 staff decisions | 0/12 | 3/12 (the 3 security tickets). The remaining 9 are the labeling-policy question. Out-of-fold when also trained on: 5/12 |
+| Cross-validation accuracy / Critical recall | 86.4% / 89.3% | 86.4% / 89.3% (no regression) |
+| Blind set 1 accuracy / Critical recall | 89.2% / 94% | 89.2% / 94% |
+| Blind set 2 accuracy | 88.2% | 88.2% |
+| Review flag, cross-validation | catches ~31% of errors (threshold 0.50) | catches 71% of errors, flags 30% of tickets |
+| End-to-end checks | none in project | 20 checks (fail on the original code in 6 places: negative control) |
+| Panel logic checks | none | 17 |
+
+## Honest notes
+* The 3 security fixes were made by looking at those tickets, so 3/12 is a regression check, not independent evidence.
+* The 12 records are all overrides, so 0/12 and 3/12 understate true agreement. The confirm button fixes this going forward.
+* Mistakes made at HIGH confidence (87%) are invisible to the review flag. Only more staff labels and rules can catch them.
+* The model was NOT retrained on the 12 tickets by default. With `--include-feedback` the out-of-fold agreement is 5/12, so 12 labels are not enough to teach the Low-versus-Medium convention.

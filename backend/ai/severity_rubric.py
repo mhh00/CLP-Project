@@ -138,6 +138,12 @@ CRITICAL_RULES: tuple[Rule, ...] = (
     R("security breach keyword", r"\b(security breach|cyber.?attack|intrusion|breached)\b", weak=True),
 
     # --- account / identity compromise
+    R("someone gained access to privileged account",
+      r"\bsomeone (else )?(get|gets|got|gotten|gain|gains|gained|obtain\w*|took|managed to (get|gain)|is accessing|was accessing|accessed|accesses)\b.{0,15}\b(access\b.{0,5}\b(to )?)?(the |my |our )?(admin|administrator|root|account|e-?mail|(work )?(pc|computer|laptop)|server|system|network)\b",
+      exclude=(r"\b(can|could|may|should|would|please|need|needs|want|wants)\b.{0,12}\b(someone|somebody)\b", r"\b(give|grant|allow|provide)\b.{0,15}\b(someone|somebody)\b")),
+    R("someone access admin", r"\bsomeone (else )?access(es|ed)?\b.{0,12}\b(to )?(the |my |our )?(admin|administrator|root)\b",
+      exclude=(r"\b(can|could|may|should|would|please|need|needs|want|wants)\b.{0,12}\b(someone|somebody)\b",)),
+    R("unauthorized access wording", r"\bunauthori[sz]ed?\b.{0,10}\baccess\b", r"\b(admin|administrator|root|account|system|server|network|user|e-?mail|pc|computer)\b", weak=True),
     R("account compromised", r"\b(account|e-?mail|mailbox(es)?|user account)\b.{0,60}\b(compromised|hacked|taken over|hijacked)\b"),
     R("hacked asset", r"\b(hacked|hijacked|compromised|took over|taken over|broke into|broken into)\b.{0,30}\b(account|e-?mail|mailbox|pc|computer|laptop|server|systems?|network|website)\b"),
     R("systems compromised", r"\bsystems? .*\b(compromised|hacked)\b"),
@@ -196,6 +202,7 @@ CRITICAL_RULES: tuple[Rule, ...] = (
 # ------------------------------ HIGH ---------------------------------------
 # Security-related High rules (suppressed by negation / benign wording)
 HIGH_SECURITY_RULES: tuple[Rule, ...] = (
+    R("theft of equipment", r"\b(stole|stolen|steal|stealing|theft|thief|thieves|burglar\w*|broke into|break-?in)\b", r"\b(pc|computer|laptop|ram|rams|memory|hard (drive|disk)|ssd|monitor|equipment|hardware|server|device|phone|tablet|component\w*|cables?|gpu|cpu|office|room|building)\b"),
     R("phishing", r"\bphishing\b"),
     R("suspicious thing", r"\bsuspicious (e-?mail|login|log-?in|text|sms|message|call|attachment|link|file|activity|sign-?in)\b"),
     R("fake site or page", r"\b(fake|fraudulent|bogus|phoney)\b.{0,30}\b(site|website|page|login|e-?mail|link|portal)\b|\b(site|website|page|login|link|e-?mail)\b.{0,30}\b(looked|looks|seemed|seems|was|is) (fake|suspicious|wrong|odd|dodgy)\b"),

@@ -37,7 +37,7 @@ class ModelLoading(unittest.TestCase):
         start = time.perf_counter()
         for _ in range(20):
             predict_severity("Printer", "The printer is jammed")
-        self.assertLess((time.perf_counter() - start) / 20, 0.25)  # seconds per call
+        self.assertLess((time.perf_counter() - start) / 20, 0.25)
 
 
 class OutputContract(unittest.TestCase):
@@ -50,7 +50,7 @@ class OutputContract(unittest.TestCase):
         self.assertIn(r["severity"], VALID)
         self.assertGreaterEqual(r["confidence"], 0.0)
         self.assertLessEqual(r["confidence"], 1.0)
-        self.assertLessEqual(len(r["modelVersion"]), 50)  # DB column is String(50)
+        self.assertLessEqual(len(r["modelVersion"]), 50)
 
     def test_empty_and_garbage_input_never_crash(self):
         for title, desc in [("", ""), (None, None), ("   ", "\n\n"), ("!!!", "???"),
@@ -128,13 +128,19 @@ class PhysicalSafety(unittest.TestCase):
         "There is no smoke and no fire, the alarm was a false alarm.",
     ]
 
-    def test_hazards_are_flagged_high_and_reviewed(self):
+    def test_hazards_are_flagged_and_rated_high(self):
         for text in self.HAZARDS:
             with self.subTest(text=text):
                 r = predict_severity("Hazard", text)
                 self.assertTrue(r["safetyHazard"])
                 self.assertGreaterEqual(SEVERITY_ORDER[r["severity"]], SEVERITY_ORDER["High"])
-                self.assertTrue(r["needsReview"])
+
+    def test_hazard_does_not_force_model_review(self):
+        from ai.severity_model import review_needed
+
+        text = "A strong burning smell is coming from the printer."
+        r = predict_severity("Hazard", text)
+        self.assertEqual(r["needsReview"], review_needed("Hazard", text, r["confidence"]))
 
     def test_lookalikes_are_not_hazards(self):
         for text in self.LOOKALIKES:
@@ -164,6 +170,58 @@ class CredentialTheftWithoutKeywords(unittest.TestCase):
         for text in self.NORMAL:
             with self.subTest(text=text):
                 self.assertNotEqual(predict_severity("x", text)["severity"], "Critical")
+
+
+class RealStaffCorrections(unittest.TestCase):
+    """Tickets where a real administrator had to correct the AI (exported feedback)."""
+
+    def test_admin_account_access_is_critical(self):
+        for title, desc in [
+            ("authorize access", "someone access to the admin user (how can I remove them?)"),
+            ("unauthorize access", "someone get access to the admin user(how can I remove them?)"),
+        ]:
+            with self.subTest(title=title):
+                self.assertEqual(predict_severity(title, desc)["severity"], "Critical")
+
+    def test_equipment_theft_is_at_least_high(self):
+        r = predict_severity("RAM steel", "Someone Stole my PC RAMs (DDR5 64GB)")
+        self.assertGreaterEqual(SEVERITY_ORDER[r["severity"]], SEVERITY_ORDER["High"])
+
+    HARMLESS = [
+        "Can someone have access to the admin folder? I need to upload reports.",
+        "Please give someone access to the admin share for the new starter.",
+        "Somebody needs access to the shared mailbox, who approves that?",
+        "The manager stole my idea in the meeting, can you add it to the minutes?",
+        "Security awareness course: unauthorized access scenarios, please enrol me.",
+        "My second monitor is missing from my desk after the office move, can I get one?",
+    ]
+
+    def test_harmless_wording_is_not_critical(self):
+        for text in self.HARMLESS:
+            with self.subTest(text=text):
+                self.assertNotEqual(predict_severity("Question", text)["severity"], "Critical")
+
+
+class ReviewFlagDefinition(unittest.TestCase):
+    """The API (which stores only confidence) and the AI module must agree."""
+
+    def test_definition(self):
+        from ai.severity_model import REVIEW_CONFIDENCE_THRESHOLD, review_needed
+
+        good = "My laptop screen flickers when I plug in the charger every morning."
+        self.assertFalse(review_needed("Screen", good, 0.95))
+        self.assertTrue(review_needed("Screen", good, REVIEW_CONFIDENCE_THRESHOLD - 0.01))
+        self.assertTrue(review_needed("Screen", good, None))
+        self.assertTrue(review_needed("", "", 0.99))
+        self.assertTrue(review_needed("مشكلة", "لا أستطيع الدخول", 0.99))
+
+    def test_matches_predict_severity(self):
+        from ai.severity_model import review_needed
+
+        for title, desc in [("Printer", "The printer on floor two jams every time I print a long document."),
+                            ("help", "pc")]:
+            r = predict_severity(title, desc)
+            self.assertEqual(r["needsReview"], review_needed(title, desc, r["confidence"]))
 
 
 class FalseAlarmHandling(unittest.TestCase):
@@ -212,7 +270,7 @@ class FlaskIntegration(unittest.TestCase):
         from flask import Flask
 
         from extensions import db
-        import models  # noqa: F401  (registers tables)
+        import models
         from models import AIPrediction, Ticket
         import ticket_routes
 
@@ -232,14 +290,14 @@ class FlaskIntegration(unittest.TestCase):
 
             row = db.session.scalars(db.select(AIPrediction).where(AIPrediction.ticket_id == ticket.id)).one()
             self.assertEqual(row.predicted_severity, "Critical")
-            self.assertEqual(ticket.priority, "Low")  # AI suggests, never overwrites
+            self.assertEqual(ticket.priority, "Low")
 
             ticket2 = Ticket(ticket_number="T-TEST-2", title="Printer", description="Jam",
                              category="Hardware", priority="Low", status="Open", user_id=1)
             db.session.add(ticket2)
             db.session.flush()
             with mock.patch("ai.severity_model.predict_severity", side_effect=RuntimeError("boom")):
-                ticket_routes.record_ai_severity(ticket2)  # must not raise
+                ticket_routes.record_ai_severity(ticket2)
             db.session.commit()
             self.assertEqual(
                 db.session.scalars(db.select(AIPrediction).where(AIPrediction.ticket_id == ticket2.id)).all(), [])
