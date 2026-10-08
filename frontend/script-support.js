@@ -714,6 +714,11 @@ async function setupSupportTicketControls(
 
         statusSelect.disabled =
             !canUpdate;
+
+        styleTicketInformationEditor(
+            statusSelect,
+            "status"
+        );
     }
 
     if (agentSelect) {
@@ -1585,6 +1590,11 @@ function setupTicketWorkflowActions(
     if (selectedStatus) {
         selectedStatus.value =
             ticket.status;
+
+        styleTicketInformationEditor(
+            selectedStatus,
+            "status"
+        );
     }
 
 }
