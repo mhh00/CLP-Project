@@ -79,42 +79,31 @@ function openTicketUserModal(
             "—";
     }
 
+    if (phone) {
+        phone.textContent =
+            ticket.creatorPhone ||
+            "—";
+    }
+
     if (office) {
 
         const officeParts = [];
-
 
         if (
             ticket.creatorOffice &&
             ticket.creatorOffice !==
                 "Not assigned yet"
         ) {
-
             officeParts.push(
                 ticket.creatorOffice
             );
         }
-
-
-        if (
-            ticket.creatorOfficeName &&
-            ticket.creatorOfficeName !==
-                ticket.creatorOffice
-        ) {
-
-            officeParts.push(
-                ticket.creatorOfficeName
-            );
-        }
-
 
         if (ticket.creatorOfficeLocation) {
-
             officeParts.push(
                 ticket.creatorOfficeLocation
             );
         }
-
 
         office.textContent =
             officeParts.length > 0
