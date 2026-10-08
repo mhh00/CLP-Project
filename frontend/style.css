@@ -6140,3 +6140,96 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+/* =========================================================
+   TICKET FOOTER CONTROLS
+========================================================= */
+
+.ticket-details-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.ticket-header-content {
+    min-width: 0;
+}
+
+.ticket-header-status {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    white-space: nowrap;
+}
+
+.comment-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.comment-footer-left,
+.comment-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.comment-footer-left {
+    justify-content: flex-start;
+}
+
+.comment-footer-right {
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.comment-count {
+    color: #98a2b3;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+.ticket-footer-update {
+    position: relative;
+}
+
+.ticket-submit-menu {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: auto;
+    right: 0;
+}
+
+.ticket-workflow-action {
+    min-height: 38px;
+}
+
+@media (max-width: 620px) {
+
+    .comment-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .comment-footer-left,
+    .comment-footer-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .comment-footer-left .submit-button,
+    .comment-footer-right .ticket-footer-update,
+    .comment-footer-right .ticket-workflow-action {
+        width: 100%;
+    }
+
+    .ticket-submit-menu {
+        width: 100%;
+    }
+
+}
