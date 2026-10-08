@@ -190,76 +190,57 @@
 
     <section class="ticket-details-header">
 
-        <div>
-
-            <p class="eyebrow">
-                TICKET DETAILS
-            </p>
-
-            <h2 id="ticketTitle">
-                Loading ticket...
-            </h2>
-
-            <div class="ticket-header-meta">
-
-                <span id="ticketId">
-                    Loading...
-                </span>
-
-                <span>
-                    •
-                </span>
-
-                <span id="ticketCategory">
-                    Loading...
-                </span>
-
-                <span>
-                    •
-                </span>
-
-                <span id="ticketDate">
-                    Submitted —
-                </span>
-
-            </div>
-
-        </div>
-
-
-        <div class="ticket-header-actions">
-
-            <div class="ticket-header-status">
-
-                <span
-                    id="ticketStatus"
-                    class="my-ticket-status open"
-                >
-                    Loading...
-                </span>
-
-                <span
-                    id="ticketPriority"
-                    class="ticket-detail-priority"
-                >
-                    Loading...
-                </span>
-
-            </div>
+        <div class="ticket-header-primary-action">
 
             <button
                 type="button"
                 id="ticketPrimaryAction"
                 class="ticket-workflow-action"
                 hidden
+                aria-expanded="false"
+                aria-haspopup="menu"
             >
-                Loading...
+                Update Ticket
+                <span class="ticket-workflow-chevron">▾</span>
             </button>
+
+            <div id="ticketSubmitMenu" class="ticket-submit-menu" role="menu" hidden>
+
+                <div class="ticket-submit-menu-title">Submit as</div>
+
+                <button type="button" class="ticket-submit-option" data-ticket-status="Open" role="menuitem">Open</button>
+                <button type="button" class="ticket-submit-option" data-ticket-status="In Progress" role="menuitem">In Progress</button>
+                <button type="button" class="ticket-submit-option" data-ticket-status="Resolved" role="menuitem">Resolved</button>
+
+            </div>
+
+        </div>
+
+        <div class="ticket-header-content">
+
+            <p class="eyebrow">TICKET DETAILS</p>
+
+            <h2 id="ticketTitle">Loading ticket...</h2>
+
+            <div class="ticket-header-meta">
+                <span id="ticketId">Loading...</span>
+                <span>•</span>
+                <span id="ticketCategory">Loading...</span>
+                <span>•</span>
+                <span id="ticketDate">Submitted —</span>
+            </div>
+
+        </div>
+
+        <div class="ticket-header-status">
+
+            <span id="ticketStatus" class="my-ticket-status open">Loading...</span>
+
+            <span id="ticketPriority" class="ticket-detail-priority">Loading...</span>
 
         </div>
 
     </section>
-
 
     <div class="ticket-details-grid">
 
@@ -350,91 +331,12 @@
                 </div>
 
 
-                <!-- Single form: ticket management fields (IT support
-                     and administrator) and the comment box share one submit button. -->
-
                 <form
                     id="commentForm"
                     class="comment-form"
                 >
 
-                    <button
-                        type="button"
-                        id="ticketManagementToggle"
-                        class="ticket-management-toggle"
-                        aria-expanded="false"
-                        title="Ticket management"
-                        hidden
-                    >
-                        ⋯
-                    </button>
-
-
-                    <section
-                        id="supportManagement"
-                        class="support-management"
-                        hidden
-                    >
-
-                        <h3>
-                            Ticket Management
-                        </h3>
-
-
-                        <div class="support-management-grid">
-
-                            <div class="support-management-field">
-
-                                <label for="supportPriority">
-                                    Priority
-                                </label>
-
-                                <select id="supportPriority">
-
-                                    <option value="Low">
-                                        Low
-                                    </option>
-
-                                    <option value="Medium">
-                                        Medium
-                                    </option>
-
-                                    <option value="High">
-                                        High
-                                    </option>
-
-                                    <option value="Critical">
-                                        Critical
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-
-                            <div class="support-management-field">
-
-                                <label for="supportAgent">
-                                    Assigned Agent
-                                </label>
-
-                                <select id="supportAgent">
-
-                                    <option value="">
-                                        Not Assigned
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-                        </div>
-
-
-                    </section>
-
-
-                    <label
+                                        <label
                         for="comment"
                         id="commentLabel"
                     >
