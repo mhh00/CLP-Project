@@ -161,17 +161,6 @@ def _prepare_model_if_missing() -> None:
         exist_ok=True
     )
 
-    current_app = None
-
-    try:
-        from flask import current_app as flask_current_app
-        current_app = flask_current_app
-        current_app.logger.info(
-            "AI severity model is missing; training the bundled model."
-        )
-    except Exception:
-        pass
-
     subprocess.run(
         [
             sys.executable,
