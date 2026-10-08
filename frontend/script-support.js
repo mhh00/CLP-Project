@@ -743,7 +743,7 @@ async function setupSupportTicketControls(
                 Array.isArray(
                     agentData.agents
                 )
-            {
+            ) {
 
                 agentSelect.innerHTML =
                     "<option value=\"\">Not Assigned</option>";
