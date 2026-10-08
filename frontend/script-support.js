@@ -769,10 +769,6 @@ async function setupSupportTicketControls(
                 categorySelect
                     ? categorySelect.value
                     : "",
-            priority:
-                prioritySelect
-                    ? prioritySelect.value
-                    : "",
             status:
                 statusSelect
                     ? statusSelect.value
