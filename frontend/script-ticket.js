@@ -418,7 +418,7 @@ function renderAISeverity(ticket) {
 
         confidence.textContent =
             Number.isFinite(score)
-                ? \`\${(score * 100).toFixed(1)}% confidence\`
+                ? `${(score * 100).toFixed(1)}% confidence`
                 : "Confidence unavailable";
     }
 
@@ -508,7 +508,7 @@ function renderAIConfirmation(ticket) {
         try {
 
             await apiRequest(
-                \`/api/tickets/\${encodeURIComponent(ticket.id)}\`,
+                `/api/tickets/${encodeURIComponent(ticket.id)}`,
                 {
                     method: "PATCH",
                     headers: {
