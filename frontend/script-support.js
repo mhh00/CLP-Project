@@ -706,7 +706,7 @@ async function setupSupportTicketControls(
 
     if (statusSelect) {
         statusSelect.value =
-            ticket.status === "Closed"
+            ticket.isClosed === true
                 ? "Resolved"
                 : ticket.status;
 
