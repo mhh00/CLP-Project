@@ -606,16 +606,6 @@ async function renderTicketDetails() {
                     "resolved";
             }
 
-            if (
-                ticket.status ===
-                "Closed"
-            ) {
-
-                statusClass =
-                    "closed";
-            }
-
-
             statusElement.textContent =
                 ticket.status;
 
@@ -942,15 +932,6 @@ async function refreshTicketDetailsRealtime() {
         statusClass =
             "resolved";
     }
-
-    if (
-        ticket.status ===
-        "Closed"
-    ) {
-        statusClass =
-            "closed";
-    }
-
 
     if (statusElement) {
 
@@ -2158,15 +2139,6 @@ function getCurrentActivity(
             text: "The issue has been marked as resolved."
         };
     }
-
-    if (
-        ticket.status ===
-        "Closed"
-    ) {
-
-        return null;
-    }
-
     if (
         ticket.status ===
         "In Progress"
@@ -2368,9 +2340,7 @@ function updateTimeline(
             ".timeline-item"
         );
 
-    if (
-        timelineItems.length < 5
-    ) {
+    if (timelineItems.length < 4) {
         return;
     }
 
@@ -2412,42 +2382,24 @@ function updateTimeline(
                 "Resolved"
         );
 
-    const closedEntry =
-        findLatestHistory(
-            ticket,
-            "Status Changed",
-            h => h.newValue ===
-                "Closed"
-        );
-
-    /*
-       Steps: Submitted, Assigned, In Progress, Resolved, Closed
-       completedCount = how many steps are finished; the next
-       one (if any) is highlighted as the current step.
-    */
-
     let completedCount = 1;
 
     if (
         assigned ||
         status !== "Open"
     ) {
-
         completedCount = 2;
     }
 
-    if (
-        status === "Resolved"
-    ) {
-
-        completedCount = 4;
+    if (status === "In Progress") {
+        completedCount = 3;
     }
 
     if (
-        status === "Closed"
+        status === "Resolved" ||
+        ticket.isClosed === true
     ) {
-
-        completedCount = 5;
+        completedCount = 4;
     }
 
     const withTime = (
@@ -2459,10 +2411,8 @@ function updateTimeline(
             : label;
 
     const steps = [
-
         {
             title: "Submitted",
-
             text: withTime(
                 "Ticket created",
                 created ||
@@ -2473,10 +2423,8 @@ function updateTimeline(
                     )
             )
         },
-
         {
             title: "Assigned",
-
             text:
                 assigned
                     ? withTime(
@@ -2487,10 +2435,8 @@ function updateTimeline(
                         ? "Waiting for assignment"
                         : "No agent assigned"
         },
-
         {
             title: "In Progress",
-
             text:
                 status === "In Progress"
                     ? withTime(
@@ -2506,32 +2452,16 @@ function updateTimeline(
                             ? "Waiting for work to start"
                             : "Support investigation"
         },
-
         {
             title: "Resolved",
-
             text:
                 status === "Resolved" ||
-                status === "Closed"
+                ticket.isClosed === true
                     ? withTime(
                         "Issue resolved",
                         resolvedEntry
                     )
                     : "Issue resolved"
-        },
-
-        {
-            title: "Closed",
-
-            text:
-                status === "Closed"
-                    ? withTime(
-                        "Ticket closed",
-                        closedEntry
-                    )
-                    : status === "Resolved"
-                        ? "Awaiting closure"
-                        : "Ticket closed"
         }
     ];
 
@@ -2543,23 +2473,10 @@ function updateTimeline(
                 "current"
             );
 
-            if (
-                index <
-                completedCount
-            ) {
-
-                item.classList.add(
-                    "completed"
-                );
-
-            } else if (
-                index ===
-                completedCount
-            ) {
-
-                item.classList.add(
-                    "current"
-                );
+            if (index < completedCount) {
+                item.classList.add("completed");
+            } else if (index === completedCount) {
+                item.classList.add("current");
             }
 
             const dot =
@@ -2572,35 +2489,33 @@ function updateTimeline(
                     "strong"
                 );
 
-            const text =
+            const textElement =
                 item.querySelector(
                     "span"
                 );
 
             if (dot) {
-
                 dot.textContent =
-                    index <
-                    completedCount
+                    index < completedCount
                         ? "✓"
-                        : String(
-                            index + 1
-                        );
+                        : String(index + 1);
             }
 
             if (title) {
-
                 title.textContent =
                     steps[index].title;
             }
 
-            if (text) {
-
-                text.textContent =
+            if (textElement) {
+                textElement.textContent =
                     steps[index].text;
             }
+
         }
     );
+
 }
+
+
 
 
