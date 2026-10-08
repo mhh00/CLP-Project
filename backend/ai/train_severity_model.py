@@ -53,13 +53,14 @@ def build_pipeline(use_char: bool, C: float) -> Pipeline:
     ])
 
 
-def grouped_oof(pipe_factory, X, y, groups, n_splits=5, seed=SEED):
+def grouped_oof(pipe_factory, X, y, groups, n_splits=5, seed=SEED, weights=None):
     """Out-of-fold predictions/probabilities with scenario-grouped folds."""
     cv = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     pred = np.empty(len(y), dtype=object)
     proba = np.zeros((len(y), len(LABELS)))
     for tr, te in cv.split(X, y, groups):
-        m = pipe_factory().fit(X.iloc[tr], y.iloc[tr])
+        fit_args = {} if weights is None else {"classifier__sample_weight": weights.iloc[tr].to_numpy()}
+        m = pipe_factory().fit(X.iloc[tr], y.iloc[tr], **fit_args)
         pred[te] = m.predict(X.iloc[te])
         p = m.predict_proba(X.iloc[te])
         for j, c in enumerate(m.classes_):
@@ -69,33 +70,33 @@ def grouped_oof(pipe_factory, X, y, groups, n_splits=5, seed=SEED):
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--include-feedback", action="store_true",
+                        help="also train on staff-labelled tickets from ai/data/generated/*.jsonl")
     parser.add_argument("--fast", action="store_true",
                         help="skip the hyper-parameter search (used by Docker builds)")
     args = parser.parse_args()
 
-    data = load_training_data()
-    X, y, groups = data["text"], data["label"], data["group"]
+    data = load_training_data(include_feedback=args.include_feedback)
+    X, y, groups, weights = data["text"], data["label"], data["group"], data["weight"]
 
     counts = y.value_counts().to_dict()
     print("\n=== TRAINING DATA ===")
     print(f"rows={len(data)}  scenarios={groups.nunique()}  classes={counts}")
 
-    # ---- model selection on grouped CV (averaged over 3 fold seeds)
     print("\n=== MODEL SELECTION (scenario-grouped 5-fold CV, 3 seeds) ===")
     results = []
     grid = [(True, 5)] if args.fast else list(product([False, True], [1, 5, 20, 60]))
     for use_char, C in grid:
         f1s = []
         for seed in (1, 2, 3):
-            pred, _ = grouped_oof(lambda: build_pipeline(use_char, C), X, y, groups, seed=seed)
+            pred, _ = grouped_oof(lambda: build_pipeline(use_char, C), X, y, groups, seed=seed, weights=weights)
             f1s.append(f1_score(y, pred, labels=LABELS, average="macro", zero_division=0))
         results.append((float(np.mean(f1s)), use_char, C))
         print(f"  char_ngrams={use_char!s:5}  C={C:<3}  macroF1={np.mean(f1s):.3f}")
     best_f1, use_char, C = max(results)
     print(f"-> selected char_ngrams={use_char}, C={C} (macroF1 {best_f1:.3f})")
 
-    # ---- honest cross-validated estimate for the chosen config (ML only and ML+rules)
-    pred, proba = grouped_oof(lambda: build_pipeline(use_char, C), X, y, groups, seed=SEED)
+    pred, proba = grouped_oof(lambda: build_pipeline(use_char, C), X, y, groups, seed=SEED, weights=weights)
     conf = proba.max(axis=1)
     combined = np.array([
         finalize_prediction(t, p, c, dict(zip(LABELS, row)))["severity"]
@@ -111,12 +112,17 @@ def main() -> None:
         }
 
     ml_only, with_rules = summary(pred), summary(combined)
+
+    fb_mask = (data["source"] == "feedback").to_numpy()
+    if fb_mask.any():
+        fb_acc = float((combined[fb_mask] == y.to_numpy()[fb_mask]).mean())
+        print(f"Out-of-fold agreement with staff labels (rows the model never trained on in that fold): "
+              f"{fb_acc:.0%} of {int(fb_mask.sum())}")
     print("\n=== GROUPED CV ESTIMATE (never saw the scenario during training) ===")
     print(f"ML only    : {ml_only}")
     print(f"ML + rules : {with_rules}")
     print(classification_report(y, combined, labels=LABELS, zero_division=0))
 
-    # ---- confidence usefulness + review threshold
     correct = (pred == y.to_numpy())
     print(f"mean confidence correct={conf[correct].mean():.2f} wrong={conf[~correct].mean():.2f}")
     thresholds = {}
@@ -128,14 +134,14 @@ def main() -> None:
         }
         print(f"  conf >= {t:.2f}: coverage {keep.mean():.2f}, accuracy {correct[keep].mean() if keep.any() else float('nan'):.2f}")
 
-    # ---- final model on all data
-    model = build_pipeline(use_char, C).fit(X, y)
+    model = build_pipeline(use_char, C).fit(X, y, classifier__sample_weight=weights.to_numpy())
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, MODEL_PATH)
 
     report = {
         "modelVersion": MODEL_VERSION,
         "riskRulesVersion": RUBRIC_VERSION,
+        "datasetOptions": {"includeFeedback": bool(args.include_feedback)},
         "dataset": {
             "rows": int(len(data)),
             "scenarios": int(groups.nunique()),
@@ -160,6 +166,7 @@ def main() -> None:
             "Curated tickets are hand-written, one scenario each, with title + description like real submissions.",
             "Hold-out files are never used for training or model selection.",
             "Rules are safety floors for Critical/High; they are skipped when the ticket says nothing happened.",
+            "Staff-labelled feedback can be added with --include-feedback and is weighted 3x the baseline examples.",
             "All numbers describe this data only and are not a guarantee of production accuracy.",
         ],
     }
