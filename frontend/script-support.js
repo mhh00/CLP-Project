@@ -911,6 +911,11 @@ function openResolutionModal() {
             "ticketResolutionNote"
         );
 
+    const resolutionField =
+        document.getElementById(
+            "ticketResolutionField"
+        );
+
     const count =
         document.getElementById(
             "ticketResolutionCount"
@@ -921,6 +926,10 @@ function openResolutionModal() {
     }
 
     note.value = "";
+
+    if (resolutionField) {
+        resolutionField.hidden = false;
+    }
 
     if (count) {
         count.textContent = "0";
