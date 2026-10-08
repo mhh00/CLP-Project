@@ -333,6 +333,7 @@ function getTicketRealtimeFingerprint(
         status: ticket.status,
         priority: ticket.priority,
         assignedAgent: ticket.assignedAgent,
+        isClosed: ticket.isClosed === true,
         assignedAgentId: ticket.assignedAgentId,
         comments: ticket.comments,
         history: ticket.history,
@@ -2135,7 +2136,7 @@ function getCurrentActivity(
     ) {
 
         return {
-            title: "Resolved — awaiting closure",
+            title: "Resolved",
             text: "The issue has been marked as resolved."
         };
     }
