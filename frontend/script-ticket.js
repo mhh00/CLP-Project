@@ -719,18 +719,16 @@ function renderAIFeedback(ticket) {
                 try {
 
                     await apiRequest(
-                        `/api/tickets/${encodeURIComponent(ticket.id)}`,
+                        `/api/tickets/${encodeURIComponent(ticket.id)}/ai-feedback`,
                         {
-                            method: "PATCH",
+                            method: "POST",
                             headers: {
                                 "Content-Type":
                                     "application/json"
                             },
                             body: JSON.stringify({
-                                priority:
-                                    ticket.priority,
-                                confirm_priority:
-                                    true
+                                feedback:
+                                    "correct"
                             })
                         }
                     );
@@ -802,15 +800,17 @@ function renderAIFeedback(ticket) {
                 try {
 
                     await apiRequest(
-                        `/api/tickets/${encodeURIComponent(ticket.id)}`,
+                        `/api/tickets/${encodeURIComponent(ticket.id)}/ai-feedback`,
                         {
-                            method: "PATCH",
+                            method: "POST",
                             headers: {
                                 "Content-Type":
                                     "application/json"
                             },
                             body: JSON.stringify({
-                                priority:
+                                feedback:
+                                    "incorrect",
+                                corrected_priority:
                                     correctedPriority
                             })
                         }
