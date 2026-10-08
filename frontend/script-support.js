@@ -686,6 +686,11 @@ async function setupSupportTicketControls(
 
         categorySelect.disabled =
             ticket.isClosed === true;
+
+        styleTicketInformationEditor(
+            categorySelect,
+            "category"
+        );
     }
 
     if (prioritySelect) {
@@ -694,6 +699,11 @@ async function setupSupportTicketControls(
 
         prioritySelect.disabled =
             ticket.isClosed === true;
+
+        styleTicketInformationEditor(
+            prioritySelect,
+            "priority"
+        );
     }
 
     if (statusSelect) {
@@ -802,6 +812,44 @@ async function setupSupportTicketControls(
     refreshUnifiedSubmitLabel();
 
 }
+
+/* =========================================================
+   TICKET INFORMATION DISPLAY STYLING
+========================================================= */
+
+function styleTicketInformationEditor(
+    select,
+    field
+) {
+
+    if (!select) {
+        return;
+    }
+
+    select.classList.remove(
+        "priority-low",
+        "priority-medium",
+        "priority-high",
+        "priority-critical"
+    );
+
+    if (field === "priority") {
+
+        const priority =
+            String(
+                select.value || ""
+            ).toLowerCase();
+
+        if (priority) {
+            select.classList.add(
+                `priority-${priority}`
+            );
+        }
+
+    }
+
+}
+
 
 /* =========================================================
    INSTANT TICKET INFORMATION EDITING
@@ -980,6 +1028,11 @@ function bindTicketInformationEditors(
 
                     const value =
                         select.value;
+
+                    styleTicketInformationEditor(
+                        select,
+                        config.field
+                    );
 
                     if (
                         value ===
