@@ -380,54 +380,82 @@ function setupTicketForm() {
 */
 let supportFormState = null;
 
-/* Which ticket fields has the agent changed since the last load? */
+/* Changes made in the Ticket Information panel but not yet submitted. */
 
 function getPendingTicketChanges() {
 
+    if (!supportFormState) {
+        return {};
+    }
+
     const changes = {};
 
-    if (!supportFormState) {
-        return changes;
+    const categorySelect =
+        document.getElementById(
+            "sidebarCategoryEdit"
+        );
+
+    const prioritySelect =
+        document.getElementById(
+            "sidebarPriorityEdit"
+        );
+
+    const statusSelect =
+        document.getElementById(
+            "sidebarStatusEdit"
+        );
+
+    const agentSelect =
+        document.getElementById(
+            "sidebarAgentEdit"
+        );
+
+    if (supportFormState.canUpdate) {
+
+        if (
+            categorySelect &&
+            categorySelect.value !==
+                supportFormState.initial.category
+        ) {
+            changes.category =
+                categorySelect.value;
+        }
+
+        if (
+            prioritySelect &&
+            prioritySelect.value !==
+                supportFormState.initial.priority
+        ) {
+            changes.priority =
+                prioritySelect.value;
+        }
+
+        if (
+            statusSelect &&
+            statusSelect.value !==
+                supportFormState.initial.status
+        ) {
+            changes.status =
+                statusSelect.value;
+        }
+
     }
 
-    const {
-        canUpdate,
-        canAssign,
-        initial
-    } = supportFormState;
-
-    if (canUpdate) {
-
-        const priority =
-            document.getElementById(
-                "supportPriority"
-            ).value;
-
-        if (priority !== initial.priority) {
-            changes.priority = priority;
-        }
-    }
-
-    if (canAssign) {
-
-        const agent =
-            document.getElementById(
-                "supportAgent"
-            ).value;
-
-        if (agent !== initial.agent) {
-
-            changes.assigned_agent_id =
-                agent === ""
-                    ? null
-                    : Number(agent);
-        }
+    if (
+        supportFormState.canAssign &&
+        agentSelect &&
+        agentSelect.value !==
+            supportFormState.initial.agent
+    ) {
+        changes.assigned_agent_id =
+            agentSelect.value === ""
+                ? null
+                : Number(agentSelect.value);
     }
 
     return changes;
-}
 
-/* Keep the button label honest about what a click will do */
+}
 
 function refreshUnifiedSubmitLabel() {
 
@@ -436,64 +464,11 @@ function refreshUnifiedSubmitLabel() {
             "commentSubmitLabel"
         );
 
-    const comment =
-        document.getElementById(
-            "comment"
-        );
-
-    const commentLabel =
-        document.getElementById(
-            "commentLabel"
-        );
-
-    if (!label || !comment) {
-        return;
-    }
-
-    if (!supportFormState) {
-
+    if (label) {
         label.textContent =
             "Send Comment";
-
-        return;
     }
 
-    const hasChanges =
-        Object.keys(
-            getPendingTicketChanges()
-        ).length > 0;
-
-    const hasComment =
-        comment.value.trim() !== "";
-
-    if (commentLabel) {
-
-        commentLabel.textContent =
-            supportFormState
-                ? "Add a Comment (optional)"
-                : "Add a Comment";
-    }
-
-    if (hasChanges && hasComment) {
-
-        label.textContent =
-            "Save & Send Comment";
-
-    } else if (hasChanges) {
-
-        label.textContent =
-            "Save Changes";
-
-    } else if (hasComment) {
-
-        label.textContent =
-            "Send Comment";
-
-    } else {
-
-        label.textContent =
-            "Update Ticket";
-    }
 }
 
 function setFormMessage(
@@ -511,12 +486,13 @@ function setFormMessage(
     }
 
     element.textContent =
-        text;
+        text || "";
 
     element.className =
         isError
             ? "form-message error"
             : "form-message";
+
 }
 
 function applyClosedTicketCommunicationState(
@@ -524,7 +500,7 @@ function applyClosedTicketCommunicationState(
 ) {
 
     const isClosed =
-        ticket?.status === "Closed";
+        ticket?.isClosed === true;
 
     const comment =
         document.getElementById(
@@ -546,29 +522,24 @@ function applyClosedTicketCommunicationState(
             "commentLabel"
         );
 
-    const management =
+    const categorySelect =
         document.getElementById(
-            "supportManagement"
-        );
-
-    const managementToggle =
-        document.getElementById(
-            "ticketManagementToggle"
+            "sidebarCategoryEdit"
         );
 
     const prioritySelect =
         document.getElementById(
-            "supportPriority"
+            "sidebarPriorityEdit"
+        );
+
+    const statusSelect =
+        document.getElementById(
+            "sidebarStatusEdit"
         );
 
     const agentSelect =
         document.getElementById(
-            "supportAgent"
-        );
-
-    const message =
-        document.getElementById(
-            "commentFormMessage"
+            "sidebarAgentEdit"
         );
 
     if (!isClosed) {
@@ -581,18 +552,21 @@ function applyClosedTicketCommunicationState(
 
         if (commentLabel) {
             commentLabel.textContent =
-                supportFormState &&
-                supportFormState.canUpdate
-                    ? "Add a Comment (optional)"
-                    : "Add a Comment";
+                "Add a Comment";
         }
 
-        if (message && message.textContent ===
-            "This ticket is closed. Open a new ticket for further assistance.") {
-            message.textContent = "";
+        if (categorySelect) {
+            categorySelect.disabled =
+                !supportFormState?.canUpdate;
         }
+
         if (prioritySelect) {
             prioritySelect.disabled =
+                !supportFormState?.canUpdate;
+        }
+
+        if (statusSelect) {
+            statusSelect.disabled =
                 !supportFormState?.canUpdate;
         }
 
@@ -601,21 +575,15 @@ function applyClosedTicketCommunicationState(
                 !supportFormState?.canAssign;
         }
 
-        if (managementToggle && supportFormState) {
-            managementToggle.hidden =
-                !supportFormState.canUpdate &&
-                !supportFormState.canAssign;
-        }
-
-        refreshUnifiedSubmitLabel();
         return;
+
     }
 
     if (comment) {
         comment.value = "";
         comment.disabled = true;
         comment.placeholder =
-            "This ticket is closed. Open a new ticket for further assistance.";
+            "This ticket is resolved. Open a new ticket for further assistance.";
     }
 
     if (commentCount) {
@@ -627,46 +595,27 @@ function applyClosedTicketCommunicationState(
             "Communication closed";
     }
 
-    if (message) {
-        message.textContent =
-            "This ticket is closed. Open a new ticket for further assistance.";
-        message.className =
-            "form-message";
+    if (categorySelect) {
+        categorySelect.disabled = true;
     }
+
     if (prioritySelect) {
         prioritySelect.disabled = true;
+    }
+
+    if (statusSelect) {
+        statusSelect.disabled =
+            !supportFormState?.canUpdate;
     }
 
     if (agentSelect) {
         agentSelect.disabled = true;
     }
 
-    if (supportFormState?.canUpdate) {
-
-        if (managementToggle) {
-            managementToggle.hidden = false;
-        }
-
-        if (management) {
-            management.hidden = true;
-        }
-
-        refreshUnifiedSubmitLabel();
-
-    } else {
-
-        if (managementToggle) {
-            managementToggle.hidden = true;
-        }
-
-        if (management) {
-            management.hidden = true;
-        }
-
-        if (submitButton) {
-            submitButton.disabled = true;
-        }
+    if (submitButton) {
+        submitButton.disabled = true;
     }
+
 }
 
 function setupCommentForm() {
@@ -695,41 +644,19 @@ function setupCommentForm() {
             "commentSubmit"
         );
 
-    const submitLabel =
-        document.getElementById(
-            "commentSubmitLabel"
-        );
+    if (!comment) {
+        return;
+    }
 
     comment.addEventListener(
         "input",
         () => {
-
             if (commentCount) {
-
                 commentCount.textContent =
                     comment.value.length;
             }
-
-            refreshUnifiedSubmitLabel();
         }
     );
-
-    [
-        "supportPriority",
-        "supportAgent"
-    ].forEach(id => {
-
-        const select =
-            document.getElementById(id);
-
-        if (select) {
-
-            select.addEventListener(
-                "change",
-                refreshUnifiedSubmitLabel
-            );
-        }
-    });
 
     form.addEventListener(
         "submit",
@@ -740,148 +667,94 @@ function setupCommentForm() {
             const message =
                 comment.value.trim();
 
-            const changes =
-                getPendingTicketChanges();
-
-            const hasChanges =
-                Object.keys(changes).length > 0;
-            if (
-                !message &&
-                !hasChanges
-            ) {
-
+            if (!message) {
                 setFormMessage(
-                    supportFormState
-                        ? "Change a field or write a comment first."
-                        : "Please write a comment first.",
+                    "Please write a comment first.",
                     true
                 );
-
                 return;
             }
 
-            const params =
-                new URLSearchParams(
-                    window.location.search
-                );
+            if (supportFormState) {
+                const pendingChanges =
+                    getPendingTicketChanges();
+
+                if (
+                    Object.keys(
+                        pendingChanges
+                    ).length > 0
+                ) {
+                    setFormMessage(
+                        "Submit the ticket update before sending this comment.",
+                        true
+                    );
+                    return;
+                }
+            }
 
             const ticketId =
-                params.get(
-                    "id"
-                );
+                new URLSearchParams(
+                    window.location.search
+                ).get("id");
 
             if (!ticketId) {
                 return;
             }
 
-            /*
-               Field changes (with an optional comment) go to the
-               ticket PATCH endpoint as ONE atomic request.
-               A plain comment keeps using the comments endpoint,
-               which is also what employees use.
-            */
-
-            let url;
-            let method;
-            let payload;
-
-            if (hasChanges) {
-
-                url =
-                    `/api/tickets/${encodeURIComponent(ticketId)}`;
-
-                method =
-                    "PATCH";
-
-                payload =
-                    { ...changes };
-
-                if (message) {
-                    payload.comment = message;
-                }
-
-            } else {
-
-                url =
-                    `/api/tickets/${encodeURIComponent(ticketId)}/comments`;
-
-                method =
-                    "POST";
-
-                payload =
-                    { message };
-            }
-
-            const idleLabel =
-                submitLabel.textContent;
-
-            submitButton.disabled =
-                true;
-
-            submitLabel.textContent =
-                "Saving...";
-
+            submitButton.disabled = true;
             setFormMessage("");
 
             try {
 
                 await apiRequest(
-                    url,
+                    `/api/tickets/${encodeURIComponent(
+                        ticketId
+                    )}/comments`,
                     {
-                        method,
-
+                        method: "POST",
                         headers: {
                             "Content-Type":
                                 "application/json"
                         },
-
                         body:
-                            JSON.stringify(
-                                payload
-                            )
+                            JSON.stringify({
+                                message
+                            })
                     }
                 );
 
-                comment.value =
-                    "";
+                comment.value = "";
 
                 if (commentCount) {
-
                     commentCount.textContent =
                         "0";
                 }
 
-                /* Reloads the ticket and resets the change baseline */
-                await renderTicketDetails();
-
                 setFormMessage(
-                    hasChanges && message
-                        ? "Ticket updated and comment sent."
-                        : hasChanges
-                            ? "Changes saved successfully."
-                            : "Comment sent."
+                    "Comment sent."
                 );
 
             } catch (error) {
 
-                /* Nothing is cleared on failure, so the agent
-                   keeps their comment text and field edits. */
-                submitLabel.textContent =
-                    idleLabel;
-
                 setFormMessage(
-                    error.message,
+                    error.message ||
+                        "Unable to send the comment.",
                     true
                 );
 
             } finally {
 
+                applyClosedTicketCommunicationState(
+                    window.currentTicketForForm ||
+                        null
+                );
+,
                 submitButton.disabled =
                     false;
 
-                refreshUnifiedSubmitLabel();
             }
+
         }
     );
-}
 
+}
