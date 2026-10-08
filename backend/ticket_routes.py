@@ -1562,13 +1562,14 @@ def update_ticket(
                 )
             }), 409
 
-        if requested_status != "In Progress":
+        if requested_status not in {
+            "Open",
+            "In Progress",
+            "Resolved"
+        }:
             return jsonify({
                 "success": False,
-                "message": (
-                    "A closed ticket can only be reopened "
-                    "by IT Support or an Administrator."
-                )
+                "message": "Invalid ticket status."
             }), 400
 
 
