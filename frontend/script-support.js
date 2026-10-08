@@ -38,14 +38,6 @@ function getSupportStatusClass(
         return "resolved";
     }
 
-    if (
-        status === "Closed"
-    ) {
-
-        return "closed";
-    }
-
-
     return "open";
 }
 
