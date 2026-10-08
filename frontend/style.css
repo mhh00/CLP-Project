@@ -4965,7 +4965,7 @@ a.admin-management-card:hover {
 
     border: 1px solid #d8dee8;
 
-    border-left: 4px solid var(--primary);
+    border-left: 0;
 
     border-radius: 9px;
 }
@@ -6045,29 +6045,46 @@ a.admin-management-card:hover {
 .ticket-info-edit-select {
     min-width: 120px;
     max-width: 190px;
-    padding: 5px 20px 5px 5px;
-    border: 1px solid transparent;
-    border-radius: 7px;
+    padding: 0 20px 0 0;
+    border: 0;
+    border-radius: 0;
     background: transparent;
     color: var(--text);
     font-family: inherit;
     font-size: 10px;
     font-weight: 600;
+    line-height: 1.4;
     text-align: right;
     cursor: pointer;
+    appearance: auto;
+}
+
+.ticket-info-edit-select.priority-low {
+    color: #16a34a;
+}
+
+.ticket-info-edit-select.priority-medium {
+    color: #d97706;
+}
+
+.ticket-info-edit-select.priority-high {
+    color: #dc2626;
+}
+
+.ticket-info-edit-select.priority-critical {
+    color: #b91c1c;
 }
 
 .ticket-info-edit-select:hover {
-    background: #f8fafc;
-    border-color: #e5e7eb;
+    background: transparent;
+    border-color: transparent;
 }
 
 .ticket-info-edit-select:focus {
     outline: none;
-    background: #ffffff;
-    border-color: var(--primary);
-    box-shadow:
-        0 0 0 3px rgba(37, 99, 235, 0.10);
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
 }
 
 .ticket-info-edit-select:disabled {
