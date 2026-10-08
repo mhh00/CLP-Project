@@ -572,10 +572,20 @@ def serialize_ticket(ticket, viewer=None):
                 item.action,
 
             "oldValue":
-                item.old_value,
+                (
+                    "Resolved"
+                    if item.action == "Status Changed"
+                    and item.old_value == "Closed"
+                    else item.old_value
+                ),
 
             "newValue":
-                item.new_value,
+                (
+                    "Resolved"
+                    if item.action == "Status Changed"
+                    and item.new_value == "Closed"
+                    else item.new_value
+                ),
 
             "time":
                 format_bahrain_datetime(
@@ -647,7 +657,14 @@ def serialize_ticket(ticket, viewer=None):
             ticket.priority,
 
         "status":
-            ticket.status,
+            (
+                "Resolved"
+                if ticket.status == "Closed"
+                else ticket.status
+            ),
+
+        "isClosed":
+            ticket.status == "Closed",
 
         "date":
             format_bahrain_datetime(
@@ -1465,6 +1482,7 @@ def update_ticket(
 
     allowed_fields = {
         "status",
+        "category",
         "priority",
         "assigned_agent_id",
         "comment"
@@ -1571,7 +1589,7 @@ def update_ticket(
             }), 403
 
 
-        new_status = str(
+        requested_status = str(
             data.get(
                 "status",
                 ""
@@ -1582,12 +1600,11 @@ def update_ticket(
         allowed_statuses = {
             "Open",
             "In Progress",
-            "Resolved",
-            "Closed"
+            "Resolved"
         }
 
 
-        if new_status not in allowed_statuses:
+        if requested_status not in allowed_statuses:
 
             return jsonify({
                 "success": False,
@@ -1597,49 +1614,30 @@ def update_ticket(
 
         old_status = ticket.status
 
+        old_display_status = (
+            "Resolved"
+            if old_status == "Closed"
+            else old_status
+        )
 
-        # -------------------------------------------------
-        # ENFORCE THE TICKET WORKFLOW
-        # -------------------------------------------------
-        valid_transitions = {
-            "Open": {
-                "Open",
-                "In Progress"
-            },
-            "In Progress": {
-                "In Progress",
-                "Resolved"
-            },
-            "Resolved": {
-                "Resolved",
-                "Closed",
-                "In Progress"
-            },
-            "Closed": {
-                "In Progress"
-            }
-        }
+        # Selecting Resolved immediately completes the ticket internally.
+        # The user-facing status remains Resolved.
+        effective_status = (
+            "Closed"
+            if requested_status == "Resolved"
+            else requested_status
+        )
 
 
-        if new_status not in valid_transitions.get(
-            old_status,
-            {old_status}
-        ):
-
-            return jsonify({
-                "success": False,
-                "message": (
-                    f"Ticket cannot move directly from "
-                    f"'{old_status}' to '{new_status}'."
-                )
-            }), 400
+        # Any of the three visible states can be selected from
+        # the ticket's "Submit as" menu. Reopening a resolved ticket
+        # simply moves it back to Open or In Progress.
+        new_display_status = requested_status
 
 
-        # A resolution note is required when support/admin
-        # marks the ticket as Resolved.
         if (
-            new_status == "Resolved"
-            and old_status != "Resolved"
+            requested_status == "Resolved"
+            and old_display_status != "Resolved"
         ):
 
             resolution_note = str(
@@ -1659,9 +1657,9 @@ def update_ticket(
                 }), 400
 
 
-        if old_status != new_status:
+        if old_status != effective_status:
 
-            ticket.status = new_status
+            ticket.status = effective_status
 
 
             history = TicketHistory(
@@ -1676,10 +1674,10 @@ def update_ticket(
                     "Status Changed",
 
                 old_value=
-                    old_status,
+                    old_display_status,
 
                 new_value=
-                    new_status
+                    new_display_status
 
             )
 
@@ -1694,16 +1692,17 @@ def update_ticket(
                 "Ticket Status Changed",
                 (
                     f"Ticket '{ticket.ticket_number}' status "
-                    f"changed from '{old_status}' to '{new_status}'."
+                    f"changed from '{old_display_status}' to "
+                    f"'{new_display_status}'."
                 )
             )
 
 
             # First response timestamp
             if (
-                new_status in {
+                effective_status in {
                     "In Progress",
-                    "Resolved"
+                    "Closed"
                 }
                 and ticket.first_response_at is None
             ):
@@ -1714,22 +1713,94 @@ def update_ticket(
 
 
             # Resolution timestamp
-            if new_status == "Resolved":
+            if effective_status == "Closed":
 
                 ticket.resolved_at = datetime.now(
                     timezone.utc
                 )
 
             elif (
-                new_status == "In Progress"
-                and old_status in {
-                    "Resolved",
-                    "Closed"
+                effective_status in {
+                    "Open",
+                    "In Progress"
                 }
+                and old_status == "Closed"
             ):
 
                 # Reopening clears the previous resolution timestamp.
                 ticket.resolved_at = None
+
+
+    # -----------------------------------------------------
+    # CATEGORY
+    # -----------------------------------------------------
+
+    if "category" in data:
+
+        if not has_permission(
+            user,
+            "tickets.update"
+        ):
+
+            return jsonify({
+                "success": False,
+                "message": "You do not have permission to update tickets."
+            }), 403
+
+
+        new_category = normalize_category(
+            data.get(
+                "category",
+                ""
+            )
+        )
+
+
+        if not new_category:
+
+            return jsonify({
+                "success": False,
+                "message": "Invalid ticket category."
+            }), 400
+
+
+        old_category = ticket.category
+
+
+        if old_category != new_category:
+
+            ticket.category = new_category
+
+
+            db.session.add(
+                TicketHistory(
+                    ticket_id=
+                        ticket.id,
+
+                    user_id=
+                        user.id,
+
+                    action=
+                        "Category Changed",
+
+                    old_value=
+                        old_category,
+
+                    new_value=
+                        new_category
+
+                )
+            )
+
+
+            create_audit_log(
+                user,
+                "Ticket Category Changed",
+                (
+                    f"Ticket '{ticket.ticket_number}' category "
+                    f"changed from '{old_category}' to '{new_category}'."
+                )
+            )
 
 
     # -----------------------------------------------------
