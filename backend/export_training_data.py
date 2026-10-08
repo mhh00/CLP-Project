@@ -99,7 +99,12 @@ def get_agent_priority_history(ticket: Ticket) -> list[dict]:
             .where(
                 TicketHistory.ticket_id == ticket.id,
                 TicketHistory.action.in_(
-                    ("Priority Changed", "Priority Confirmed")
+                    (
+                        "Priority Changed",
+                        "Priority Confirmed",
+                        "AI Feedback Correct",
+                        "AI Feedback Incorrect"
+                    )
                 ),
             )
             .order_by(
@@ -133,8 +138,15 @@ def get_agent_priority_history(ticket: Ticket) -> list[dict]:
                 "actor_role": role_name,
                 "decision": (
                     "confirmed"
-                    if item.action == "Priority Confirmed"
-                    else "changed"
+                    if item.action in {
+                        "Priority Confirmed",
+                        "AI Feedback Correct"
+                    }
+                    else (
+                        "incorrect"
+                        if item.action == "AI Feedback Incorrect"
+                        else "changed"
+                    )
                 ),
             }
         )
