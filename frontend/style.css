@@ -6045,7 +6045,10 @@ a.admin-management-card:hover {
     padding: 0 14px 0 0;
     border: 0;
     border-radius: 0;
-    background: transparent;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23647569' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 2px center;
     color: var(--text);
     font-family: inherit;
     font-size: 10px;
@@ -6053,7 +6056,7 @@ a.admin-management-card:hover {
     line-height: 1.4;
     text-align: right;
     cursor: pointer;
-    appearance: auto;
+    appearance: none;
 }
 
 #sidebarCategoryEdit {
@@ -6091,6 +6094,30 @@ a.admin-management-card:hover {
 
 #sidebarPriorityEdit option[value="Critical"] {
     color: #b91c1c;
+}
+
+#sidebarStatusEdit option[value="Open"] {
+    color: #2563eb;
+}
+
+#sidebarStatusEdit option[value="In Progress"] {
+    color: #7c3aed;
+}
+
+#sidebarStatusEdit option[value="Resolved"] {
+    color: #15803d;
+}
+
+.ticket-info-edit-select.status-open {
+    color: #2563eb;
+}
+
+.ticket-info-edit-select.status-progress {
+    color: #7c3aed;
+}
+
+.ticket-info-edit-select.status-resolved {
+    color: #15803d;
 }
 
 .ticket-info-edit-select.priority-low {
