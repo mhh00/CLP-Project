@@ -1050,15 +1050,15 @@ async function saveUser(
         ).value;
 
 
-    const officeNumber =
+    const phoneNumber =
         document.getElementById(
-            "userOfficeNumber"
+            "userPhoneNumber"
         ).value.trim();
 
 
-    const officeName =
+    const office =
         document.getElementById(
-            "userOfficeName"
+            "userOffice"
         ).value.trim();
 
 
