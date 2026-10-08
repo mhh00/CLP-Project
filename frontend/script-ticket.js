@@ -348,7 +348,7 @@ function getTicketRealtimeFingerprint(
 
 
 /* =========================================================
-   AI SEVERITY
+   AI SEVERITY + STAFF FEEDBACK
 ========================================================= */
 
 function renderAISeverity(ticket) {
@@ -373,15 +373,17 @@ function renderAISeverity(ticket) {
         "Critical"
     ]);
 
-    if (
-        !prediction ||
-        !allowedSeverities.has(
-            prediction.severity
-        )
-    ) {
-        panel.hidden = true;
-        return;
-    }
+    const hasPrediction =
+        Boolean(
+            prediction &&
+            allowedSeverities.has(
+                prediction.severity
+            )
+        );
+
+    const canRunAssessment =
+        ticket &&
+        ticket.canRunAIAssessment === true;
 
     const severityBadge =
         document.getElementById(
@@ -391,6 +393,31 @@ function renderAISeverity(ticket) {
     const confidence =
         document.getElementById(
             "aiConfidence"
+        );
+
+    const unavailable =
+        document.getElementById(
+            "aiAssessmentUnavailable"
+        );
+
+    const details =
+        document.getElementById(
+            "aiAssessmentDetails"
+        );
+
+    const modelVersion =
+        document.getElementById(
+            "aiModelVersion"
+        );
+
+    const reviewStatus =
+        document.getElementById(
+            "aiReviewStatus"
+        );
+
+    const safetyStatus =
+        document.getElementById(
+            "aiSafetyStatus"
         );
 
     const reviewNote =
@@ -403,7 +430,147 @@ function renderAISeverity(ticket) {
             "aiOverrideNote"
         );
 
+    const hazardNote =
+        document.getElementById(
+            "aiHazardNote"
+        );
+
+    const actionRow =
+        document.getElementById(
+            "aiAssessmentActionRow"
+        );
+
+    const runButton =
+        document.getElementById(
+            "aiRunAssessmentButton"
+        );
+
+    const message =
+        document.getElementById(
+            "aiAssessmentMessage"
+        );
+
+    const feedbackRow =
+        document.getElementById(
+            "aiFeedbackRow"
+        );
+
+    const correctionRow =
+        document.getElementById(
+            "aiCorrectionRow"
+        );
+
+    const reviewedNote =
+        document.getElementById(
+            "aiReviewedNote"
+        );
+
+    if (!hasPrediction) {
+
+        if (severityBadge) {
+            severityBadge.textContent =
+                "Unavailable";
+
+            severityBadge.className =
+                "ai-severity-badge unavailable";
+        }
+
+        if (confidence) {
+            confidence.textContent =
+                "Assessment not available";
+        }
+
+        if (unavailable) {
+            unavailable.hidden = false;
+        }
+
+        if (details) {
+            details.hidden = true;
+        }
+
+        if (reviewNote) {
+            reviewNote.hidden = true;
+        }
+
+        if (overrideNote) {
+            overrideNote.hidden = true;
+        }
+
+        if (hazardNote) {
+            hazardNote.hidden = true;
+        }
+
+        if (feedbackRow) {
+            feedbackRow.hidden = true;
+        }
+
+        if (correctionRow) {
+            correctionRow.hidden = true;
+        }
+
+        if (reviewedNote) {
+            reviewedNote.hidden = true;
+        }
+
+        if (actionRow) {
+            actionRow.hidden =
+                !canRunAssessment;
+        }
+
+        if (runButton && canRunAssessment) {
+
+            runButton.disabled = false;
+            runButton.textContent =
+                "Run AI Assessment";
+
+            runButton.onclick = async () => {
+
+                runButton.disabled = true;
+
+                if (message) {
+                    message.hidden = false;
+                    message.textContent =
+                        "Running AI assessment...";
+                }
+
+                try {
+
+                    await apiRequest(
+                        `/api/tickets/${encodeURIComponent(ticket.id)}/ai-assess`,
+                        {
+                            method: "POST"
+                        }
+                    );
+
+                    await renderTicketDetails();
+
+                } catch (error) {
+
+                    runButton.disabled = false;
+
+                    if (message) {
+                        message.hidden = false;
+                        message.textContent =
+                            error && error.message
+                                ? error.message
+                                : "Could not run the AI assessment.";
+                    }
+                }
+            };
+        }
+
+        panel.hidden =
+            !canRunAssessment;
+
+        return;
+    }
+
+    if (unavailable) {
+        unavailable.hidden = true;
+    }
+
     if (severityBadge) {
+
         severityBadge.textContent =
             prediction.severity;
 
@@ -413,13 +580,40 @@ function renderAISeverity(ticket) {
     }
 
     if (confidence) {
+
         const score =
-            Number(prediction.confidence);
+            Number(
+                prediction.confidence
+            );
 
         confidence.textContent =
             Number.isFinite(score)
                 ? `${(score * 100).toFixed(1)}% confidence`
                 : "Confidence unavailable";
+    }
+
+    if (details) {
+        details.hidden = false;
+    }
+
+    if (modelVersion) {
+        modelVersion.textContent =
+            prediction.modelVersion ||
+            "Unavailable";
+    }
+
+    if (reviewStatus) {
+        reviewStatus.textContent =
+            prediction.needsReview === true
+                ? "Human review recommended"
+                : "No review flag";
+    }
+
+    if (safetyStatus) {
+        safetyStatus.textContent =
+            prediction.safetyHazard === true
+                ? "Possible hazard detected"
+                : "No safety hazard detected";
     }
 
     if (reviewNote) {
@@ -433,43 +627,51 @@ function renderAISeverity(ticket) {
             prediction.severity;
     }
 
-    const hazardNote =
-        document.getElementById(
-            "aiHazardNote"
-        );
-
     if (hazardNote) {
         hazardNote.hidden =
             prediction.safetyHazard !== true;
     }
 
-    renderAIConfirmation(ticket);
+    if (actionRow) {
+        actionRow.hidden = true;
+    }
+
+    renderAIFeedback(ticket);
 
     panel.hidden = false;
 }
 
 
-/* =========================================================
-   AI FEEDBACK: STAFF CONFIRM THE PRIORITY
-   Without confirmations only disagreements are ever recorded,
-   so the AI's real accuracy could not be measured.
-========================================================= */
-
-function renderAIConfirmation(ticket) {
+function renderAIFeedback(ticket) {
 
     const row =
         document.getElementById(
-            "aiConfirmRow"
+            "aiFeedbackRow"
         );
 
-    const button =
+    const correctButton =
         document.getElementById(
-            "aiConfirmButton"
+            "aiCorrectButton"
         );
 
-    const message =
+    const incorrectButton =
         document.getElementById(
-            "aiConfirmMessage"
+            "aiIncorrectButton"
+        );
+
+    const correctionRow =
+        document.getElementById(
+            "aiCorrectionRow"
+        );
+
+    const correctionSelect =
+        document.getElementById(
+            "aiCorrectionPriority"
+        );
+
+    const submitCorrectionButton =
+        document.getElementById(
+            "aiSubmitCorrectionButton"
         );
 
     const reviewedNote =
@@ -480,70 +682,181 @@ function renderAIConfirmation(ticket) {
     const reviewed =
         ticket.priorityReviewed === true;
 
-    const canConfirm =
+    const canFeedback =
         ticket.canConfirmPriority === true &&
         !reviewed;
 
     if (reviewedNote) {
-        reviewedNote.hidden = !reviewed;
+        reviewedNote.hidden =
+            !reviewed;
     }
 
-    if (!row || !button) {
+    if (!row) {
         return;
     }
 
-    row.hidden = !canConfirm;
+    row.hidden =
+        !canFeedback;
 
-    if (message) {
-        message.hidden = true;
-        message.textContent = "";
+    if (correctionRow) {
+        correctionRow.hidden = true;
     }
 
-    button.disabled = false;
+    if (!canFeedback) {
+        return;
+    }
 
-    button.onclick = async () => {
+    if (correctButton) {
 
-        button.disabled = true;
+        correctButton.disabled = false;
 
-        try {
+        correctButton.onclick =
+            async () => {
 
-            await apiRequest(
-                `/api/tickets/${encodeURIComponent(ticket.id)}`,
-                {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-                    body: JSON.stringify({
-                        priority: ticket.priority,
-                        confirm_priority: true
-                    })
+                correctButton.disabled =
+                    true;
+
+                try {
+
+                    await apiRequest(
+                        `/api/tickets/${encodeURIComponent(ticket.id)}`,
+                        {
+                            method: "PATCH",
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+                            body: JSON.stringify({
+                                priority:
+                                    ticket.priority,
+                                confirm_priority:
+                                    true
+                            })
+                        }
+                    );
+
+                    await renderTicketDetails();
+
+                } catch (error) {
+
+                    correctButton.disabled =
+                        false;
+
+                    showAIFeedbackMessage(
+                        error
+                    );
                 }
-            );
+            };
+    }
 
-            /* Reloads the ticket; the panel then shows "reviewed". */
-            await renderTicketDetails();
+    if (incorrectButton) {
 
-        } catch (error) {
+        incorrectButton.disabled = false;
 
-            button.disabled = false;
+        incorrectButton.onclick =
+            () => {
 
-            if (message) {
-                message.textContent =
-                    error && error.message
-                        ? error.message
-                        : "Could not confirm the priority.";
-                message.hidden = false;
-            }
-        }
-    };
+                if (correctionSelect) {
+
+                    correctionSelect.value =
+                        ticket.priority;
+                }
+
+                if (correctionRow) {
+                    correctionRow.hidden =
+                        false;
+                }
+            };
+    }
+
+    if (submitCorrectionButton) {
+
+        submitCorrectionButton.disabled =
+            false;
+
+        submitCorrectionButton.onclick =
+            async () => {
+
+                const correctedPriority =
+                    correctionSelect
+                        ? correctionSelect.value
+                        : "";
+
+                if (
+                    !correctedPriority ||
+                    correctedPriority ===
+                    ticket.priority
+                ) {
+
+                    showAIFeedbackMessage({
+                        message:
+                            "Choose a different priority to record an incorrect AI prediction."
+                    });
+
+                    return;
+                }
+
+                submitCorrectionButton.disabled =
+                    true;
+
+                try {
+
+                    await apiRequest(
+                        `/api/tickets/${encodeURIComponent(ticket.id)}`,
+                        {
+                            method: "PATCH",
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+                            body: JSON.stringify({
+                                priority:
+                                    correctedPriority
+                            })
+                        }
+                    );
+
+                    await renderTicketDetails();
+
+                } catch (error) {
+
+                    submitCorrectionButton.disabled =
+                        false;
+
+                    showAIFeedbackMessage(
+                        error
+                    );
+                }
+            };
+    }
+}
+
+
+function showAIFeedbackMessage(error) {
+
+    const message =
+        document.getElementById(
+            "aiAssessmentMessage"
+        );
+
+    if (!message) {
+        return;
+    }
+
+    message.textContent =
+        error && error.message
+            ? error.message
+            : "Could not save AI feedback.";
+
+    message.hidden = false;
 }
 
 
 /* =========================================================
    TICKET DETAILS
 ========================================================= */
+
+
 
 async function renderTicketDetails() {
 
