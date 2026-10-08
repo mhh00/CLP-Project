@@ -744,11 +744,6 @@ function setupCommentForm() {
 
             } finally {
 
-                applyClosedTicketCommunicationState(
-                    window.currentTicketForForm ||
-                        null
-                );
-,
                 submitButton.disabled =
                     false;
 
