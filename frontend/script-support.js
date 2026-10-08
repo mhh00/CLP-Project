@@ -830,7 +830,10 @@ function styleTicketInformationEditor(
         "priority-low",
         "priority-medium",
         "priority-high",
-        "priority-critical"
+        "priority-critical",
+        "status-open",
+        "status-progress",
+        "status-resolved"
     );
 
     if (field === "priority") {
@@ -844,6 +847,23 @@ function styleTicketInformationEditor(
             select.classList.add(
                 `priority-${priority}`
             );
+        }
+
+    }
+
+    if (field === "status") {
+
+        const status =
+            String(
+                select.value || ""
+            ).toLowerCase();
+
+        if (status === "open") {
+            select.classList.add("status-open");
+        } else if (status === "in progress") {
+            select.classList.add("status-progress");
+        } else if (status === "resolved") {
+            select.classList.add("status-resolved");
         }
 
     }
