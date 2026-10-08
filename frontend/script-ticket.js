@@ -934,6 +934,14 @@ async function refreshTicketDetailsRealtime() {
             "resolved";
     }
 
+    if (
+        ticket.status ===
+        "Closed"
+    ) {
+        statusClass =
+            "closed";
+    }
+
 
     if (statusElement) {
 
