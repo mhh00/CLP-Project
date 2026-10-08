@@ -1491,6 +1491,45 @@ def get_ticket(
         }), 403
 
 
+    # Older tickets may predate automatic AI assessment. Generate their
+    # first prediction automatically when an authorized support user views
+    # the ticket, without changing the existing staff priority.
+    if (
+        has_permission(
+            user,
+            "ai.view"
+        )
+        and not ticket.ai_predictions
+    ):
+
+        ai_result = record_ai_severity(
+            ticket
+        )
+
+        if ai_result is not None:
+
+            create_audit_log(
+                user,
+                "AI Severity Assessed",
+                (
+                    f"Automatic AI assessment generated for ticket "
+                    f"'{ticket.ticket_number}'. "
+                    f"AI severity: '{ai_result.get('severity', 'Unknown')}'. "
+                    f"Confidence: "
+                    f"{float(ai_result.get('confidence')):.2%}."
+                    if isinstance(
+                        ai_result.get("confidence"),
+                        (int, float)
+                    )
+                    else
+                    f"Automatic AI assessment generated for ticket "
+                    f"'{ticket.ticket_number}'."
+                )
+            )
+
+            db.session.commit()
+
+
     return jsonify({
 
         "success":
