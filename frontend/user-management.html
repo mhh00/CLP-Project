@@ -6,7 +6,7 @@
 
     <title>User Management - Secure IT Helpdesk</title>
 
-    <link rel="stylesheet" href="style.css?v=20261008-01">
+    <link rel="stylesheet" href="style.css?v=20261008-02">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -397,31 +397,35 @@
 
                 <div class="user-form-field">
 
-                    <label for="userOfficeNumber">
-                        Office Number
+                    <label for="userPhoneNumber">
+                        Phone Number
                     </label>
 
                     <input
-                        type="text"
-                        id="userOfficeNumber"
+                        type="tel"
+                        id="userPhoneNumber"
                         maxlength="30"
-                        placeholder="e.g. 204"
+                        placeholder="e.g. 17XXXXXX"
                     >
 
                 </div>
 
                 <div class="user-form-field">
 
-                    <label for="userOfficeName">
-                        Office Name
+                    <label for="userOffice">
+                        Office
                     </label>
 
                     <input
                         type="text"
-                        id="userOfficeName"
+                        id="userOffice"
                         maxlength="100"
-                        placeholder="e.g. IT Department"
+                        placeholder="e.g. 204 or IT Department"
                     >
+
+                    <p class="user-form-help">
+                        Enter the office name or office number.
+                    </p>
 
                 </div>
 
@@ -698,7 +702,7 @@
     <script src="auth.js?v=20261008-01"></script>
     <script src="logout.js?v=20261008-01"></script>
     <script src="realtime.js?v=20261008-01"></script>
-    <script src="user-management.js?v=20261008-01"></script>
+    <script src="user-management.js?v=20261008-02"></script>
 
 </body>
 </html>
