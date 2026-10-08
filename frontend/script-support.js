@@ -605,8 +605,10 @@ async function setupSupportTicketControls(
                 "tickets.assign"
             );
 
-        /* Ticket management is collapsed until the
-           ellipsis button is clicked. */
+        /*
+           Employees do not get the management menu at all.
+           Support/Admin users see it only for secondary fields.
+        */
         if (!canUpdate && !canAssign) {
 
             management.hidden =
@@ -659,11 +661,6 @@ async function setupSupportTicketControls(
             }
         }
 
-        const statusSelect =
-            document.getElementById(
-                "supportStatus"
-            );
-
         const prioritySelect =
             document.getElementById(
                 "supportPriority"
@@ -673,36 +670,6 @@ async function setupSupportTicketControls(
             document.getElementById(
                 "supportAgent"
             );
-
-        if (statusSelect) {
-
-            statusSelect.value =
-                ticket.status;
-
-            statusSelect.disabled =
-                !canUpdate;
-
-            Array.from(
-                statusSelect.options
-            ).forEach(
-                option => {
-                    option.disabled = false;
-                }
-            );
-
-            if (ticket.status === "Closed") {
-
-                Array.from(
-                    statusSelect.options
-                ).forEach(
-                    option => {
-                        option.disabled =
-                            option.value !== "Closed" &&
-                            option.value !== "In Progress";
-                    }
-                );
-            }
-        }
 
         if (prioritySelect) {
 
@@ -783,11 +750,6 @@ async function setupSupportTicketControls(
 
             initial: {
 
-                status:
-                    statusSelect
-                        ? statusSelect.value
-                        : "",
-
                 priority:
                     prioritySelect
                         ? prioritySelect.value
@@ -821,4 +783,536 @@ async function setupSupportTicketControls(
     }
 }
 
+
+
+
+/* =========================================================
+   PRIMARY TICKET WORKFLOW ACTION
+========================================================= */
+
+let ticketWorkflowState = null;
+
+function closeTicketActionModal() {
+
+    const modal =
+        document.getElementById(
+            "ticketActionModal"
+        );
+
+    if (modal) {
+        modal.hidden = true;
+    }
+
+}
+
+function setTicketActionMessage(
+    message,
+    isError = false
+) {
+
+    const element =
+        document.getElementById(
+            "ticketActionModalMessage"
+        );
+
+    if (!element) {
+        return;
+    }
+
+    element.textContent =
+        message || "";
+
+    element.className =
+        isError
+            ? "ticket-action-modal-message error"
+            : "ticket-action-modal-message";
+
+}
+
+function openTicketActionModal(
+    action,
+    ticket
+) {
+
+    const modal =
+        document.getElementById(
+            "ticketActionModal"
+        );
+
+    const title =
+        document.getElementById(
+            "ticketActionModalTitle"
+        );
+
+    const description =
+        document.getElementById(
+            "ticketActionModalDescription"
+        );
+
+    const resolutionField =
+        document.getElementById(
+            "ticketResolutionField"
+        );
+
+    const resolutionNote =
+        document.getElementById(
+            "ticketResolutionNote"
+        );
+
+    const resolutionCount =
+        document.getElementById(
+            "ticketResolutionCount"
+        );
+
+    const confirmButton =
+        document.getElementById(
+            "ticketActionConfirm"
+        );
+
+    if (
+        !modal ||
+        !title ||
+        !description ||
+        !resolutionField ||
+        !resolutionNote ||
+        !confirmButton
+    ) {
+        return;
+    }
+
+    ticketWorkflowState = {
+        action,
+        ticketId: ticket.id
+    };
+
+    const configs = {
+
+        resolve: {
+            title: "Mark Ticket as Resolved",
+            description:
+                "Add a short resolution note explaining what was done to resolve the issue.",
+            confirm: "Mark as Resolved",
+            requiresNote: true
+        },
+
+        close: {
+            title: "Close Ticket",
+            description:
+                "This will close the ticket and stop further communication inside it.",
+            confirm: "Close Ticket",
+            requiresNote: false
+        },
+
+        reopen: {
+            title: "Reopen Ticket",
+            description:
+                "This will move the ticket back to In Progress so support can work on it again.",
+            confirm: "Reopen Ticket",
+            requiresNote: false
+        },
+
+        start: {
+            title: "Start Work",
+            description:
+                "This will move the ticket to In Progress.",
+            confirm: "Start Work",
+            requiresNote: false
+        }
+
+    };
+
+    const config =
+        configs[action];
+
+    if (!config) {
+        return;
+    }
+
+    title.textContent =
+        config.title;
+
+    description.textContent =
+        config.description;
+
+    confirmButton.textContent =
+        config.confirm;
+
+    resolutionField.hidden =
+        !config.requiresNote;
+
+    resolutionNote.value =
+        "";
+
+    if (resolutionCount) {
+        resolutionCount.textContent =
+            "0";
+    }
+
+    setTicketActionMessage("");
+
+    modal.hidden = false;
+
+    if (config.requiresNote) {
+        resolutionNote.focus();
+    } else {
+        confirmButton.focus();
+    }
+
+}
+
+function setupTicketActionModal() {
+
+    const modal =
+        document.getElementById(
+            "ticketActionModal"
+        );
+
+    const closeButton =
+        document.getElementById(
+            "ticketActionModalClose"
+        );
+
+    const cancelButton =
+        document.getElementById(
+            "ticketActionCancel"
+        );
+
+    const confirmButton =
+        document.getElementById(
+            "ticketActionConfirm"
+        );
+
+    const resolutionNote =
+        document.getElementById(
+            "ticketResolutionNote"
+        );
+
+    const resolutionCount =
+        document.getElementById(
+            "ticketResolutionCount"
+        );
+
+    if (!modal) {
+        return;
+    }
+
+    if (
+        resolutionNote &&
+        resolutionNote.dataset.bound !==
+            "true"
+    ) {
+
+        resolutionNote.dataset.bound =
+            "true";
+
+        resolutionNote.addEventListener(
+            "input",
+            () => {
+
+                if (resolutionCount) {
+                    resolutionCount.textContent =
+                        resolutionNote.value.length;
+                }
+
+                setTicketActionMessage("");
+            }
+        );
+    }
+
+    const close =
+        () => {
+            closeTicketActionModal();
+        };
+
+    [
+        closeButton,
+        cancelButton
+    ].forEach(
+        button => {
+
+            if (
+                button &&
+                button.dataset.bound !==
+                    "true"
+            ) {
+
+                button.dataset.bound =
+                    "true";
+
+                button.addEventListener(
+                    "click",
+                    close
+                );
+            }
+
+        }
+    );
+
+    if (
+        modal.dataset.bound !==
+        "true"
+    ) {
+
+        modal.dataset.bound =
+            "true";
+
+        modal.addEventListener(
+            "click",
+            event => {
+
+                if (
+                    event.target ===
+                    modal
+                ) {
+                    closeTicketActionModal();
+                }
+
+            }
+        );
+
+    }
+
+    if (
+        confirmButton &&
+        confirmButton.dataset.bound !==
+            "true"
+    ) {
+
+        confirmButton.dataset.bound =
+            "true";
+
+        confirmButton.addEventListener(
+            "click",
+            async () => {
+
+                if (!ticketWorkflowState) {
+                    return;
+                }
+
+                const {
+                    action,
+                    ticketId
+                } =
+                    ticketWorkflowState;
+
+                const resolution =
+                    resolutionNote
+                        ? resolutionNote.value.trim()
+                        : "";
+
+                if (
+                    action === "resolve" &&
+                    !resolution
+                ) {
+
+                    setTicketActionMessage(
+                        "A resolution note is required before marking the ticket as Resolved.",
+                        true
+                    );
+
+                    if (resolutionNote) {
+                        resolutionNote.focus();
+                    }
+
+                    return;
+                }
+
+                let payload = {};
+
+                if (action === "resolve") {
+                    payload.status = "Resolved";
+                    payload.comment = resolution;
+                } else if (action === "close") {
+                    payload.status = "Closed";
+                } else if (
+                    action === "reopen" ||
+                    action === "start"
+                ) {
+                    payload.status = "In Progress";
+                }
+
+                confirmButton.disabled =
+                    true;
+
+                setTicketActionMessage(
+                    "Saving..."
+                );
+
+                try {
+
+                    await apiRequest(
+                        `/api/tickets/${encodeURIComponent(
+                            ticketId
+                        )}`,
+                        {
+                            method: "PATCH",
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+                            body:
+                                JSON.stringify(
+                                    payload
+                                )
+                        }
+                    );
+
+                    closeTicketActionModal();
+
+                    await renderTicketDetails();
+
+                    setFormMessage(
+                        action === "resolve"
+                            ? "Ticket marked as Resolved."
+                            : action === "close"
+                                ? "Ticket closed."
+                                : action === "reopen"
+                                    ? "Ticket reopened."
+                                    : "Work started."
+                    );
+
+                } catch (error) {
+
+                    setTicketActionMessage(
+                        error.message ||
+                        "Unable to update the ticket.",
+                        true
+                    );
+
+                } finally {
+
+                    confirmButton.disabled =
+                        false;
+                }
+            }
+        );
+
+    }
+
+    document.addEventListener(
+        "keydown",
+        event => {
+
+            if (
+                event.key === "Escape" &&
+                !modal.hidden
+            ) {
+                closeTicketActionModal();
+            }
+
+        }
+    );
+
+}
+
+function setupTicketWorkflowActions(
+    ticket
+) {
+
+    const button =
+        document.getElementById(
+            "ticketPrimaryAction"
+        );
+
+    if (!button) {
+        return;
+    }
+
+    const canUpdate =
+        supportFormState?.canUpdate === true;
+
+    if (
+        !canUpdate ||
+        !ticket
+    ) {
+
+        button.hidden = true;
+        button.disabled = true;
+        return;
+    }
+
+    const actions = {
+
+        Open: {
+            label: "Start Work",
+            action: "start"
+        },
+
+        "In Progress": {
+            label: "Mark as Resolved",
+            action: "resolve"
+        },
+
+        Resolved: {
+            label: "Close Ticket",
+            action: "close"
+        },
+
+        Closed: {
+            label: "Reopen Ticket",
+            action: "reopen"
+        }
+
+    };
+
+    const config =
+        actions[ticket.status];
+
+    if (!config) {
+
+        button.hidden = true;
+        button.disabled = true;
+        return;
+    }
+
+    button.textContent =
+        config.label;
+
+    button.hidden =
+        false;
+
+    button.disabled =
+        false;
+
+    button.dataset.boundAction =
+        config.action;
+
+    if (
+        button.dataset.bound !==
+        "true"
+    ) {
+
+        button.dataset.bound =
+            "true";
+
+        button.addEventListener(
+            "click",
+            () => {
+
+                const action =
+                    button.dataset.boundAction;
+
+                if (
+                    ticketWorkflowState
+                ) {
+                    ticketWorkflowState = null;
+                }
+
+                openTicketActionModal(
+                    action,
+                    {
+                        id:
+                            new URLSearchParams(
+                                window.location.search
+                            ).get("id")
+                    }
+                );
+            }
+        );
+
+    }
+
+    setupTicketActionModal();
+
+}
 
