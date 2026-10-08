@@ -604,6 +604,7 @@ async function renderTicketDetails() {
 
                 statusClass =
                     "resolved";
+            }
 
             if (
                 ticket.status ===
@@ -612,7 +613,6 @@ async function renderTicketDetails() {
 
                 statusClass =
                     "closed";
-            }
             }
 
 
