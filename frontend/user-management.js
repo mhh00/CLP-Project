@@ -397,9 +397,9 @@ function getFilteredManagedUsers() {
                     user.username,
                     user.email,
                     user.role,
-                    user.officeNumber,
-                    user.officeName,
-                    user.officeLocation
+                    user.office,
+                    user.officeLocation,
+                    user.phoneNumber
                 ]
                     .filter(
                         value =>
@@ -455,23 +455,15 @@ function getOfficeDisplay(
     user
 ) {
 
-    const name =
-        user.officeName?.trim();
-
-
-    const number =
-        user.officeNumber?.trim();
+    const office =
+        user.office?.trim();
 
 
     const location =
         user.officeLocation?.trim();
 
 
-    if (
-        !name &&
-        !number &&
-        !location
-    ) {
+    if (!office && !location) {
 
         return {
             title: "Not assigned",
@@ -480,32 +472,9 @@ function getOfficeDisplay(
     }
 
 
-    let title =
-        name ||
-        (
-            number
-                ? "Office " + number
-                : "Office"
-        );
-
-
-    if (
-        name &&
-        number
-    ) {
-
-        title =
-            "Office " +
-            number +
-            " — " +
-            name;
-    }
-
-
     return {
-        title,
-        subtitle:
-            location || ""
+        title: office || "Office",
+        subtitle: location || ""
     };
 }
 
@@ -912,15 +881,15 @@ function openUserEditor(
         );
 
 
-    const officeNumber =
+    const phoneNumber =
         document.getElementById(
-            "userOfficeNumber"
+            "userPhoneNumber"
         );
 
 
-    const officeName =
+    const office =
         document.getElementById(
-            "userOfficeName"
+            "userOffice"
         );
 
 
@@ -960,12 +929,12 @@ function openUserEditor(
             user.role || "Employee";
 
 
-        officeNumber.value =
-            user.officeNumber || "";
+        phoneNumber.value =
+            user.phoneNumber || "";
 
 
-        officeName.value =
-            user.officeName || "";
+        office.value =
+            user.office || "";
 
 
         officeLocation.value =
@@ -1135,8 +1104,8 @@ async function saveUser(
         username,
         email,
         role,
-        officeNumber,
-        officeName,
+        phoneNumber,
+        office,
         officeLocation,
         adminPassword
     };
