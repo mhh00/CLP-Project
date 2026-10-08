@@ -118,6 +118,7 @@ function renderDashboard(
 
                 statusClass =
                     "resolved";
+            }
 
             if (
                 ticket.status ===
@@ -126,7 +127,6 @@ function renderDashboard(
 
                 statusClass =
                     "closed";
-            }
             }
 
 
@@ -364,6 +364,7 @@ async function renderMyTickets(
 
                 statusClass =
                     "resolved";
+            }
 
             if (
                 ticket.status ===
@@ -372,7 +373,6 @@ async function renderMyTickets(
 
                 statusClass =
                     "closed";
-            }
             }
 
 
