@@ -29,11 +29,9 @@ from .severity_rubric import (
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "severity_model.joblib"
 
-MODEL_VERSION = "tfidf-logreg-v3+risk-rules-v4"
+MODEL_VERSION = "tfidf-logreg-v3+risk-rules-v5"
 
-# Below this model confidence, a human should confirm the suggestion.
-# Chosen in train_severity_model.py from cross-validation (see training_report.json).
-REVIEW_CONFIDENCE_THRESHOLD = 0.50
+REVIEW_CONFIDENCE_THRESHOLD = 0.65
 
 
 def clean_text(text: str) -> str:
@@ -105,6 +103,28 @@ def _safety_hazard(text: str) -> str | None:
         if rule.matches(remainder):
             return rule.name
     return None
+
+
+def is_low_information(title: str, description: str) -> bool:
+    """Public helper: too short or not readable by the English model."""
+    return _low_information(combine_ticket_text(title, description))
+
+
+def review_needed(title: str, description: str, confidence: float | None) -> bool:
+    """
+    The single definition of needsReview, used by predict_severity AND by the API
+    (which only stores the confidence): low confidence or low-information text.
+    """
+    return (
+        confidence is None
+        or confidence < REVIEW_CONFIDENCE_THRESHOLD
+        or is_low_information(title, description)
+    )
+
+
+def has_safety_hazard(title: str, description: str) -> bool:
+    """Public helper used by the API to expose the hazard flag without storing it."""
+    return _safety_hazard(combine_ticket_text(title, description)) is not None
 
 
 def _rule_based_classification(text: str) -> str | None:
@@ -216,8 +236,6 @@ def finalize_prediction(
             or ATTEMPT_BLOCKED.search(text)
         )
     ):
-        # Critical is not supported by the rubric evidence. Fall back to the model's
-        # best non-Critical class (High if probabilities are unavailable).
         if probabilities:
             final = max(
                 (c for c in probabilities if c != "Critical"),
@@ -226,7 +244,6 @@ def finalize_prediction(
         else:
             final = "High"
 
-        # A High rule floor still applies after the cap.
         if rule_severity == "High":
             final = _raise_severity(final, "High")
 
@@ -237,12 +254,9 @@ def finalize_prediction(
 
     low_info = _low_information(text)
 
-    needs_review = (
-        bool(hazard)
-        or confidence < REVIEW_CONFIDENCE_THRESHOLD
-        or (rule_severity is not None and rule_severity != prediction)
-        or low_info
-    )
+    # needsReview means "the MODEL is unsure". Physical hazards have their own
+    # flag/banner (safetyHazard); they are not model errors, so they do not set this.
+    needs_review = confidence < REVIEW_CONFIDENCE_THRESHOLD or low_info
 
     return {
         "severity": final,
