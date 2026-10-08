@@ -795,9 +795,223 @@ async function setupSupportTicketControls(
         }
     };
 
+    bindTicketInformationEditors(
+        ticket
+    );
+
     refreshUnifiedSubmitLabel();
 
 }
+
+/* =========================================================
+   INSTANT TICKET INFORMATION EDITING
+========================================================= */
+
+async function saveTicketInformationField(
+    field,
+    value,
+    previousValue,
+    select
+) {
+
+    if (!supportFormState) {
+        return;
+    }
+
+    const canEdit =
+        field === "assigned_agent_id"
+            ? supportFormState.canAssign
+            : supportFormState.canUpdate;
+
+    if (!canEdit) {
+        return;
+    }
+
+    if (
+        field === "status" &&
+        value === "Resolved" &&
+        ticketWorkflowTicket?.isClosed !== true &&
+        ticketWorkflowTicket?.status !== "Resolved"
+    ) {
+        if (select) {
+            select.value =
+                previousValue;
+        }
+
+        ticketWorkflowTicket =
+            ticketWorkflowTicket || {};
+
+        ticketWorkflowStatus =
+            "Resolved";
+
+        openResolutionModal();
+        return;
+    }
+
+    if (select) {
+        select.disabled = true;
+    }
+
+    const payload = {
+        [field]: value
+    };
+
+    try {
+
+        const data =
+            await apiRequest(
+                `/api/tickets/${encodeURIComponent(
+                    ticketWorkflowTicket.id
+                )}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+                    body:
+                        JSON.stringify(
+                            payload
+                        )
+                }
+            );
+
+        if (data?.ticket) {
+            ticketWorkflowTicket =
+                data.ticket;
+        }
+
+        await renderTicketDetails();
+
+        setFormMessage(
+            field === "assigned_agent_id"
+                ? "Assigned agent updated."
+                : field === "category"
+                    ? "Category updated."
+                    : field === "priority"
+                        ? "Priority updated."
+                        : "Status updated."
+        );
+
+    } catch (error) {
+
+        if (select) {
+            select.value =
+                previousValue;
+        }
+
+        setFormMessage(
+            error.message ||
+                "Unable to update the ticket.",
+            true
+        );
+
+    } finally {
+
+        if (select) {
+            select.disabled =
+                ticketWorkflowTicket?.isClosed === true &&
+                field !== "status";
+        }
+    }
+
+}
+
+function bindTicketInformationEditors(
+    ticket
+) {
+
+    const editors = [
+        {
+            id: "sidebarCategoryEdit",
+            field: "category",
+            canEdit: supportFormState?.canUpdate === true
+        },
+        {
+            id: "sidebarPriorityEdit",
+            field: "priority",
+            canEdit: supportFormState?.canUpdate === true
+        },
+        {
+            id: "sidebarStatusEdit",
+            field: "status",
+            canEdit: supportFormState?.canUpdate === true
+        },
+        {
+            id: "sidebarAgentEdit",
+            field: "assigned_agent_id",
+            canEdit: supportFormState?.canAssign === true
+        }
+    ];
+
+    editors.forEach(
+        config => {
+
+            const select =
+                document.getElementById(
+                    config.id
+                );
+
+            if (
+                !select ||
+                select.dataset.instantBound ===
+                    "true"
+            ) {
+                return;
+            }
+
+            select.dataset.instantBound =
+                "true";
+
+            select.addEventListener(
+                "change",
+                async () => {
+
+                    if (!config.canEdit) {
+                        return;
+                    }
+
+                    const previousValue =
+                        supportFormState.initial[
+                            config.field === "assigned_agent_id"
+                                ? "agent"
+                                : config.field
+                        ];
+
+                    const value =
+                        select.value;
+
+                    if (
+                        value ===
+                        previousValue
+                    ) {
+                        return;
+                    }
+
+                    if (config.field === "status") {
+                        ticketWorkflowTicket =
+                            ticket;
+                    } else {
+                        ticketWorkflowTicket =
+                            ticketWorkflowTicket ||
+                            ticket;
+                    }
+
+                    await saveTicketInformationField(
+                        config.field,
+                        value,
+                        previousValue,
+                        select
+                    );
+
+                }
+            );
+
+        }
+    );
+
+}
+
 
 /* =========================================================
    TICKET UPDATE / SUBMIT-AS MENU
@@ -1232,7 +1446,7 @@ function setupTicketWorkflowActions(
         ticket;
 
     button.hidden = false;
-    button.textContent = "Update Ticket ▾";
+    button.innerHTML = 'Submit <span class="ticket-workflow-chevron">▾</span>';
 
     if (
         button.dataset.bound !== "true"
