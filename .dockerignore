@@ -17,6 +17,8 @@ backend/instance/
 
 # AI generated artifacts
 backend/ai/models/*.joblib
+# Real ticket text exported for training must never be baked into the image
+backend/ai/data/generated/
 
 # Editor / OS files
 .vscode/
