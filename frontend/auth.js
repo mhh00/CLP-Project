@@ -310,8 +310,14 @@ function setupRoleBasedNavigation(
     );
 
 
-    const currentPage =
+    const currentPath =
         window.location.pathname
+            .toLowerCase()
+            .replace(/\/+$/, "");
+
+
+    const currentPage =
+        currentPath
             .split("/")
             .pop();
 
