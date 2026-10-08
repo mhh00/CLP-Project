@@ -563,236 +563,314 @@ async function setupSupportTicketControls(
     ticket
 ) {
 
-    const management =
-        document.getElementById(
-            "supportManagement"
+    const userData =
+        await apiRequest(
+            "/api/auth/me"
         );
 
-    const managementToggle =
-        document.getElementById(
-            "ticketManagementToggle"
+    const permissions =
+        Array.isArray(
+            userData?.user?.permissions
+        )
+            ? userData.user.permissions
+            : [];
+
+    const canUpdate =
+        permissions.includes(
+            "tickets.update"
         );
 
-    if (!management) {
+    const canAssign =
+        permissions.includes(
+            "tickets.assign"
+        );
+
+    const editableFields = [
+        {
+            displayId: "sidebarCategory",
+            editId: "sidebarCategoryEdit"
+        },
+        {
+            displayId: "sidebarPriority",
+            editId: "sidebarPriorityEdit"
+        },
+        {
+            displayId: "sidebarStatus",
+            editId: "sidebarStatusEdit"
+        },
+        {
+            displayId: "assignedAgent",
+            editId: "sidebarAgentEdit"
+        }
+    ];
+
+    editableFields.forEach(
+        field => {
+            const display =
+                document.getElementById(field.displayId);
+
+            const editor =
+                document.getElementById(field.editId);
+
+            if (display) {
+                display.hidden = false;
+            }
+
+            if (editor) {
+                editor.hidden = true;
+            }
+        }
+    );
+
+    if (!canUpdate && !canAssign) {
+        supportFormState = null;
         return;
     }
 
-    try {
+    const categorySelect =
+        document.getElementById(
+            "sidebarCategoryEdit"
+        );
 
-        const userData =
-            await apiRequest(
-                "/api/auth/me"
+    const prioritySelect =
+        document.getElementById(
+            "sidebarPriorityEdit"
+        );
+
+    const statusSelect =
+        document.getElementById(
+            "sidebarStatusEdit"
+        );
+
+    const agentSelect =
+        document.getElementById(
+            "sidebarAgentEdit"
+        );
+
+    if (canUpdate) {
+        [
+            [
+                "sidebarCategory",
+                categorySelect
+            ],
+            [
+                "sidebarPriority",
+                prioritySelect
+            ],
+            [
+                "sidebarStatus",
+                statusSelect
+            ]
+        ].forEach(
+            ([displayId, editor]) => {
+
+                const display =
+                    document.getElementById(displayId);
+
+                if (display) {
+                    display.hidden = true;
+                }
+
+                if (editor) {
+                    editor.hidden = false;
+                }
+            }
+        );
+    }
+
+    const categoryKeys = {
+        "Hardware": "hardware",
+        "Software": "software",
+        "Network": "network",
+        "Account & Access": "account",
+        "Security": "security",
+        "Other": "other"
+    };
+
+    if (categorySelect) {
+        categorySelect.value =
+            categoryKeys[ticket.category] ||
+            "other";
+
+        categorySelect.disabled =
+            ticket.isClosed === true;
+    }
+
+    if (prioritySelect) {
+        prioritySelect.value =
+            ticket.priority;
+
+        prioritySelect.disabled =
+            ticket.isClosed === true;
+    }
+
+    if (statusSelect) {
+        statusSelect.value =
+            ticket.status === "Closed"
+                ? "Resolved"
+                : ticket.status;
+
+        statusSelect.disabled =
+            !canUpdate;
+    }
+
+    if (agentSelect) {
+        const display =
+            document.getElementById(
+                "assignedAgent"
             );
 
-        if (!userData) {
-            return;
-        }
-
-        const permissions =
-            Array.isArray(
-                userData.user?.permissions
-            )
-                ? userData.user.permissions
-                : [];
-
-        const canUpdate =
-            permissions.includes(
-                "tickets.update"
-            );
-
-        const canAssign =
-            permissions.includes(
-                "tickets.assign"
-            );
-
-        /*
-           Employees do not get the management menu at all.
-           Support/Admin users see it only for secondary fields.
-        */
-        if (!canUpdate && !canAssign) {
-
-            management.hidden =
-                true;
-
-            if (managementToggle) {
-                managementToggle.hidden =
-                    true;
+        if (canAssign) {
+            if (display) {
+                display.hidden = true;
             }
 
-            supportFormState = null;
-            return;
+            agentSelect.hidden = false;
         }
 
-        management.hidden = true;
+        agentSelect.disabled =
+            ticket.isClosed === true;
 
-        if (managementToggle) {
+        if (canAssign) {
 
-            managementToggle.hidden = false;
-
-            managementToggle.setAttribute(
-                "aria-expanded",
-                "false"
-            );
+            const agentData =
+                await apiRequest(
+                    "/api/tickets/agents"
+                );
 
             if (
-                managementToggle.dataset.bound !==
-                "true"
-            ) {
+                agentData &&
+                Array.isArray(
+                    agentData.agents
+                )
+            {
 
-                managementToggle.dataset.bound =
-                    "true";
+                agentSelect.innerHTML =
+                    "<option value=\"\">Not Assigned</option>";
 
-                managementToggle.addEventListener(
-                    "click",
-                    () => {
+                agentData.agents.forEach(
+                    agent => {
 
-                        const isOpen =
-                            !management.hidden;
+                        const option =
+                            document.createElement(
+                                "option"
+                            );
 
-                        management.hidden =
-                            isOpen;
+                        option.value =
+                            agent.id;
 
-                        managementToggle.setAttribute(
-                            "aria-expanded",
-                            String(!isOpen)
+                        option.textContent =
+                            agent.username;
+
+                        if (
+                            ticket.assignedAgentId !== null &&
+                            ticket.assignedAgentId !== undefined &&
+                            Number(ticket.assignedAgentId) ===
+                                Number(agent.id)
+                        ) {
+                            option.selected = true;
+                        }
+
+                        agentSelect.appendChild(
+                            option
                         );
                     }
                 );
             }
         }
-
-        const prioritySelect =
-            document.getElementById(
-                "supportPriority"
-            );
-
-        const agentSelect =
-            document.getElementById(
-                "supportAgent"
-            );
-
-        if (prioritySelect) {
-
-            prioritySelect.value =
-                ticket.priority;
-
-            prioritySelect.disabled =
-                !canUpdate;
-        }
-
-        if (agentSelect) {
-
-            agentSelect.disabled =
-                ticket.status === "Closed"
-                    ? true
-                    : !canAssign;
-
-            if (canAssign) {
-
-                const agentData =
-                    await apiRequest(
-                        "/api/tickets/agents"
-                    );
-
-                if (
-                    agentData &&
-                    Array.isArray(
-                        agentData.agents
-                    )
-                ) {
-
-                    agentSelect.innerHTML =
-                        "<option value=\"\">Not Assigned</option>";
-
-                    agentData.agents.forEach(
-                        agent => {
-
-                            const option =
-                                document.createElement(
-                                    "option"
-                                );
-
-                            option.value =
-                                agent.id;
-
-                            option.textContent =
-                                agent.username;
-
-                            if (
-                                ticket.assignedAgentId !==
-                                    null &&
-                                ticket.assignedAgentId !==
-                                    undefined &&
-                                Number(
-                                    ticket.assignedAgentId
-                                ) ===
-                                    Number(agent.id)
-                            ) {
-
-                                option.selected =
-                                    true;
-                            }
-
-                            agentSelect.appendChild(
-                                option
-                            );
-                        }
-                    );
-                }
-            }
-        }
-
-        supportFormState = {
-
-            canUpdate,
-
-            canAssign,
-
-            initial: {
-
-                priority:
-                    prioritySelect
-                        ? prioritySelect.value
-                        : "",
-
-                agent:
-                    agentSelect
-                        ? agentSelect.value
-                        : ""
-            }
-        };
-
-        refreshUnifiedSubmitLabel();
-
-    } catch (error) {
-
-        console.error(
-            "Unable to load support controls:",
-            error
-        );
-
-        management.hidden =
-            true;
-
-        if (managementToggle) {
-            managementToggle.hidden =
-                true;
-        }
-
-        supportFormState = null;
     }
+
+    supportFormState = {
+        canUpdate,
+        canAssign,
+        initial: {
+            category:
+                categorySelect
+                    ? categorySelect.value
+                    : "",
+            priority:
+                prioritySelect
+                    ? prioritySelect.value
+                    : "",
+            status:
+                statusSelect
+                    ? statusSelect.value
+                    : "",
+            agent:
+                agentSelect
+                    ? agentSelect.value
+                    : ""
+        }
+    };
+
+    refreshUnifiedSubmitLabel();
+
 }
 
-
-
-
 /* =========================================================
-   PRIMARY TICKET WORKFLOW ACTION
+   TICKET UPDATE / SUBMIT-AS MENU
 ========================================================= */
 
-let ticketWorkflowState = null;
+let ticketSubmitMenuOpen = false;
+let ticketWorkflowTicket = null;
+let ticketWorkflowStatus = null;
 
-function closeTicketActionModal() {
+function closeTicketSubmitMenu() {
+
+    const menu =
+        document.getElementById(
+            "ticketSubmitMenu"
+        );
+
+    const button =
+        document.getElementById(
+            "ticketPrimaryAction"
+        );
+
+    if (menu) {
+        menu.hidden = true;
+    }
+
+    if (button) {
+        button.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+    }
+
+    ticketSubmitMenuOpen = false;
+}
+
+function toggleTicketSubmitMenu() {
+
+    const menu =
+        document.getElementById(
+            "ticketSubmitMenu"
+        );
+
+    const button =
+        document.getElementById(
+            "ticketPrimaryAction"
+        );
+
+    if (!menu || !button) {
+        return;
+    }
+
+    ticketSubmitMenuOpen =
+        !ticketSubmitMenuOpen;
+
+    menu.hidden =
+        !ticketSubmitMenuOpen;
+
+    button.setAttribute(
+        "aria-expanded",
+        String(ticketSubmitMenuOpen)
+    );
+
+}
+
+function closeResolutionModal() {
 
     const modal =
         document.getElementById(
@@ -803,9 +881,10 @@ function closeTicketActionModal() {
         modal.hidden = true;
     }
 
+    ticketWorkflowStatus = null;
 }
 
-function setTicketActionMessage(
+function setResolutionMessage(
     message,
     isError = false
 ) {
@@ -826,137 +905,155 @@ function setTicketActionMessage(
         isError
             ? "ticket-action-modal-message error"
             : "ticket-action-modal-message";
-
 }
 
-function openTicketActionModal(
-    action,
-    ticket
-) {
+function openResolutionModal() {
 
     const modal =
         document.getElementById(
             "ticketActionModal"
         );
 
-    const title =
-        document.getElementById(
-            "ticketActionModalTitle"
-        );
-
-    const description =
-        document.getElementById(
-            "ticketActionModalDescription"
-        );
-
-    const resolutionField =
-        document.getElementById(
-            "ticketResolutionField"
-        );
-
-    const resolutionNote =
+    const note =
         document.getElementById(
             "ticketResolutionNote"
         );
 
-    const resolutionCount =
+    const count =
         document.getElementById(
             "ticketResolutionCount"
         );
 
-    const confirmButton =
+    if (!modal || !note) {
+        return;
+    }
+
+    note.value = "";
+
+    if (count) {
+        count.textContent = "0";
+    }
+
+    setResolutionMessage("");
+
+    modal.hidden = false;
+
+    note.focus();
+}
+
+async function saveTicketUpdate(
+    status,
+    resolutionNote = ""
+) {
+
+    if (!ticketWorkflowTicket) {
+        return;
+    }
+
+    const changes =
+        typeof getPendingTicketChanges ===
+        "function"
+            ? getPendingTicketChanges()
+            : {};
+
+    const payload = {
+        ...changes,
+        status
+    };
+
+    if (resolutionNote) {
+        payload.comment =
+            resolutionNote;
+    }
+
+    const selectedStatus =
         document.getElementById(
-            "ticketActionConfirm"
+            "sidebarStatusEdit"
         );
 
+    if (selectedStatus) {
+        selectedStatus.value =
+            status;
+    }
+
+    closeTicketSubmitMenu();
+
+    try {
+
+        await apiRequest(
+            `/api/tickets/${encodeURIComponent(
+                ticketWorkflowTicket.id
+            )}`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type":
+                        "application/json"
+                },
+                body:
+                    JSON.stringify(
+                        payload
+                    )
+            }
+        );
+
+        closeResolutionModal();
+
+        await renderTicketDetails();
+
+        setFormMessage(
+            status === "Resolved"
+                ? "Ticket resolved."
+                : "Ticket updated successfully."
+        );
+
+    } catch (error) {
+
+        if (status === "Resolved") {
+            setResolutionMessage(
+                error.message ||
+                    "Unable to resolve the ticket.",
+                true
+            );
+            return;
+        }
+
+        setFormMessage(
+            error.message ||
+                "Unable to update the ticket.",
+            true
+        );
+    }
+
+}
+
+async function handleTicketSubmitAs(
+    status
+) {
+
     if (
-        !modal ||
-        !title ||
-        !description ||
-        !resolutionField ||
-        !resolutionNote ||
-        !confirmButton
+        !supportFormState?.canUpdate ||
+        !ticketWorkflowTicket
     ) {
         return;
     }
 
-    ticketWorkflowState = {
-        action,
-        ticketId: ticket.id
-    };
+    ticketWorkflowStatus =
+        status;
 
-    const configs = {
+    const needsResolutionNote =
+        status === "Resolved" &&
+        ticketWorkflowTicket.status !== "Resolved";
 
-        resolve: {
-            title: "Mark Ticket as Resolved",
-            description:
-                "Add a short resolution note explaining what was done to resolve the issue.",
-            confirm: "Mark as Resolved",
-            requiresNote: true
-        },
-
-        close: {
-            title: "Close Ticket",
-            description:
-                "This will close the ticket and stop further communication inside it.",
-            confirm: "Close Ticket",
-            requiresNote: false
-        },
-
-        reopen: {
-            title: "Reopen Ticket",
-            description:
-                "This will move the ticket back to In Progress so support can work on it again.",
-            confirm: "Reopen Ticket",
-            requiresNote: false
-        },
-
-        start: {
-            title: "Start Work",
-            description:
-                "This will move the ticket to In Progress.",
-            confirm: "Start Work",
-            requiresNote: false
-        }
-
-    };
-
-    const config =
-        configs[action];
-
-    if (!config) {
+    if (needsResolutionNote) {
+        closeTicketSubmitMenu();
+        openResolutionModal();
         return;
     }
 
-    title.textContent =
-        config.title;
-
-    description.textContent =
-        config.description;
-
-    confirmButton.textContent =
-        config.confirm;
-
-    resolutionField.hidden =
-        !config.requiresNote;
-
-    resolutionNote.value =
-        "";
-
-    if (resolutionCount) {
-        resolutionCount.textContent =
-            "0";
-    }
-
-    setTicketActionMessage("");
-
-    modal.hidden = false;
-
-    if (config.requiresNote) {
-        resolutionNote.focus();
-    } else {
-        confirmButton.focus();
-    }
+    await saveTicketUpdate(
+        status
+    );
 
 }
 
@@ -982,12 +1079,12 @@ function setupTicketActionModal() {
             "ticketActionConfirm"
         );
 
-    const resolutionNote =
+    const note =
         document.getElementById(
             "ticketResolutionNote"
         );
 
-    const resolutionCount =
+    const count =
         document.getElementById(
             "ticketResolutionCount"
         );
@@ -997,32 +1094,25 @@ function setupTicketActionModal() {
     }
 
     if (
-        resolutionNote &&
-        resolutionNote.dataset.bound !==
-            "true"
+        note &&
+        note.dataset.bound !== "true"
     ) {
 
-        resolutionNote.dataset.bound =
-            "true";
+        note.dataset.bound = "true";
 
-        resolutionNote.addEventListener(
+        note.addEventListener(
             "input",
             () => {
 
-                if (resolutionCount) {
-                    resolutionCount.textContent =
-                        resolutionNote.value.length;
+                if (count) {
+                    count.textContent =
+                        note.value.length;
                 }
 
-                setTicketActionMessage("");
+                setResolutionMessage("");
             }
         );
     }
-
-    const close =
-        () => {
-            closeTicketActionModal();
-        };
 
     [
         closeButton,
@@ -1032,176 +1122,80 @@ function setupTicketActionModal() {
 
             if (
                 button &&
-                button.dataset.bound !==
-                    "true"
+                button.dataset.bound !== "true"
             ) {
 
-                button.dataset.bound =
-                    "true";
+                button.dataset.bound = "true";
 
                 button.addEventListener(
                     "click",
-                    close
+                    closeResolutionModal
                 );
             }
-
         }
     );
 
     if (
-        modal.dataset.bound !==
-        "true"
-    ) {
-
-        modal.dataset.bound =
-            "true";
-
-        modal.addEventListener(
-            "click",
-            event => {
-
-                if (
-                    event.target ===
-                    modal
-                ) {
-                    closeTicketActionModal();
-                }
-
-            }
-        );
-
-    }
-
-    if (
         confirmButton &&
-        confirmButton.dataset.bound !==
-            "true"
+        confirmButton.dataset.bound !== "true"
     ) {
 
-        confirmButton.dataset.bound =
-            "true";
+        confirmButton.dataset.bound = "true";
 
         confirmButton.addEventListener(
             "click",
             async () => {
 
-                if (!ticketWorkflowState) {
-                    return;
-                }
-
-                const {
-                    action,
-                    ticketId
-                } =
-                    ticketWorkflowState;
-
                 const resolution =
-                    resolutionNote
-                        ? resolutionNote.value.trim()
+                    note
+                        ? note.value.trim()
                         : "";
 
-                if (
-                    action === "resolve" &&
-                    !resolution
-                ) {
-
-                    setTicketActionMessage(
-                        "A resolution note is required before marking the ticket as Resolved.",
+                if (!resolution) {
+                    setResolutionMessage(
+                        "A resolution note is required.",
                         true
                     );
 
-                    if (resolutionNote) {
-                        resolutionNote.focus();
+                    if (note) {
+                        note.focus();
                     }
 
                     return;
                 }
 
-                let payload = {};
-
-                if (action === "resolve") {
-                    payload.status = "Resolved";
-                    payload.comment = resolution;
-                } else if (action === "close") {
-                    payload.status = "Closed";
-                } else if (
-                    action === "reopen" ||
-                    action === "start"
-                ) {
-                    payload.status = "In Progress";
-                }
-
-                confirmButton.disabled =
-                    true;
-
-                setTicketActionMessage(
-                    "Saving..."
-                );
+                confirmButton.disabled = true;
+                setResolutionMessage("Saving...");
 
                 try {
-
-                    await apiRequest(
-                        `/api/tickets/${encodeURIComponent(
-                            ticketId
-                        )}`,
-                        {
-                            method: "PATCH",
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-                            body:
-                                JSON.stringify(
-                                    payload
-                                )
-                        }
+                    await saveTicketUpdate(
+                        "Resolved",
+                        resolution
                     );
-
-                    closeTicketActionModal();
-
-                    await renderTicketDetails();
-
-                    setFormMessage(
-                        action === "resolve"
-                            ? "Ticket marked as Resolved."
-                            : action === "close"
-                                ? "Ticket closed."
-                                : action === "reopen"
-                                    ? "Ticket reopened."
-                                    : "Work started."
-                    );
-
-                } catch (error) {
-
-                    setTicketActionMessage(
-                        error.message ||
-                        "Unable to update the ticket.",
-                        true
-                    );
-
                 } finally {
-
                     confirmButton.disabled =
                         false;
                 }
             }
         );
-
     }
 
-    document.addEventListener(
-        "keydown",
-        event => {
+    if (
+        modal.dataset.bound !== "true"
+    ) {
 
-            if (
-                event.key === "Escape" &&
-                !modal.hidden
-            ) {
-                closeTicketActionModal();
+        modal.dataset.bound = "true";
+
+        modal.addEventListener(
+            "click",
+            event => {
+                if (event.target === modal) {
+                    closeResolutionModal();
+                }
             }
+        );
 
-        }
-    );
+    }
 
 }
 
@@ -1214,99 +1208,73 @@ function setupTicketWorkflowActions(
             "ticketPrimaryAction"
         );
 
-    if (!button) {
+    const menu =
+        document.getElementById(
+            "ticketSubmitMenu"
+        );
+
+    if (!button || !menu) {
         return;
     }
 
     const canUpdate =
         supportFormState?.canUpdate === true;
 
-    if (
-        !canUpdate ||
-        !ticket
-    ) {
-
+    if (!canUpdate) {
         button.hidden = true;
-        button.disabled = true;
+        menu.hidden = true;
+        closeTicketSubmitMenu();
         return;
     }
 
-    const actions = {
+    ticketWorkflowTicket =
+        ticket;
 
-        Open: {
-            label: "Start Work",
-            action: "start"
-        },
-
-        "In Progress": {
-            label: "Mark as Resolved",
-            action: "resolve"
-        },
-
-        Resolved: {
-            label: "Close Ticket",
-            action: "close"
-        },
-
-        Closed: {
-            label: "Reopen Ticket",
-            action: "reopen"
-        }
-
-    };
-
-    const config =
-        actions[ticket.status];
-
-    if (!config) {
-
-        button.hidden = true;
-        button.disabled = true;
-        return;
-    }
-
-    button.textContent =
-        config.label;
-
-    button.hidden =
-        false;
-
-    button.disabled =
-        false;
-
-    button.dataset.boundAction =
-        config.action;
+    button.hidden = false;
+    button.textContent = "Update Ticket ▾";
 
     if (
-        button.dataset.bound !==
-        "true"
+        button.dataset.bound !== "true"
     ) {
 
-        button.dataset.bound =
-            "true";
+        button.dataset.bound = "true";
 
         button.addEventListener(
             "click",
-            () => {
+            event => {
 
-                const action =
-                    button.dataset.boundAction;
+                event.stopPropagation();
 
-                if (
-                    ticketWorkflowState
-                ) {
-                    ticketWorkflowState = null;
-                }
+                toggleTicketSubmitMenu();
 
-                openTicketActionModal(
-                    action,
-                    {
-                        id:
-                            new URLSearchParams(
-                                window.location.search
-                            ).get("id")
+            }
+        );
+    }
+
+    if (
+        menu.dataset.bound !== "true"
+    ) {
+
+        menu.dataset.bound = "true";
+
+        menu.querySelectorAll(
+            ".ticket-submit-option"
+        ).forEach(
+            option => {
+
+                option.addEventListener(
+                    "click",
+                    event => {
+
+                        event.stopPropagation();
+
+                        handleTicketSubmitAs(
+                            option.dataset.ticketStatus
+                        );
+
                     }
                 );
+
             }
         );
 
@@ -1314,5 +1282,60 @@ function setupTicketWorkflowActions(
 
     setupTicketActionModal();
 
+    const selectedStatus =
+        document.getElementById(
+            "sidebarStatusEdit"
+        );
+
+    if (selectedStatus) {
+        selectedStatus.value =
+            ticket.status;
+    }
+
 }
 
+document.addEventListener(
+    "click",
+    event => {
+
+        const menu =
+            document.getElementById(
+                "ticketSubmitMenu"
+            );
+
+        const button =
+            document.getElementById(
+                "ticketPrimaryAction"
+            );
+
+        if (
+            menu &&
+            button &&
+            !menu.contains(event.target) &&
+            !button.contains(event.target)
+        ) {
+            closeTicketSubmitMenu();
+        }
+
+    }
+);
+
+document.addEventListener(
+    "keydown",
+    event => {
+
+        if (event.key === "Escape") {
+            closeTicketSubmitMenu();
+
+            const modal =
+                document.getElementById(
+                    "ticketActionModal"
+                );
+
+            if (modal && !modal.hidden) {
+                closeResolutionModal();
+            }
+        }
+
+    }
+);
