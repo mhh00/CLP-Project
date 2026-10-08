@@ -10,7 +10,7 @@
 
 <link
     rel="stylesheet"
-    href="style.css?v=20261007-ai1"
+    href="style.css?v=20261008-workflow"
 >
 
 <link
@@ -227,21 +227,34 @@
         </div>
 
 
-        <div class="ticket-header-status">
+        <div class="ticket-header-actions">
 
-            <span
-                id="ticketStatus"
-                class="my-ticket-status open"
+            <div class="ticket-header-status">
+
+                <span
+                    id="ticketStatus"
+                    class="my-ticket-status open"
+                >
+                    Loading...
+                </span>
+
+                <span
+                    id="ticketPriority"
+                    class="ticket-detail-priority"
+                >
+                    Loading...
+                </span>
+
+            </div>
+
+            <button
+                type="button"
+                id="ticketPrimaryAction"
+                class="ticket-workflow-action"
+                hidden
             >
                 Loading...
-            </span>
-
-            <span
-                id="ticketPriority"
-                class="ticket-detail-priority"
-            >
-                Loading...
-            </span>
+            </button>
 
         </div>
 
@@ -369,35 +382,6 @@
 
 
                         <div class="support-management-grid">
-
-                            <div class="support-management-field">
-
-                                <label for="supportStatus">
-                                    Status
-                                </label>
-
-                                <select id="supportStatus">
-
-                                    <option value="Open">
-                                        Open
-                                    </option>
-
-                                    <option value="In Progress">
-                                        In Progress
-                                    </option>
-
-                                    <option value="Resolved">
-                                        Resolved
-                                    </option>
-
-                                    <option value="Closed">
-                                        Closed
-                                    </option>
-
-                                </select>
-
-                            </div>
-
 
                             <div class="support-management-field">
 
@@ -856,6 +840,106 @@
 
 
 <div
+    id="ticketActionModal"
+    class="ticket-action-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ticketActionModalTitle"
+    hidden
+>
+
+    <div class="ticket-action-modal-card">
+
+        <div class="ticket-action-modal-header">
+
+            <div>
+
+                <p class="ticket-action-modal-eyebrow">
+                    TICKET ACTION
+                </p>
+
+                <h3 id="ticketActionModalTitle">
+                    Ticket Action
+                </h3>
+
+            </div>
+
+            <button
+                type="button"
+                id="ticketActionModalClose"
+                class="ticket-action-modal-close"
+                aria-label="Close ticket action dialog"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <p
+            id="ticketActionModalDescription"
+            class="ticket-action-modal-description"
+        >
+            Confirm this ticket action.
+        </p>
+
+
+        <div
+            id="ticketResolutionField"
+            class="ticket-resolution-field"
+            hidden
+        >
+
+            <label for="ticketResolutionNote">
+                Resolution Note
+            </label>
+
+            <textarea
+                id="ticketResolutionNote"
+                maxlength="1000"
+                placeholder="Describe what was done to resolve the issue..."
+            ></textarea>
+
+            <span class="ticket-resolution-count">
+                <span id="ticketResolutionCount">0</span> / 1000
+            </span>
+
+        </div>
+
+
+        <p
+            id="ticketActionModalMessage"
+            class="ticket-action-modal-message"
+            role="status"
+        ></p>
+
+
+        <div class="ticket-action-modal-actions">
+
+            <button
+                type="button"
+                id="ticketActionCancel"
+                class="ticket-action-cancel"
+            >
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                id="ticketActionConfirm"
+                class="ticket-action-confirm"
+            >
+                Confirm
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div
     id="ticketUserModal"
     class="ticket-user-modal"
     role="dialog"
@@ -972,9 +1056,9 @@
     <script src="logout.js"></script>
     <script src="realtime.js"></script>
     <script src="script-core.js"></script>
-    <script src="script-ticket.js?v=20261007-ai1"></script>
-    <script src="script-forms.js?v=20261007-ai1"></script>
-    <script src="script-support.js"></script>
+    <script src="script-ticket.js?v=20261008-workflow"></script>
+    <script src="script-forms.js?v=20261008-workflow"></script>
+    <script src="script-support.js?v=20261008-workflow"></script>
     <script src="script.js?v=20261001-2"></script>
 
 </body> </html>
