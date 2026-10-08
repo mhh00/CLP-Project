@@ -88,9 +88,9 @@ def serialize_user(
             else "Unknown"
         ),
         "isActive": user.is_active,
-        "officeNumber": user.office_number,
-        "officeName": user.office_name,
+        "office": user.office_name,
         "officeLocation": user.office_location,
+        "phoneNumber": user.phone_number,
         "createdAt": (
             user.created_at.isoformat()
             if user.created_at
@@ -527,12 +527,8 @@ def create_user():
         ),
         role_id=role.id,
         is_active=True,
-        office_number=clean_optional_text(
-            data.get("officeNumber"),
-            30
-        ),
         office_name=clean_optional_text(
-            data.get("officeName"),
+            data.get("office"),
             100
         ),
         office_location=clean_optional_text(
@@ -795,22 +791,22 @@ def update_user(
 
     office_fields = [
         (
-            "officeNumber",
-            "office_number",
-            30,
-            "office number"
-        ),
-        (
-            "officeName",
+            "office",
             "office_name",
             100,
-            "office name"
+            "office"
         ),
         (
             "officeLocation",
             "office_location",
             100,
             "office location"
+        ),
+        (
+            "phoneNumber",
+            "phone_number",
+            30,
+            "phone number"
         )
     ]
 
