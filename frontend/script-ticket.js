@@ -381,9 +381,10 @@ function renderAISeverity(ticket) {
             )
         );
 
-    const canRunAssessment =
-        ticket &&
-        ticket.canRunAIAssessment === true;
+    if (!hasPrediction) {
+        panel.hidden = true;
+        return;
+    }
 
     const severityBadge =
         document.getElementById(
@@ -393,31 +394,6 @@ function renderAISeverity(ticket) {
     const confidence =
         document.getElementById(
             "aiConfidence"
-        );
-
-    const unavailable =
-        document.getElementById(
-            "aiAssessmentUnavailable"
-        );
-
-    const details =
-        document.getElementById(
-            "aiAssessmentDetails"
-        );
-
-    const modelVersion =
-        document.getElementById(
-            "aiModelVersion"
-        );
-
-    const reviewStatus =
-        document.getElementById(
-            "aiReviewStatus"
-        );
-
-    const safetyStatus =
-        document.getElementById(
-            "aiSafetyStatus"
         );
 
     const reviewNote =
@@ -434,140 +410,6 @@ function renderAISeverity(ticket) {
         document.getElementById(
             "aiHazardNote"
         );
-
-    const actionRow =
-        document.getElementById(
-            "aiAssessmentActionRow"
-        );
-
-    const runButton =
-        document.getElementById(
-            "aiRunAssessmentButton"
-        );
-
-    const message =
-        document.getElementById(
-            "aiAssessmentMessage"
-        );
-
-    const feedbackRow =
-        document.getElementById(
-            "aiFeedbackRow"
-        );
-
-    const correctionRow =
-        document.getElementById(
-            "aiCorrectionRow"
-        );
-
-    const reviewedNote =
-        document.getElementById(
-            "aiReviewedNote"
-        );
-
-    if (!hasPrediction) {
-
-        if (severityBadge) {
-            severityBadge.textContent =
-                "Unavailable";
-
-            severityBadge.className =
-                "ai-severity-badge unavailable";
-        }
-
-        if (confidence) {
-            confidence.textContent =
-                "Assessment not available";
-        }
-
-        if (unavailable) {
-            unavailable.hidden = false;
-        }
-
-        if (details) {
-            details.hidden = true;
-        }
-
-        if (reviewNote) {
-            reviewNote.hidden = true;
-        }
-
-        if (overrideNote) {
-            overrideNote.hidden = true;
-        }
-
-        if (hazardNote) {
-            hazardNote.hidden = true;
-        }
-
-        if (feedbackRow) {
-            feedbackRow.hidden = true;
-        }
-
-        if (correctionRow) {
-            correctionRow.hidden = true;
-        }
-
-        if (reviewedNote) {
-            reviewedNote.hidden = true;
-        }
-
-        if (actionRow) {
-            actionRow.hidden =
-                !canRunAssessment;
-        }
-
-        if (runButton && canRunAssessment) {
-
-            runButton.disabled = false;
-            runButton.textContent =
-                "Run AI Assessment";
-
-            runButton.onclick = async () => {
-
-                runButton.disabled = true;
-
-                if (message) {
-                    message.hidden = false;
-                    message.textContent =
-                        "Running AI assessment...";
-                }
-
-                try {
-
-                    await apiRequest(
-                        `/api/tickets/${encodeURIComponent(ticket.id)}/ai-assess`,
-                        {
-                            method: "POST"
-                        }
-                    );
-
-                    await renderTicketDetails();
-
-                } catch (error) {
-
-                    runButton.disabled = false;
-
-                    if (message) {
-                        message.hidden = false;
-                        message.textContent =
-                            error && error.message
-                                ? error.message
-                                : "Could not run the AI assessment.";
-                    }
-                }
-            };
-        }
-
-        panel.hidden =
-            !canRunAssessment;
-
-        return;
-    }
-
-    if (unavailable) {
-        unavailable.hidden = true;
-    }
 
     if (severityBadge) {
 
@@ -592,30 +434,6 @@ function renderAISeverity(ticket) {
                 : "Confidence unavailable";
     }
 
-    if (details) {
-        details.hidden = false;
-    }
-
-    if (modelVersion) {
-        modelVersion.textContent =
-            prediction.modelVersion ||
-            "Unavailable";
-    }
-
-    if (reviewStatus) {
-        reviewStatus.textContent =
-            prediction.needsReview === true
-                ? "Human review recommended"
-                : "No review flag";
-    }
-
-    if (safetyStatus) {
-        safetyStatus.textContent =
-            prediction.safetyHazard === true
-                ? "Possible hazard detected"
-                : "No safety hazard detected";
-    }
-
     if (reviewNote) {
         reviewNote.hidden =
             prediction.needsReview !== true;
@@ -630,10 +448,6 @@ function renderAISeverity(ticket) {
     if (hazardNote) {
         hazardNote.hidden =
             prediction.safetyHazard !== true;
-    }
-
-    if (actionRow) {
-        actionRow.hidden = true;
     }
 
     renderAIFeedback(ticket);
@@ -755,14 +569,11 @@ function renderAIFeedback(ticket) {
             () => {
 
                 if (correctionSelect) {
-
-                    correctionSelect.value =
-                        ticket.priority;
+                    correctionSelect.value = "";
                 }
 
                 if (correctionRow) {
-                    correctionRow.hidden =
-                        false;
+                    correctionRow.hidden = false;
                 }
             };
     }
@@ -780,15 +591,24 @@ function renderAIFeedback(ticket) {
                         ? correctionSelect.value
                         : "";
 
+                if (!correctedPriority) {
+
+                    showAIFeedbackMessage({
+                        message:
+                            "Choose the correct priority."
+                    });
+
+                    return;
+                }
+
                 if (
-                    !correctedPriority ||
                     correctedPriority ===
                     ticket.priority
                 ) {
 
                     showAIFeedbackMessage({
                         message:
-                            "Choose a different priority to record an incorrect AI prediction."
+                            "The corrected priority must be different from the current ticket priority."
                     });
 
                     return;
@@ -839,22 +659,45 @@ function showAIFeedbackMessage(error) {
             "aiAssessmentMessage"
         );
 
-    if (!message) {
+    if (message) {
+        message.hidden = false;
+        message.textContent =
+            error && error.message
+                ? error.message
+                : "Could not save AI feedback.";
         return;
     }
 
-    message.textContent =
-        error && error.message
-            ? error.message
-            : "Could not save AI feedback.";
+    const panel =
+        document.getElementById(
+            "aiSeverityPanel"
+        );
 
-    message.hidden = false;
+    if (panel) {
+        const feedbackRow =
+            document.getElementById(
+                "aiFeedbackRow"
+            );
+
+        if (feedbackRow) {
+            feedbackRow.insertAdjacentHTML(
+                "afterend",
+                `<p class="ai-note">${escapeHTML(
+                    error && error.message
+                        ? error.message
+                        : "Could not save AI feedback."
+                )}</p>`
+            );
+        }
+    }
 }
 
 
 /* =========================================================
    TICKET DETAILS
 ========================================================= */
+
+
 
 
 
