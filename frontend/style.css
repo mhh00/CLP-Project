@@ -5923,3 +5923,220 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+/* =========================================================
+   TICKET HEADER / SUBMIT-AS CONTROL
+========================================================= */
+
+.ticket-details-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+}
+
+.ticket-header-primary-action {
+    position: relative;
+    align-self: center;
+}
+
+.ticket-header-content {
+    min-width: 0;
+}
+
+.ticket-header-status {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 9px;
+    white-space: nowrap;
+}
+
+.ticket-workflow-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background 0.2s,
+        opacity 0.2s;
+}
+
+.ticket-workflow-action:hover {
+    background: var(--primary-dark);
+}
+
+.ticket-workflow-action:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.ticket-workflow-chevron {
+    font-size: 11px;
+    line-height: 1;
+}
+
+.ticket-submit-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 2000;
+    width: 185px;
+    padding: 7px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow:
+        0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.ticket-submit-menu[hidden] {
+    display: none;
+}
+
+.ticket-submit-menu-title {
+    padding: 8px 9px 6px;
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ticket-submit-option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #334155;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ticket-submit-option:hover {
+    background: #f8fafc;
+    color: var(--primary);
+}
+
+
+/* =========================================================
+   TICKET INFORMATION EDIT CONTROLS
+========================================================= */
+
+.ticket-info-edit-select {
+    min-width: 120px;
+    max-width: 190px;
+    padding: 5px 20px 5px 5px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: right;
+    cursor: pointer;
+}
+
+.ticket-info-edit-select:hover {
+    background: #f8fafc;
+    border-color: #e5e7eb;
+}
+
+.ticket-info-edit-select:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--primary);
+    box-shadow:
+        0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+.ticket-info-edit-select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.ticket-info-static {
+    font-size: 10px;
+    text-align: right;
+}
+
+.ticket-info-edit-select[hidden],
+.ticket-info-static[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+
+    .ticket-details-header {
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+    }
+
+    .ticket-header-content {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .ticket-header-primary-action {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .ticket-header-status {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+}
+
+@media (max-width: 620px) {
+
+    .ticket-details-header {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .ticket-header-content,
+    .ticket-header-primary-action,
+    .ticket-header-status {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .ticket-header-status {
+        justify-content: flex-start;
+    }
+
+    .ticket-workflow-action {
+        width: 100%;
+    }
+
+    .ticket-submit-menu {
+        width: 100%;
+    }
+
+    .ticket-info-edit-select {
+        max-width: 180px;
+    }
+
+}
