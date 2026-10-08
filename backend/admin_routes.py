@@ -534,6 +534,10 @@ def create_user():
         office_location=clean_optional_text(
             data.get("officeLocation"),
             100
+        ),
+        phone_number=clean_optional_text(
+            data.get("phoneNumber"),
+            30
         )
     )
 
