@@ -6044,3 +6044,43 @@ a.admin-management-card:hover {
     }
 
 }
+
+/* AI feedback: confirm priority + safety notice */
+.ai-hazard-note {
+    background: #fef2f2;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.ai-reviewed-note {
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.ai-confirm-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.ai-confirm-button {
+    padding: 8px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ai-confirm-button:hover:not(:disabled) {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.ai-confirm-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
