@@ -398,19 +398,10 @@ function getPendingTicketChanges() {
 
     if (canUpdate) {
 
-        const status =
-            document.getElementById(
-                "supportStatus"
-            ).value;
-
         const priority =
             document.getElementById(
                 "supportPriority"
             ).value;
-
-        if (status !== initial.status) {
-            changes.status = status;
-        }
 
         if (priority !== initial.priority) {
             changes.priority = priority;
@@ -477,13 +468,10 @@ function refreshUnifiedSubmitLabel() {
 
     if (commentLabel) {
 
-        const pendingChanges =
-            getPendingTicketChanges();
-
         commentLabel.textContent =
-            pendingChanges.status === "Resolved"
-                ? "Resolution Note (required)"
-                : "Add a Comment (optional)";
+            supportFormState
+                ? "Add a Comment (optional)"
+                : "Add a Comment";
     }
 
     if (hasChanges && hasComment) {
@@ -568,11 +556,6 @@ function applyClosedTicketCommunicationState(
             "ticketManagementToggle"
         );
 
-    const statusSelect =
-        document.getElementById(
-            "supportStatus"
-        );
-
     const prioritySelect =
         document.getElementById(
             "supportPriority"
@@ -608,12 +591,6 @@ function applyClosedTicketCommunicationState(
             "This ticket is closed. Open a new ticket for further assistance.") {
             message.textContent = "";
         }
-
-        if (statusSelect) {
-            statusSelect.disabled =
-                !supportFormState?.canUpdate;
-        }
-
         if (prioritySelect) {
             prioritySelect.disabled =
                 !supportFormState?.canUpdate;
@@ -656,12 +633,6 @@ function applyClosedTicketCommunicationState(
         message.className =
             "form-message";
     }
-
-    if (statusSelect) {
-        statusSelect.disabled =
-            !supportFormState?.canUpdate;
-    }
-
     if (prioritySelect) {
         prioritySelect.disabled = true;
     }
@@ -697,33 +668,6 @@ function applyClosedTicketCommunicationState(
         }
     }
 }
-
-
-/* =========================================================
-   RESOLUTION NOTE VALIDATION
-========================================================= */
-
-function validateResolutionNote(
-    changes,
-    message
-) {
-
-    if (
-        changes.status === "Resolved" &&
-        !message
-    ) {
-
-        setFormMessage(
-            "A resolution note is required before marking the ticket as Resolved.",
-            true
-        );
-
-        return false;
-    }
-
-    return true;
-}
-
 
 function setupCommentForm() {
 
@@ -771,7 +715,6 @@ function setupCommentForm() {
     );
 
     [
-        "supportStatus",
         "supportPriority",
         "supportAgent"
     ].forEach(id => {
@@ -802,17 +745,6 @@ function setupCommentForm() {
 
             const hasChanges =
                 Object.keys(changes).length > 0;
-
-            if (
-                hasChanges &&
-                !validateResolutionNote(
-                    changes,
-                    message
-                )
-            ) {
-                return;
-            }
-
             if (
                 !message &&
                 !hasChanges
