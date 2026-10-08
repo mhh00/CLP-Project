@@ -10,7 +10,7 @@
 
 <link
     rel="stylesheet"
-    href="style.css?v=20261008-03"
+    href="style.css?v=20261008-05"
 >
 
 <link
@@ -522,7 +522,7 @@
                         </h3>
 
                         <p>
-                            Automated severity assessment for this ticket
+                            Automated severity assessment and staff feedback
                         </p>
 
                     </div>
@@ -534,20 +534,12 @@
 
                     <div class="ai-severity-summary">
 
-                        <div class="ai-severity-heading">
-
-                            <span class="ai-label">
-                                Suggested Priority
-                            </span>
-
-                            <span
-                                id="aiSeverityBadge"
-                                class="ai-severity-badge"
-                            >
-                                —
-                            </span>
-
-                        </div>
+                        <span
+                            id="aiSeverityBadge"
+                            class="ai-severity-badge"
+                        >
+                            —
+                        </span>
 
                         <span
                             id="aiConfidence"
@@ -555,39 +547,6 @@
                         >
                             —
                         </span>
-
-                    </div>
-
-
-                    <p
-                        id="aiAssessmentUnavailable"
-                        class="ai-note ai-assessment-unavailable"
-                        hidden
-                    >
-                        No AI assessment has been generated for this ticket yet.
-                    </p>
-
-
-                    <div
-                        id="aiAssessmentDetails"
-                        class="ai-assessment-details"
-                        hidden
-                    >
-
-                        <div class="ai-assessment-item">
-                            <span>Model version</span>
-                            <strong id="aiModelVersion">—</strong>
-                        </div>
-
-                        <div class="ai-assessment-item">
-                            <span>Review status</span>
-                            <strong id="aiReviewStatus">—</strong>
-                        </div>
-
-                        <div class="ai-assessment-item">
-                            <span>Safety check</span>
-                            <strong id="aiSafetyStatus">—</strong>
-                        </div>
 
                     </div>
 
@@ -618,30 +577,6 @@
                         Possible physical safety hazard: if anyone is in danger,
                         move to safety and contact facilities or emergency services.
                     </p>
-
-
-                    <div
-                        id="aiAssessmentActionRow"
-                        class="ai-assessment-action-row"
-                        hidden
-                    >
-
-                        <button
-                            type="button"
-                            id="aiRunAssessmentButton"
-                            class="ai-assessment-button"
-                        >
-                            Run AI Assessment
-                        </button>
-
-                        <span
-                            id="aiAssessmentMessage"
-                            class="ai-note"
-                            role="status"
-                            hidden
-                        ></span>
-
-                    </div>
 
 
                     <div
@@ -699,6 +634,9 @@
                             id="aiCorrectionPriority"
                             class="ai-correction-select"
                         >
+                            <option value="">
+                                Select priority
+                            </option>
                             <option value="Low">Low</option>
                             <option value="Medium">Medium</option>
                             <option value="High">High</option>
