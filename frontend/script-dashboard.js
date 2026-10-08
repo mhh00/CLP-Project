@@ -120,16 +120,6 @@ function renderDashboard(
                     "resolved";
             }
 
-            if (
-                ticket.status ===
-                "Closed"
-            ) {
-
-                statusClass =
-                    "closed";
-            }
-
-
             row.innerHTML = `
 
                 <div class="support-ticket-id">
@@ -365,16 +355,6 @@ async function renderMyTickets(
                 statusClass =
                     "resolved";
             }
-
-            if (
-                ticket.status ===
-                "Closed"
-            ) {
-
-                statusClass =
-                    "closed";
-            }
-
 
             const description =
                 ticket.description || "";
