@@ -44,6 +44,72 @@ except Exception:  # AI package unavailable: the helpdesk must still work
     REVIEW_CONFIDENCE_THRESHOLD = 0.65
 
 
+def _as_utc(value):
+    """SQLite returns naive datetimes; treat them as UTC so they can be compared."""
+    if value is None:
+        return None
+
+    return (
+        value
+        if value.tzinfo is not None
+        else value.replace(tzinfo=timezone.utc)
+    )
+
+
+LATE_AI_ASSESSMENT_ACTION = "AI Assessment Added Later"
+
+
+def mark_late_ai_assessment(ticket, user, ai_result):
+    """
+    Remember that the FIRST assessment of this ticket was generated after it was
+    created (older ticket, or the AI was unavailable at creation). In that case
+    the ticket's current priority was not chosen by the AI.
+    """
+    db.session.add(
+        TicketHistory(
+            ticket_id=ticket.id,
+            user_id=user.id,
+            action=LATE_AI_ASSESSMENT_ACTION,
+            old_value=ticket.priority,
+            new_value=ai_result.get("severity")
+        )
+    )
+
+
+def ai_set_initial_priority(ticket):
+    """
+    True when the first AI prediction was made at ticket creation, i.e. the AI
+    chose the ticket's initial priority. False when the assessment was generated
+    later (older ticket, or the AI was unavailable at creation and the priority
+    fell back to a default). None when there is no prediction.
+    """
+    if not ticket.ai_predictions:
+        return None
+
+    if any(
+        item.action == LATE_AI_ASSESSMENT_ACTION
+        for item in ticket.history
+    ):
+        return False
+
+    first = min(
+        ticket.ai_predictions,
+        key=lambda item: (
+            _as_utc(item.created_at)
+            or datetime.max.replace(tzinfo=timezone.utc),
+            item.id
+        )
+    )
+
+    created = _as_utc(ticket.created_at)
+    assessed = _as_utc(first.created_at)
+
+    if created is None or assessed is None:
+        return True
+
+    return abs((assessed - created).total_seconds()) <= 120
+
+
 def ai_review_needed(ticket, confidence):
     """Same definition of needsReview as the AI module (low confidence or unreadable text)."""
     try:
@@ -847,6 +913,19 @@ def serialize_ticket(ticket, viewer=None):
             )
         )
 
+        # Lets the panel offer "Run AI assessment" when no assessment exists.
+        response["canRunAIAssessment"] = bool(
+            has_permission(
+                viewer,
+                "tickets.update"
+            )
+        )
+
+        # False when the current priority was NOT chosen by the AI.
+        response["aiSetInitialPriority"] = ai_set_initial_priority(
+            ticket
+        )
+
     return response
 
 
@@ -1502,6 +1581,12 @@ def get_ticket(
 
         if ai_result is not None:
 
+            mark_late_ai_assessment(
+                ticket,
+                user,
+                ai_result
+            )
+
             create_audit_log(
                 user,
                 "AI Severity Assessed",
@@ -1601,6 +1686,9 @@ def run_ai_assessment(
         }), 404
 
 
+    first_assessment = not ticket.ai_predictions
+
+
     ai_result = record_ai_severity(
         ticket
     )
@@ -1628,6 +1716,15 @@ def run_ai_assessment(
                 "Make sure the AI model is available."
             )
         }), 503
+
+
+    if first_assessment:
+
+        mark_late_ai_assessment(
+            ticket,
+            user,
+            ai_result
+        )
 
 
     ticket.updated_at = datetime.now(
@@ -1901,8 +1998,16 @@ def record_ai_feedback(
 
         old_priority = ticket.priority
 
+        # Closed tickets cannot be modified (see update_ticket). Staff can still
+        # record that the AI was wrong and what the right priority was: that is
+        # training feedback, not a change to the ticket.
+        ticket_is_closed = ticket.status == "Closed"
 
-        if old_priority != corrected_priority:
+
+        if (
+            not ticket_is_closed
+            and old_priority != corrected_priority
+        ):
 
             ticket.priority = corrected_priority
 
@@ -1953,13 +2058,20 @@ def record_ai_feedback(
                 f"Ticket '{ticket.ticket_number}' AI priority "
                 f"'{ai_priority}' was marked incorrect. "
                 f"Staff priority: '{corrected_priority}'."
+                + (
+                    " The ticket is closed, so its priority was left unchanged."
+                    if ticket_is_closed
+                    else ""
+                )
             )
         )
 
 
-    ticket.updated_at = datetime.now(
-        timezone.utc
-    )
+    if ticket.status != "Closed":
+
+        ticket.updated_at = datetime.now(
+            timezone.utc
+        )
 
 
     db.session.commit()

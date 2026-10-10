@@ -224,6 +224,102 @@ class ReviewFlagDefinition(unittest.TestCase):
             self.assertEqual(r["needsReview"], review_needed(title, desc, r["confidence"]))
 
 
+class ModelPreparation(unittest.TestCase):
+    """ensure_model(): one training at a time, quick failure afterwards, no half-written files."""
+
+    def setUp(self):
+        import tempfile
+        from unittest import mock
+
+        from ai import severity_model as sm
+
+        self.sm = sm
+        self.tmp = Path(tempfile.mkdtemp())
+        self.model = self.tmp / "severity_model.joblib"
+        self.lock = self.tmp / "severity_model.training.lock"
+        self.patches = [
+            mock.patch.object(sm, "MODEL_PATH", self.model),
+            mock.patch.object(sm, "_LOCK_PATH", self.lock),
+            mock.patch.object(sm, "_retry_after", 0.0),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        import shutil
+
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _train_creates_model(self, *args, **kwargs):
+        self.model.write_bytes(b"model")
+        return None
+
+    def test_existing_model_is_not_retrained(self):
+        from unittest import mock
+
+        self.model.write_bytes(b"model")
+        with mock.patch("subprocess.run") as run:
+            self.sm.ensure_model()
+        run.assert_not_called()
+
+    def test_missing_model_is_trained_once_and_lock_released(self):
+        from unittest import mock
+
+        with mock.patch("subprocess.run", side_effect=self._train_creates_model) as run:
+            self.sm.ensure_model()
+            self.sm.ensure_model()
+        self.assertEqual(run.call_count, 1)
+        self.assertFalse(self.lock.exists())
+
+    def test_failed_training_is_not_retried_on_every_call(self):
+        import subprocess
+        from unittest import mock
+
+        with mock.patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "train")) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.sm.ensure_model()
+            with self.assertRaises(FileNotFoundError):    # fast failure, no second training
+                self.sm.ensure_model()
+        self.assertEqual(run.call_count, 1)
+        self.assertFalse(self.lock.exists())
+
+    def test_waits_for_another_process_instead_of_training(self):
+        from unittest import mock
+
+        self.lock.write_text("12345")                      # someone else is training
+
+        def other_process_finishes(_seconds):
+            self.model.write_bytes(b"model")
+
+        with mock.patch("subprocess.run") as run, mock.patch("time.sleep", side_effect=other_process_finishes):
+            self.sm.ensure_model()
+        run.assert_not_called()
+        self.assertTrue(self.lock.exists())                # not ours to remove
+
+    def test_stale_lock_is_taken_over(self):
+        import os
+        import time
+        from unittest import mock
+
+        self.lock.write_text("dead process")
+        old = time.time() - 3600
+        os.utime(self.lock, (old, old))
+        with mock.patch("subprocess.run", side_effect=self._train_creates_model) as run:
+            self.sm.ensure_model()
+        self.assertEqual(run.call_count, 1)
+        self.assertFalse(self.lock.exists())
+
+
+class FeedbackSemantics(unittest.TestCase):
+    def test_priority_helpers_exist_in_routes(self):
+        import ticket_routes
+
+        for name in ("ai_set_initial_priority", "mark_late_ai_assessment", "ai_review_needed", "ai_safety_hazard"):
+            self.assertTrue(callable(getattr(ticket_routes, name)), name)
+
+
 class FalseAlarmHandling(unittest.TestCase):
     """Security vocabulary in a harmless ticket must not become Critical."""
 

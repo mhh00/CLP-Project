@@ -3,8 +3,10 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 import re
+import os
 import subprocess
 import sys
+import time
 
 import joblib
 
@@ -145,31 +147,98 @@ def _raise_severity(predicted: str, minimum: str) -> str:
 # Model
 # --------------------------------------------------------------------------
 
-def _prepare_model_if_missing() -> None:
+# Model preparation -------------------------------------------------------
+# A fresh checkout has no .joblib file (it is git-ignored and built per machine).
+# Several web workers may notice that at the same moment, so training is
+# single-flight: one process trains while the others wait for its result, and a
+# failed attempt is not retried on every request.
+_LOCK_PATH = MODEL_PATH.with_name("severity_model.training.lock")
+_LOCK_STALE_SECONDS = 600
+_LOCK_WAIT_SECONDS = 240
+_RETRY_COOLDOWN_SECONDS = 60
+_retry_after = 0.0
+
+
+def _model_ready() -> bool:
+    return MODEL_PATH.exists() and MODEL_PATH.stat().st_size > 0
+
+
+def ensure_model() -> None:
     """
-    Train the bundled severity model automatically when a fresh checkout
-    does not contain the generated .joblib artifact.
+    Make sure the severity model file exists, training it once if it does not.
+
+    Safe to call from many processes at the same time. Raises FileNotFoundError
+    quickly (without retraining) for a short while after a failed attempt, so an
+    unavailable model cannot stall every ticket page.
     """
-    if (
-        MODEL_PATH.exists()
-        and MODEL_PATH.stat().st_size > 0
-    ):
+    global _retry_after
+
+    if _model_ready():
         return
 
-    MODEL_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    if time.monotonic() < _retry_after:
+        raise FileNotFoundError(
+            f"Severity model is unavailable (training failed recently): {MODEL_PATH}"
+        )
 
-    subprocess.run(
-        [
-            sys.executable,
-            str(BASE_DIR / "train_severity_model.py"),
-            "--fast"
-        ],
-        cwd=str(BASE_DIR.parent),
-        check=True
-    )
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    acquired = False
+    deadline = time.monotonic() + _LOCK_WAIT_SECONDS
+
+    try:
+        while not acquired:
+            try:
+                fd = os.open(str(_LOCK_PATH), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                acquired = True
+            except FileExistsError:
+                # Another process is training. Wait for it, unless its lock is stale.
+                if _model_ready():
+                    return
+                try:
+                    age = time.time() - _LOCK_PATH.stat().st_mtime
+                except FileNotFoundError:
+                    continue
+                if age > _LOCK_STALE_SECONDS:
+                    try:
+                        _LOCK_PATH.unlink()
+                    except FileNotFoundError:
+                        pass
+                    continue
+                if time.monotonic() > deadline:
+                    raise TimeoutError("Timed out waiting for the severity model to be trained.")
+                time.sleep(0.5)
+
+        if _model_ready():      # finished by someone else while we waited for the lock
+            return
+
+        subprocess.run(
+            [sys.executable, str(BASE_DIR / "train_severity_model.py"), "--fast"],
+            cwd=str(BASE_DIR.parent),
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+
+        if not _model_ready():
+            raise FileNotFoundError(f"Training finished but {MODEL_PATH} was not created.")
+
+    except Exception:
+        _retry_after = time.monotonic() + _RETRY_COOLDOWN_SECONDS
+        raise
+
+    finally:
+        if acquired:
+            try:
+                _LOCK_PATH.unlink()
+            except FileNotFoundError:
+                pass
+
+
+def _prepare_model_if_missing() -> None:
+    """Backward-compatible name used by get_model()."""
+    ensure_model()
 
 
 @lru_cache(maxsize=1)

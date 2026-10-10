@@ -11,6 +11,7 @@ Train the severity model.   Run from backend/:   python ai/train_severity_model.
 
 import argparse
 import json
+import os
 import sys
 from itertools import product
 from pathlib import Path
@@ -136,7 +137,10 @@ def main() -> None:
 
     model = build_pipeline(use_char, C).fit(X, y, classifier__sample_weight=weights.to_numpy())
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(model, MODEL_PATH)
+    # Write to a temp file, then rename: another process can never read a half-written model.
+    tmp_model = MODEL_PATH.with_name(f"{MODEL_PATH.name}.{os.getpid()}.tmp")
+    joblib.dump(model, tmp_model)
+    os.replace(tmp_model, MODEL_PATH)
 
     report = {
         "modelVersion": MODEL_VERSION,
@@ -170,7 +174,9 @@ def main() -> None:
             "All numbers describe this data only and are not a guarantee of production accuracy.",
         ],
     }
-    REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    tmp_report = REPORT_PATH.with_name(f"{REPORT_PATH.name}.{os.getpid()}.tmp")
+    tmp_report.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    os.replace(tmp_report, REPORT_PATH)
     print(f"\nModel saved to:  {MODEL_PATH}\nReport saved to: {REPORT_PATH}")
 
 

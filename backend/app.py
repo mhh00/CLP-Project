@@ -20,43 +20,18 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 def ensure_ai_model():
     """
-    Create the local severity model automatically on a fresh checkout.
+    Create the local severity model on a fresh checkout. Safe when several
+    workers start at once (single-flight, see ai/severity_model.ensure_model).
     Docker already trains it during image build, so this is a no-op there.
     """
-    model_path = (
-        Path(__file__).resolve().parent /
-        "ai" /
-        "models" /
-        "severity_model.joblib"
-    )
-
-    if (
-        model_path.exists()
-        and model_path.stat().st_size > 0
-    ):
-        return
-
-    print(
-        "[AI] Severity model is missing. Training the local model..."
-    )
-
     try:
-        subprocess.run(
-            [
-                sys.executable,
-                "ai/train_severity_model.py",
-                "--fast"
-            ],
-            cwd=Path(__file__).resolve().parent,
-            check=True
-        )
-        print(
-            "[AI] Severity model is ready."
-        )
+        from ai.severity_model import ensure_model
+
+        print("[AI] Checking the severity model...")
+        ensure_model()
+        print("[AI] Severity model is ready.")
     except Exception as error:
-        print(
-            f"[WARNING] AI severity model could not be prepared: {error}"
-        )
+        print(f"[WARNING] AI severity model could not be prepared: {error}")
 
 
 def create_app():

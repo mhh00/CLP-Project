@@ -1,6 +1,9 @@
 {
-  "modelVersion": "tfidf-logreg-v3+risk-rules-v4",
+  "modelVersion": "tfidf-logreg-v3+risk-rules-v5",
   "riskRulesVersion": "severity-rubric-v2",
+  "datasetOptions": {
+    "includeFeedback": false
+  },
   "dataset": {
     "rows": 611,
     "scenarios": 312,
@@ -127,8 +130,8 @@
         "accuracyAbove": 0.9309462915601023
       }
     },
-    "meanConfidenceCorrect": 0.799409111616749,
-    "meanConfidenceWrong": 0.582872057090329
+    "meanConfidenceCorrect": 0.7994091116167499,
+    "meanConfidenceWrong": 0.5828720570903319
   },
   "severityRubric": {
     "Low": {
@@ -154,6 +157,7 @@
     "Curated tickets are hand-written, one scenario each, with title + description like real submissions.",
     "Hold-out files are never used for training or model selection.",
     "Rules are safety floors for Critical/High; they are skipped when the ticket says nothing happened.",
+    "Staff-labelled feedback can be added with --include-feedback and is weighted 3x the baseline examples.",
     "All numbers describe this data only and are not a guarantee of production accuracy."
   ]
 }

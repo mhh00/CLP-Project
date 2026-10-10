@@ -133,3 +133,41 @@ priority (`ai/data/generated/ticket_training_export.jsonl`). It was the first ev
 * The 12 records are all overrides, so 0/12 and 3/12 understate true agreement. The confirm button fixes this going forward.
 * Mistakes made at HIGH confidence (87%) are invisible to the review flag. Only more staff labels and rules can catch them.
 * The model was NOT retrained on the 12 tickets by default. With `--include-feedback` the out-of-fold agreement is 5/12, so 12 labels are not enough to teach the Low-versus-Medium convention.
+
+---
+
+# Round 5 - AI assessment panel and model availability
+
+## Trigger
+The project owner reported the AI assessment as "kind of broken" after the panel was redesigned
+around Correct / Incorrect feedback.
+
+## Method
+The panel was driven in a simulated browser (the real page and scripts against the real server),
+which exposed problems that backend tests and a fake-DOM test could not.
+
+## Findings (all reproduced before fixing)
+| # | Problem | Fix |
+|---|---|---|
+| 1 | Error messages stacked up and never cleared (the JS wrote to `aiAssessmentMessage`, which was missing from the HTML). After a successful save, three old errors were still shown next to "feedback recorded" | Message element added; one status line, replaced and cleared on every render |
+| 2 | "Correct" was offered when the ticket's priority differed from the AI, then refused by the server | Hidden in that case; help text explains; "Incorrect" pre-selects the staff priority |
+| 3 | Tickets assessed after creation said "differs from the original AI severity" although the AI never set their priority | Explicit marker ("AI Assessment Added Later") and different wording |
+| 4 | `/ai-assess` existed but nothing in the UI called it; with the AI down a ticket had no way to get an assessment or any priority change | "Run AI assessment" button, with the server's error shown and retry |
+| 5 | Feedback on a **closed** ticket changed its priority (`Low -> Critical`), bypassing the closed-ticket rule | Feedback is saved for training but the closed ticket is not modified |
+| 6 | With the model file missing, the first web request trained the model inside the request; three simultaneous requests started three trainings writing the same file (15.9 s each) | Single-flight lock, atomic write, 60 s failure cool-down (6.7 s total for three requests; 0.00 s on a repeat failure) |
+| 7 | A first heuristic for "the AI did not choose the priority" (a 2-minute gap) was wrong when a ticket was opened seconds after creation | Replaced by an explicit history marker (caught by the browser test) |
+
+## Results
+| Check | Before (version received) | After |
+|---|---|---|
+| Browser test (real page, real server) | 12 failures + crash | 31 / 31 |
+| End-to-end backend test | n/a | 34 / 34 (fails in 4 places on the received code) |
+| Fast panel test | n/a | 29 / 29 |
+| Unit tests | 22 | 28 (model preparation covered) |
+| Evaluation gates | pass | pass (no change to the model) |
+
+## Open decision (not changed)
+Staff can no longer change a priority anywhere except the AI panel's "Incorrect" action, and only
+one feedback is accepted per ticket. After the first review a priority cannot be adjusted again from
+the UI, even if the situation changes. If tickets must be re-prioritised, add an "Adjust priority"
+control and decide whether the training label is the first or the last decision.

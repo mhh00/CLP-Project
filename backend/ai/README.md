@@ -40,7 +40,8 @@ python ai/evaluate_severity.py             # grouped CV + hold-outs + release ga
 python ai/try_severity.py                  # type your own scenarios (or --csv file.csv)
 python -m unittest ai.test_severity_pipeline -v
 python ai/e2e_smoke_test.py                # real app, throw-away database
-node ai/test_ai_panel.js                   # AI panel + confirm button logic
+node ai/test_ai_panel.js                   # AI panel logic (fast, fake DOM)
+python ai/ui_browser_test.py               # real page + real server in a simulated browser (needs Node + npm)
 python ai/test_severity_rules.py
 ```
 Retrain after installing/upgrading scikit-learn: a pickled model is tied to the library version.
@@ -52,10 +53,20 @@ training data. English only. See `TESTING_ASSESSMENT.md`.
 
 ## Feedback loop (staff decisions make the AI better)
 
-The AI sets a ticket's initial priority. Staff then either **change** it or press
-**Confirm priority is correct** in the AI Severity Assessment panel. Both are recorded in
-`ticket_history` ("Priority Changed" / "Priority Confirmed") and in the audit log
-("AI override: Yes/No", "AI agreed: Yes/No").
+The AI sets a ticket's initial priority. Staff then give feedback in the **AI Severity
+Assessment** panel:
+
+* **Correct**: the ticket still has the AI's priority and staff agree. Recorded as
+  "AI Feedback Correct".
+* **Incorrect**: staff pick the right priority. The ticket's priority is changed (recorded as
+  "Priority Changed") and "AI Feedback Incorrect" is recorded. On a **closed** ticket the feedback
+  is still saved for training but the priority is left unchanged, like every other closed-ticket rule.
+* **Run AI assessment**: shown when a ticket has no assessment (for example the AI was down when it
+  was created). Staff opening such a ticket also trigger an automatic assessment.
+* "Correct" is only offered while the ticket still has the AI's priority; otherwise the server
+  would refuse it. One feedback per ticket.
+
+All of it is written to `ticket_history` and the audit log ("AI override: Yes/No", "AI agreed: Yes/No").
 
 Why confirmation matters: if only changes were recorded, every exported ticket would be a
 disagreement, so agreement could never be measured and the model would be trained only on
@@ -77,3 +88,10 @@ Rules of thumb:
 
 `needsReview` now means only "the model is unsure" (confidence below 0.65, or text too short /
 not English). Physical hazards have their own flag, `safetyHazard`, shown as a separate notice.
+
+## Model availability
+The model file is built per machine (it is git-ignored). `app.py` prepares it at start-up and
+`ai/severity_model.ensure_model()` does the same if it is ever missing, **one process at a time**:
+other workers wait for it instead of training too, training is written to a temp file and renamed
+(nobody reads a half-written model), and after a failure the next attempts fail fast for 60 seconds
+instead of retraining on every request.
