@@ -831,8 +831,9 @@ def serialize_ticket(ticket, viewer=None):
 
         response["priorityReviewed"] = any(
             item.action in {
-                "Priority Changed",
-                "Priority Confirmed"
+                "Priority Confirmed",
+                "AI Feedback Correct",
+                "AI Feedback Incorrect"
             }
             for item in ticket.history
         )
@@ -1483,6 +1484,45 @@ def get_ticket(
         }), 403
 
 
+    # Older tickets may predate automatic AI assessment. Generate their
+    # first prediction automatically when an authorized support user views
+    # the ticket, without changing the existing staff priority.
+    if (
+        has_permission(
+            user,
+            "ai.view"
+        )
+        and not ticket.ai_predictions
+    ):
+
+        ai_result = record_ai_severity(
+            ticket
+        )
+
+        if ai_result is not None:
+
+            create_audit_log(
+                user,
+                "AI Severity Assessed",
+                (
+                    f"Automatic AI assessment generated for ticket "
+                    f"'{ticket.ticket_number}'. "
+                    f"AI severity: '{ai_result.get('severity', 'Unknown')}'. "
+                    f"Confidence: "
+                    f"{float(ai_result.get('confidence')):.2%}."
+                    if isinstance(
+                        ai_result.get("confidence"),
+                        (int, float)
+                    )
+                    else
+                    f"Automatic AI assessment generated for ticket "
+                    f"'{ticket.ticket_number}'."
+                )
+            )
+
+            db.session.commit()
+
+
     return jsonify({
 
         "success":
@@ -1492,6 +1532,458 @@ def get_ticket(
             serialize_ticket(ticket, user)
 
     }), 200
+
+# =========================================================
+# RUN AI SEVERITY ASSESSMENT
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>/ai-assess",
+    methods=["POST"]
+)
+def run_ai_assessment(
+    ticket_number
+):
+
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if (
+        not has_permission(
+            user,
+            "ai.view"
+        )
+        or
+        not has_permission(
+            user,
+            "tickets.update"
+        )
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to run an AI assessment."
+        }), 403
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    ai_result = record_ai_severity(
+        ticket
+    )
+
+
+    if ai_result is None:
+
+        db.session.rollback()
+
+        create_audit_log(
+            user,
+            "AI Severity Assessment Failed",
+            (
+                f"AI severity assessment failed for ticket "
+                f"'{ticket.ticket_number}'."
+            )
+        )
+
+        db.session.commit()
+
+        return jsonify({
+            "success": False,
+            "message": (
+                "The AI assessment could not be generated. "
+                "Make sure the AI model is available."
+            )
+        }), 503
+
+
+    ticket.updated_at = datetime.now(
+        timezone.utc
+    )
+
+
+    confidence = ai_result.get(
+        "confidence"
+    )
+
+    confidence_text = (
+        f"{float(confidence):.2%}"
+        if isinstance(confidence, (int, float))
+        else "Unavailable"
+    )
+
+    create_audit_log(
+        user,
+        "AI Severity Assessed",
+        (
+            f"Ticket '{ticket.ticket_number}' AI severity: "
+            f"'{ai_result.get('severity', 'Unknown')}'. "
+            f"Confidence: {confidence_text}. "
+            f"Needs review: "
+            f"{'Yes' if ai_result.get('needsReview') else 'No'}."
+        )
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            "AI severity assessment generated.",
+
+        "ticket":
+            serialize_ticket(
+                ticket,
+                user
+            )
+
+    }), 200
+
+
+# =========================================================
+# RECORD AI STAFF FEEDBACK
+# =========================================================
+
+@tickets_bp.route(
+    "/<ticket_number>/ai-feedback",
+    methods=["POST"]
+)
+def record_ai_feedback(
+    ticket_number
+):
+
+    if not validate_ticket_number(
+        ticket_number
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid ticket number."
+        }), 400
+
+
+    user = get_current_user()
+
+
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Authentication required."
+        }), 401
+
+
+    if (
+        not has_permission(
+            user,
+            "ai.view"
+        )
+        or
+        not has_permission(
+            user,
+            "tickets.update"
+        )
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "You do not have permission to provide AI feedback."
+        }), 403
+
+
+    data = request.get_json(
+        silent=True
+    )
+
+
+    if not isinstance(
+        data,
+        dict
+    ):
+
+        return jsonify({
+            "success": False,
+            "message": "Invalid request."
+        }), 400
+
+
+    feedback = str(
+        data.get(
+            "feedback",
+            ""
+        )
+    ).strip().lower()
+
+
+    if feedback not in {
+        "correct",
+        "incorrect"
+    }:
+
+        return jsonify({
+            "success": False,
+            "message": "Feedback must be 'correct' or 'incorrect'."
+        }), 400
+
+
+    ticket = db.session.scalar(
+        select(Ticket).where(
+            Ticket.ticket_number ==
+            ticket_number
+        )
+    )
+
+
+    if ticket is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Ticket not found."
+        }), 404
+
+
+    latest_prediction = None
+
+    if ticket.ai_predictions:
+
+        latest_prediction = max(
+            ticket.ai_predictions,
+            key=lambda item: (
+                item.created_at or datetime.min.replace(
+                    tzinfo=timezone.utc
+                ),
+                item.id
+            )
+        )
+
+
+    if latest_prediction is None:
+
+        return jsonify({
+            "success": False,
+            "message": "Run an AI assessment before providing feedback."
+        }), 400
+
+
+    already_reviewed = any(
+        item.action in {
+            "Priority Confirmed",
+            "AI Feedback Correct",
+            "AI Feedback Incorrect"
+        }
+        for item in ticket.history
+    )
+
+
+    if already_reviewed:
+
+        return jsonify({
+            "success": False,
+            "message": "AI feedback has already been recorded for this ticket."
+        }), 409
+
+
+    ai_priority = latest_prediction.predicted_severity
+
+
+    if feedback == "correct":
+
+        if ticket.priority != ai_priority:
+
+            return jsonify({
+                "success": False,
+                "message": (
+                    f"The current priority is '{ticket.priority}', "
+                    f"but the AI predicted '{ai_priority}'. "
+                    "Use Incorrect and record the staff priority instead."
+                )
+            }), 400
+
+
+        db.session.add(
+            TicketHistory(
+                ticket_id=
+                    ticket.id,
+
+                user_id=
+                    user.id,
+
+                action=
+                    "AI Feedback Correct",
+
+                old_value=
+                    ai_priority,
+
+                new_value=
+                    ticket.priority
+            )
+        )
+
+
+        create_audit_log(
+            user,
+            "AI Feedback Correct",
+            (
+                f"Ticket '{ticket.ticket_number}' AI priority "
+                f"'{ai_priority}' was confirmed as correct by staff."
+            )
+        )
+
+
+    else:
+
+        corrected_priority = str(
+            data.get(
+                "corrected_priority",
+                ""
+            )
+        ).strip().capitalize()
+
+
+        if corrected_priority not in {
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+        }:
+
+            return jsonify({
+                "success": False,
+                "message": "Choose a valid corrected priority."
+            }), 400
+
+
+        if corrected_priority == ai_priority:
+
+            return jsonify({
+                "success": False,
+                "message": "The corrected priority must be different from the AI prediction."
+            }), 400
+
+
+        old_priority = ticket.priority
+
+
+        if old_priority != corrected_priority:
+
+            ticket.priority = corrected_priority
+
+            db.session.add(
+                TicketHistory(
+                    ticket_id=
+                        ticket.id,
+
+                    user_id=
+                        user.id,
+
+                    action=
+                        "Priority Changed",
+
+                    old_value=
+                        old_priority,
+
+                    new_value=
+                        corrected_priority
+                )
+            )
+
+
+        db.session.add(
+            TicketHistory(
+                ticket_id=
+                    ticket.id,
+
+                user_id=
+                    user.id,
+
+                action=
+                    "AI Feedback Incorrect",
+
+                old_value=
+                    ai_priority,
+
+                new_value=
+                    corrected_priority
+            )
+        )
+
+
+        create_audit_log(
+            user,
+            "AI Feedback Incorrect",
+            (
+                f"Ticket '{ticket.ticket_number}' AI priority "
+                f"'{ai_priority}' was marked incorrect. "
+                f"Staff priority: '{corrected_priority}'."
+            )
+        )
+
+
+    ticket.updated_at = datetime.now(
+        timezone.utc
+    )
+
+
+    db.session.commit()
+
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            (
+                "AI feedback recorded."
+                if feedback == "correct"
+                else "AI feedback and corrected priority recorded."
+            ),
+
+        "ticket":
+            serialize_ticket(
+                ticket,
+                user
+            )
+
+    }), 200
+
 
 # =========================================================
 # UPDATE TICKET

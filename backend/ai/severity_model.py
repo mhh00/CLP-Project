@@ -3,6 +3,8 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 import joblib
 
@@ -143,11 +145,43 @@ def _raise_severity(predicted: str, minimum: str) -> str:
 # Model
 # --------------------------------------------------------------------------
 
+def _prepare_model_if_missing() -> None:
+    """
+    Train the bundled severity model automatically when a fresh checkout
+    does not contain the generated .joblib artifact.
+    """
+    if (
+        MODEL_PATH.exists()
+        and MODEL_PATH.stat().st_size > 0
+    ):
+        return
+
+    MODEL_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    subprocess.run(
+        [
+            sys.executable,
+            str(BASE_DIR / "train_severity_model.py"),
+            "--fast"
+        ],
+        cwd=str(BASE_DIR.parent),
+        check=True
+    )
+
+
 @lru_cache(maxsize=1)
 def get_model():
-    """Load the model once per process (not on every prediction)."""
+    """Load the model once per process and train it automatically if needed."""
+    _prepare_model_if_missing()
+
     if not MODEL_PATH.exists():
-        raise FileNotFoundError(f"Severity model not found: {MODEL_PATH}")
+        raise FileNotFoundError(
+            f"Severity model could not be created: {MODEL_PATH}"
+        )
+
     return joblib.load(MODEL_PATH)
 
 
