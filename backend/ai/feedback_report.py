@@ -58,7 +58,6 @@ def build_summary(rows: list[dict]) -> dict:
     return {
         "tickets": n,
         "confirmed": decisions.get("confirmed", 0),
-        "incorrect": decisions.get("incorrect", 0),
         "changed": decisions.get("changed", 0),
         "agreement": len(agreed) / n if n else None,
         "under_triaged": len(higher),
@@ -86,17 +85,17 @@ def main() -> None:
     n = s["tickets"]
     print(f"\n=== AI vs STAFF DECISIONS ({n} tickets) ===")
     print(f"Staff confirmed the AI priority : {s['confirmed']}")
-    print(f"Staff marked AI incorrect       : {s['incorrect']}")
-    print(f"Other manual priority changes  : {s['changed']}")
+    print(f"Staff changed the AI priority   : {s['changed']}")
     print(f"Agreement (AI == staff)         : {s['agreement']:.0%}")
     print(f"AI too LOW  (under-triage)      : {s['under_triaged']}   <- the dangerous direction")
     print(f"AI too HIGH (over-triage)       : {s['over_triaged']}   <- wastes staff time")
 
-    if s["confirmed"] == 0 and s["incorrect"] > 0:
-        print("\nWARNING: no correct confirmations recorded. All labelled tickets are AI corrections,")
-        print("so the agreement figure may be understated. Use the Correct button when the AI is right.")
+    if s["confirmed"] == 0:
+        print("\nWARNING: no confirmations recorded. Every ticket here is an override, so the")
+        print("agreement figure is biased LOW (agreements are invisible). Ask staff to click")
+        print("'Confirm priority' on tickets where the AI was right.")
     elif s["confirmed"] < 0.3 * n:
-        print("\nNote: relatively few Correct confirmations are recorded, so agreement may still be understated.")
+        print("\nNote: few confirmations compared with changes, so agreement may still be understated.")
 
     print("\nConfusion (rows = AI said, columns = staff decided):")
     print("          " + "".join(f"{l:>10}" for l in LABELS))

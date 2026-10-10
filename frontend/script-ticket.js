@@ -381,11 +381,6 @@ function renderAISeverity(ticket) {
             )
         );
 
-    if (!hasPrediction) {
-        panel.hidden = true;
-        return;
-    }
-
     const severityBadge =
         document.getElementById(
             "aiSeverityBadge"
@@ -394,6 +389,16 @@ function renderAISeverity(ticket) {
     const confidence =
         document.getElementById(
             "aiConfidence"
+        );
+
+    const modelVersion =
+        document.getElementById(
+            "aiModelVersion"
+        );
+
+    const unavailableNote =
+        document.getElementById(
+            "aiAssessmentUnavailable"
         );
 
     const reviewNote =
@@ -410,6 +415,81 @@ function renderAISeverity(ticket) {
         document.getElementById(
             "aiHazardNote"
         );
+
+    const feedbackRow =
+        document.getElementById(
+            "aiFeedbackRow"
+        );
+
+    const correctionRow =
+        document.getElementById(
+            "aiCorrectionRow"
+        );
+
+    const reviewedNote =
+        document.getElementById(
+            "aiReviewedNote"
+        );
+
+    const canSeeAssessment =
+        Boolean(
+            ticket &&
+            Object.prototype.hasOwnProperty.call(
+                ticket,
+                "aiPrediction"
+            )
+        );
+
+    if (!hasPrediction) {
+
+        /* The API omits aiPrediction entirely for users without ai.view. */
+        if (!canSeeAssessment) {
+            panel.hidden = true;
+            return;
+        }
+
+        if (severityBadge) {
+            severityBadge.textContent = "Unavailable";
+            severityBadge.className =
+                "ai-severity-badge unavailable";
+        }
+
+        if (confidence) {
+            confidence.textContent =
+                "No saved assessment";
+        }
+
+        if (modelVersion) {
+            modelVersion.textContent = "Unavailable";
+        }
+
+        if (unavailableNote) {
+            unavailableNote.hidden = false;
+        }
+
+        [reviewNote, overrideNote, hazardNote, reviewedNote].forEach(
+            element => {
+                if (element) {
+                    element.hidden = true;
+                }
+            }
+        );
+
+        if (feedbackRow) {
+            feedbackRow.hidden = true;
+        }
+
+        if (correctionRow) {
+            correctionRow.hidden = true;
+        }
+
+        panel.hidden = false;
+        return;
+    }
+
+    if (unavailableNote) {
+        unavailableNote.hidden = true;
+    }
 
     if (severityBadge) {
 
@@ -432,6 +512,12 @@ function renderAISeverity(ticket) {
             Number.isFinite(score)
                 ? `${(score * 100).toFixed(1)}% confidence`
                 : "Confidence unavailable";
+    }
+
+    if (modelVersion) {
+        modelVersion.textContent =
+            prediction.modelVersion ||
+            "Unknown";
     }
 
     if (reviewNote) {

@@ -10,7 +10,7 @@
 
 <link
     rel="stylesheet"
-    href="style.css?v=20261008-05"
+    href="style.css?v=20261010-ai-assessment"
 >
 
 <link
@@ -545,6 +545,29 @@
                     </div>
 
 
+                    <div class="ai-model-meta">
+
+                        <span>
+                            Model Version
+                        </span>
+
+                        <strong id="aiModelVersion">
+                            —
+                        </strong>
+
+                    </div>
+
+
+                    <p
+                        id="aiAssessmentUnavailable"
+                        class="ai-note ai-assessment-unavailable"
+                        hidden
+                    >
+                        No saved AI assessment is available for this ticket. This can happen
+                        if the ticket predates the AI integration or an assessment failed.
+                    </p>
+
+
                     <p
                         id="aiReviewNote"
                         class="ai-note ai-review-note"
@@ -658,7 +681,8 @@
 
 
                     <p class="ai-disclaimer">
-                        AI provides a recommendation only. The final ticket priority remains a staff decision.
+                        AI determines the ticket's initial priority. IT Support and Administrators
+                        can review the assessment, provide feedback, and adjust the priority.
                     </p>
 
                 </div>
@@ -974,7 +998,7 @@
     <script src="logout.js?v=20261008-01"></script>
     <script src="realtime.js?v=20261008-01"></script>
     <script src="script-core.js?v=20261008-01"></script>
-    <script src="script-ticket.js?v=20261008-02"></script>
+    <script src="script-ticket.js?v=20261010-ai-assessment"></script>
     <script src="script-forms.js?v=20261008-01"></script>
     <script src="script-support.js?v=20261008-03"></script>
     <script src="script.js?v=20261008-01"></script>

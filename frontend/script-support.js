@@ -583,6 +583,10 @@ async function setupSupportTicketControls(
             editId: "sidebarCategoryEdit"
         },
         {
+            displayId: "sidebarPriority",
+            editId: "sidebarPriorityEdit"
+        },
+        {
             displayId: "sidebarStatus",
             editId: "sidebarStatusEdit"
         },
@@ -620,6 +624,11 @@ async function setupSupportTicketControls(
             "sidebarCategoryEdit"
         );
 
+    const prioritySelect =
+        document.getElementById(
+            "sidebarPriorityEdit"
+        );
+
     const statusSelect =
         document.getElementById(
             "sidebarStatusEdit"
@@ -635,6 +644,10 @@ async function setupSupportTicketControls(
             [
                 "sidebarCategory",
                 categorySelect
+            ],
+            [
+                "sidebarPriority",
+                prioritySelect
             ],
             [
                 "sidebarStatus",
@@ -677,6 +690,19 @@ async function setupSupportTicketControls(
         styleTicketInformationEditor(
             categorySelect,
             "category"
+        );
+    }
+
+    if (prioritySelect) {
+        prioritySelect.value =
+            ticket.priority;
+
+        prioritySelect.disabled =
+            ticket.isClosed === true;
+
+        styleTicketInformationEditor(
+            prioritySelect,
+            "priority"
         );
     }
 
@@ -768,6 +794,10 @@ async function setupSupportTicketControls(
             category:
                 categorySelect
                     ? categorySelect.value
+                    : "",
+            priority:
+                prioritySelect
+                    ? prioritySelect.value
                     : "",
             status:
                 statusSelect
@@ -968,6 +998,11 @@ function bindTicketInformationEditors(
         {
             id: "sidebarCategoryEdit",
             field: "category",
+            canEdit: supportFormState?.canUpdate === true
+        },
+        {
+            id: "sidebarPriorityEdit",
+            field: "priority",
             canEdit: supportFormState?.canUpdate === true
         },
         {

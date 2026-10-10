@@ -2,8 +2,6 @@ import os
 
 from datetime import timedelta
 from pathlib import Path
-import subprocess
-import sys
 
 from flask import (
     Flask,
@@ -18,50 +16,7 @@ from extensions import db
 from werkzeug.exceptions import RequestEntityTooLarge
 
 
-def ensure_ai_model():
-    """
-    Create the local severity model automatically on a fresh checkout.
-    Docker already trains it during image build, so this is a no-op there.
-    """
-    model_path = (
-        Path(__file__).resolve().parent /
-        "ai" /
-        "models" /
-        "severity_model.joblib"
-    )
-
-    if (
-        model_path.exists()
-        and model_path.stat().st_size > 0
-    ):
-        return
-
-    print(
-        "[AI] Severity model is missing. Training the local model..."
-    )
-
-    try:
-        subprocess.run(
-            [
-                sys.executable,
-                "ai/train_severity_model.py",
-                "--fast"
-            ],
-            cwd=Path(__file__).resolve().parent,
-            check=True
-        )
-        print(
-            "[AI] Severity model is ready."
-        )
-    except Exception as error:
-        print(
-            f"[WARNING] AI severity model could not be prepared: {error}"
-        )
-
-
 def create_app():
-
-    ensure_ai_model()
 
     app = Flask(
         __name__,

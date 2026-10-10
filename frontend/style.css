@@ -6210,3 +6210,38 @@ a.admin-management-card:hover {
     }
 
 }
+
+
+/* AI assessment metadata and legacy-ticket fallback */
+.ai-model-meta {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 10px;
+    min-width: 0;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.ai-model-meta span {
+    color: #64748b;
+}
+
+.ai-model-meta strong {
+    min-width: 0;
+    color: #334155;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.45;
+}
+
+.ai-severity-badge.unavailable {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.ai-assessment-unavailable {
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
