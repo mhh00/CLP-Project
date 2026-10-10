@@ -4,6 +4,11 @@
     padding: 0;
 }
 
+/* Keep the HTML hidden attribute authoritative over component display rules. */
+[hidden] {
+    display: none !important;
+}
+
 :root {
     --primary: #2563eb;
     --primary-dark: #1d4ed8;

@@ -104,14 +104,15 @@ def record_ai_severity(ticket):
                 "AI returned an invalid severity."
             )
 
-        db.session.add(
-            AIPrediction(
-                ticket_id=ticket.id,
-                predicted_severity=severity,
-                confidence_score=result["confidence"],
-                model_version=result["modelVersion"][:50]
-            )
+        # Link the prediction through the relationship, not just the FK.
+        # This also updates ticket.ai_predictions if the collection was already loaded.
+        prediction = AIPrediction(
+            ticket=ticket,
+            predicted_severity=severity,
+            confidence_score=result["confidence"],
+            model_version=result["modelVersion"][:50]
         )
+        db.session.add(prediction)
 
         result["severity"] = severity
         return result
