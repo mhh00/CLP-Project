@@ -2315,28 +2315,6 @@ def update_ticket(
         new_display_status = requested_status
 
 
-        if (
-            requested_status == "Resolved"
-            and old_display_status != "Resolved"
-        ):
-
-            resolution_note = str(
-                data.get("comment", "")
-                or ""
-            ).strip()
-
-            if not resolution_note:
-
-                return jsonify({
-                    "success": False,
-                    "code": "RESOLUTION_NOTE_REQUIRED",
-                    "message": (
-                        "A resolution note is required before "
-                        "marking the ticket as Resolved."
-                    )
-                }), 400
-
-
         if old_status != effective_status:
 
             ticket.status = effective_status
