@@ -96,10 +96,37 @@ def load_feedback(path: Path = FEEDBACK_PATH) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=columns)
 
 
-def load_training_data(include_feedback: bool = False) -> pd.DataFrame:
+HUMAN_TRAIN_PATH = DATA_DIR / "human_train.csv"
+HUMAN_WEIGHT = 2.0   # a person's label on a realistic ticket outranks a template-style example
+
+
+def load_human_train(path: Path = HUMAN_TRAIN_PATH) -> pd.DataFrame:
+    """
+    Tickets written by an AI generator (or anyone) and LABELED BY A PERSON.
+    Created by import_labeled_tickets.py. The test half of the same import goes to
+    holdout_human.csv and is never trained on.
+    """
+    columns = ["text", "label", "group", "source", "weight"]
+    if not Path(path).exists():
+        return pd.DataFrame(columns=columns)
+
+    h = pd.read_csv(path, encoding="utf-8").fillna("")
+    h["label"] = h["label"].astype(str).str.strip().str.title()
+    h["text"] = [combine_ticket_text(t, d) for t, d in zip(h["title"], h["description"])]
+    scenario = h["scenario"] if "scenario" in h.columns else pd.Series([""] * len(h))
+    h["group"] = [("human-" + s) if s else f"human-row-{i}" for i, s in enumerate(scenario)]
+    h["source"] = "human"
+    h["weight"] = HUMAN_WEIGHT
+    h = h[(h["text"].str.len() > 0) & h["label"].isin(LABELS)]
+    return h[columns]
+
+
+def load_training_data(include_feedback: bool = False, include_human: bool = True) -> pd.DataFrame:
     parts = [load_original(), load_curated()]
     for part in parts:
         part["weight"] = 1.0
+    if include_human:
+        parts.append(load_human_train())
     if include_feedback:
         parts.append(load_feedback())
     data = pd.concat(parts, ignore_index=True)

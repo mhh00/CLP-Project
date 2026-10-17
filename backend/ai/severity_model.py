@@ -3,6 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 import re
+import hashlib
 import os
 import subprocess
 import sys
@@ -51,8 +52,16 @@ def clean_text(text: str) -> str:
     return text.strip().lower()
 
 
+# Upper bounds on what the model/rules will read. Anything longer is cut BEFORE any
+# regex runs, so a huge ticket cannot make a prediction slow (denial of service).
+MAX_TITLE_CHARS = 300
+MAX_DESCRIPTION_CHARS = 8000
+
+
 def combine_ticket_text(title: str, description: str) -> str:
     """Build the exact text format used by training and prediction."""
+    title = str(title or "")[:MAX_TITLE_CHARS]
+    description = str(description or "")[:MAX_DESCRIPTION_CHARS]
     return clean_text(f"{title}\n{description}")
 
 
@@ -241,6 +250,47 @@ def _prepare_model_if_missing() -> None:
     ensure_model()
 
 
+HASH_PATH = MODEL_PATH.with_name(MODEL_PATH.name + ".sha256")
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_model_integrity() -> None:
+    """
+    Refuse to load a model file that does not match the SHA-256 written when it was trained.
+
+    A .joblib file is a pickle: loading a tampered one can run arbitrary code, so the
+    check happens BEFORE joblib.load. This catches corruption and a swapped file; it is
+    not a substitute for file permissions (someone who can replace the model can also
+    replace the hash file).
+    """
+    if not HASH_PATH.exists():
+        # Model built before integrity hashes existed: record a baseline once.
+        HASH_PATH.write_text(file_sha256(MODEL_PATH), encoding="utf-8")
+        print(f"[AI] No integrity hash found; baseline created for {MODEL_PATH.name}. Retrain to rebuild from source.")
+        return
+
+    expected = HASH_PATH.read_text(encoding="utf-8").strip()
+
+    for attempt in (1, 2):
+        if file_sha256(MODEL_PATH) == expected:
+            return
+        if attempt == 1:
+            time.sleep(0.5)   # a retraining process may be between writing the model and its hash
+            expected = HASH_PATH.read_text(encoding="utf-8").strip()
+
+    raise RuntimeError(
+        f"Severity model failed its integrity check ({MODEL_PATH.name} does not match {HASH_PATH.name}). "
+        "Refusing to load it. Retrain with: python ai/train_severity_model.py"
+    )
+
+
 @lru_cache(maxsize=1)
 def get_model():
     """Load the model once per process and train it automatically if needed."""
@@ -250,6 +300,8 @@ def get_model():
         raise FileNotFoundError(
             f"Severity model could not be created: {MODEL_PATH}"
         )
+
+    verify_model_integrity()
 
     return joblib.load(MODEL_PATH)
 

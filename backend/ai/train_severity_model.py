@@ -10,6 +10,7 @@ Train the severity model.   Run from backend/:   python ai/train_severity_model.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -71,13 +72,15 @@ def grouped_oof(pipe_factory, X, y, groups, n_splits=5, seed=SEED, weights=None)
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--no-human", action="store_true",
+                        help="leave out data/human_train.csv (use while you are still settling the labeling policy)")
     parser.add_argument("--include-feedback", action="store_true",
                         help="also train on staff-labelled tickets from ai/data/generated/*.jsonl")
     parser.add_argument("--fast", action="store_true",
                         help="skip the hyper-parameter search (used by Docker builds)")
     args = parser.parse_args()
 
-    data = load_training_data(include_feedback=args.include_feedback)
+    data = load_training_data(include_feedback=args.include_feedback, include_human=not args.no_human)
     X, y, groups, weights = data["text"], data["label"], data["group"], data["weight"]
 
     counts = y.value_counts().to_dict()
@@ -141,11 +144,15 @@ def main() -> None:
     tmp_model = MODEL_PATH.with_name(f"{MODEL_PATH.name}.{os.getpid()}.tmp")
     joblib.dump(model, tmp_model)
     os.replace(tmp_model, MODEL_PATH)
+    # SHA-256 of the model, checked by severity_model.get_model() before the file is unpickled.
+    tmp_hash = MODEL_PATH.with_name(f"{MODEL_PATH.name}.sha256.{os.getpid()}.tmp")
+    tmp_hash.write_text(hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(), encoding="utf-8")
+    os.replace(tmp_hash, MODEL_PATH.with_name(MODEL_PATH.name + ".sha256"))
 
     report = {
         "modelVersion": MODEL_VERSION,
         "riskRulesVersion": RUBRIC_VERSION,
-        "datasetOptions": {"includeFeedback": bool(args.include_feedback)},
+        "datasetOptions": {"includeFeedback": bool(args.include_feedback), "includeHuman": not args.no_human},
         "dataset": {
             "rows": int(len(data)),
             "scenarios": int(groups.nunique()),

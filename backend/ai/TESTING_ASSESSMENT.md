@@ -171,3 +171,80 @@ Staff can no longer change a priority anywhere except the AI panel's "Incorrect"
 one feedback is accepted per ticket. After the first review a priority cannot be adjusted again from
 the UI, even if the situation changes. If tickets must be re-prioritised, add an "Adjust priority"
 control and decide whether the training label is the first or the last decision.
+
+---
+
+# Round 6 - data kit, human hold-out, progress tracking, AI hardening
+
+* **Human-labeled data path:** generator prompt (no labels from the generator), labeling sheet, `import_labeled_tickets.py`
+  (label validation, exact and near-duplicate removal, optional second labeler with Cohen's kappa, stable train/test split that
+  never moves a ticket between sets, scenario grouping), `human_train.csv` (weight 2), `holdout_human.csv` (gated from 30 tickets:
+  accuracy >= 0.70, within one level >= 0.90, Critical recall >= 0.80 when 5+ Critical).
+* **Rehearsal with junk:** 160 random-label tickets imported, trained and evaluated: human hold-out accuracy 32% and grouped CV dropped
+  below its gate, so the gates cannot be fooled by bad labels.
+* **Bugs found in the new importer by its own tests:** exact copies of existing tickets slipped through; re-importing an already imported
+  sheet crashed (empty-table typing). Both fixed and covered.
+* **`progress_check.py`:** one line per step, with the next action.
+* **AI hardening:** SHA-256 integrity check before the model is unpickled (a flipped byte is refused) and input length caps (a 4 MB ticket predicts in under 3 s).
+  Rate limiting is left for the app-wide limiter in the security phase.
+* **Tests:** 34 pipeline + 10 importer unit tests.
+
+---
+
+# Round 7 - first real human-labeled data (200 tickets, B3 set)
+
+## What was done
+200 AI-written tickets were labeled by the project owner (Low 85, Medium 72, High 32, Critical 11), imported with a 50/50 split:
+98 for training, **102 held out** (Low 43, Medium 40, High 13, Critical 6). No duplicates or near-copies were found.
+
+## Results on the 102 held-out tickets (never trained on)
+| Version | Accuracy | Within one level | Critical recall | False Critical |
+|---|---|---|---|---|
+| (a) original code | 53.9% | 91.2% | 5/6 | 6 |
+| (b) + rule fixes | 55.9% | 93.1% | 6/6 | 4 |
+| (c) + trained on the other 98 | 56.9% | 95.1% | 6/6 | 2 |
+
+Main weakness: Low versus Medium (28 of 44 errors). The release gate `human_accuracy` (>= 0.70) FAILS at 0.57 and was not lowered.
+Learning curve (0 / 25 / 50 / 75 / 100% of the 98): 54.9 / 53.9 / 56.1 / 57.3 / 56.9%. More data helps slowly.
+
+## Findings
+| # | Finding | Action |
+|---|---|---|
+| 1 | Real tickets are far harder than the author's own test sets (88% there, 57% here) | Report the human number |
+| 2 | Rule bugs: "shared drive" read as the act of sharing; "report/reporting" matched "repo"; "disconnects by itself" read as remote hijack | Fixed, with tests |
+| 3 | Real security misses: invitations sent from the user's account, command window after opening a file from an unknown USB | Rules added, with tests |
+| 4 | After adding the human data, "the internet is gone for the whole office" fell from High to Low (rule gap: "gone/dead/out") | Rule added, with tests |
+| 5 | The owner's labels conflict with each other in places (same scenario Critical vs High; personal-cloud sync High vs Medium) and sometimes with the written rubric (exposure and unauthorized access labeled High) | `B3_review_candidates.csv` and three new questions in LABELING_GUIDE.md |
+| 6 | Two labeling conventions are now mixed in training (the owner's and the author's curated set), so the author's own sets changed: 7 tickets better, 6 worse, 1 unchanged-wrong | Settle the policy, then review the author's curated tickets |
+
+## Honest notes
+* The rule fixes in 2-4 were made after the author saw these tickets. (a) is clean; (b) and (c) are indicative, because those rules were
+  written knowing which tickets failed. A fresh batch (B4) is the clean test.
+* Six of the owner's High/Critical tickets were rated lower by the AI, mostly at 27 to 45% confidence (suspicious QR code, Defender alert,
+  unattended workstation, public printout). Mistakes the review flag can see; the flag now marks about 60% of tickets, which is noisy.
+* One labeler, 200 tickets: label consistency is unmeasured. A second labeler on a random 50 (kappa) is the cheapest next test.
+
+---
+
+## Round 7 addendum: why the accuracy is capped, and the trade-off of training on these labels
+**The labels, not the amount of data, set the ceiling.**
+* Learning ONLY from the 200 labeled tickets, Low-versus-Medium is predicted at 61% (always guessing Low gives 54%).
+* The words that separate the labels' Medium from Low are topics (locked, scanner, VPN), not impact. Cues such as deadline, cannot,
+  workaround appear about equally in Low and Medium tickets (for example "cannot do the task": Low 8%, Medium 17%). The labels follow
+  "what kind of problem it is"; the written rubric says "how much it delays work"; and AI-written tickets rarely state impact.
+* Conflicting pairs, with the full text, are in `labeled_sheets/B3_review_candidates.csv`.
+
+**Trade-off of training on these labels** (rule fixes in both columns):
+| Test set | Without B3 labels | With B3 labels |
+|---|---|---|
+| Grouped cross-validation | 86.4% | 80.3% |
+| Blind set 1 (65) | 89.2% | 92.3% |
+| Blind set 2 (51) | 88.2% | 82.4% |
+| Dev set (49) | 85.7% | 89.8% |
+| B3 held-out (102) | 55.9% | 56.9% |
+
+Net: neutral. `python ai/train_severity_model.py --no-human` trains without them while the policy is being settled.
+The review flag marks 61% of the B3 held-out tickets when trained with them (45% without), too many to be a useful filter.
+
+Per class on the B3 held-out tickets (final): Low recall 63%, Medium 50%, **High 38% (5 of 13)**, Critical 100% (6 of 6);
+accuracy 56.9% with a 95% margin of error of about +/- 10 points.

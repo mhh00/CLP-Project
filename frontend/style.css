@@ -6250,3 +6250,17 @@ a.admin-management-card:hover {
     color: #475569;
     border: 1px solid #e2e8f0;
 }
+
+
+/* AI assessment: status message and run button */
+.ai-message {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.ai-run-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}

@@ -351,98 +351,75 @@ function getTicketRealtimeFingerprint(
    AI SEVERITY + STAFF FEEDBACK
 ========================================================= */
 
+const AI_SEVERITIES = ["Low", "Medium", "High", "Critical"];
+
+function aiEl(id) {
+    return document.getElementById(id);
+}
+
+/* One status line for the whole panel. Passing "" clears it, and it is
+   cleared on every render, so an old error can never linger or stack up. */
+function setAIMessage(text) {
+
+    const message = aiEl("aiAssessmentMessage");
+
+    if (!message) {
+        return;
+    }
+
+    message.textContent = text || "";
+    message.hidden = !text;
+}
+
+function showAIFeedbackMessage(error) {
+    setAIMessage(
+        error && error.message
+            ? error.message
+            : "Could not save AI feedback."
+    );
+}
+
+function hideAIElements(ids) {
+    ids.forEach(id => {
+        const element = aiEl(id);
+        if (element) {
+            element.hidden = true;
+        }
+    });
+}
+
+
 function renderAISeverity(ticket) {
 
-    const panel =
-        document.getElementById(
-            "aiSeverityPanel"
-        );
+    const panel = aiEl("aiSeverityPanel");
 
     if (!panel) {
         return;
     }
 
-    const prediction =
+    setAIMessage("");
+
+    const prediction = ticket && ticket.aiPrediction;
+
+    const hasPrediction = Boolean(
+        prediction &&
+        AI_SEVERITIES.includes(prediction.severity)
+    );
+
+    /* The API omits aiPrediction entirely for users without ai.view. */
+    const canSeeAssessment = Boolean(
         ticket &&
-        ticket.aiPrediction;
+        Object.prototype.hasOwnProperty.call(ticket, "aiPrediction")
+    );
 
-    const allowedSeverities = new Set([
-        "Low",
-        "Medium",
-        "High",
-        "Critical"
-    ]);
-
-    const hasPrediction =
-        Boolean(
-            prediction &&
-            allowedSeverities.has(
-                prediction.severity
-            )
-        );
-
-    const severityBadge =
-        document.getElementById(
-            "aiSeverityBadge"
-        );
-
-    const confidence =
-        document.getElementById(
-            "aiConfidence"
-        );
-
-    const modelVersion =
-        document.getElementById(
-            "aiModelVersion"
-        );
-
-    const unavailableNote =
-        document.getElementById(
-            "aiAssessmentUnavailable"
-        );
-
-    const reviewNote =
-        document.getElementById(
-            "aiReviewNote"
-        );
-
-    const overrideNote =
-        document.getElementById(
-            "aiOverrideNote"
-        );
-
-    const hazardNote =
-        document.getElementById(
-            "aiHazardNote"
-        );
-
-    const feedbackRow =
-        document.getElementById(
-            "aiFeedbackRow"
-        );
-
-    const correctionRow =
-        document.getElementById(
-            "aiCorrectionRow"
-        );
-
-    const reviewedNote =
-        document.getElementById(
-            "aiReviewedNote"
-        );
-
-    const canSeeAssessment =
-        Boolean(
-            ticket &&
-            Object.prototype.hasOwnProperty.call(
-                ticket,
-                "aiPrediction"
-            )
-        );
+    const severityBadge = aiEl("aiSeverityBadge");
+    const confidence = aiEl("aiConfidence");
+    const modelVersion = aiEl("aiModelVersion");
+    const runRow = aiEl("aiRunRow");
+    const runButton = aiEl("aiRunButton");
 
     if (!hasPrediction) {
 
-        /* The API omits aiPrediction entirely for users without ai.view. */
         if (!canSeeAssessment) {
             panel.hidden = true;
             return;
@@ -450,90 +427,92 @@ function renderAISeverity(ticket) {
 
         if (severityBadge) {
             severityBadge.textContent = "Unavailable";
-            severityBadge.className =
-                "ai-severity-badge unavailable";
+            severityBadge.className = "ai-severity-badge unavailable";
         }
 
         if (confidence) {
-            confidence.textContent =
-                "No saved assessment";
+            confidence.textContent = "No saved assessment";
         }
 
         if (modelVersion) {
             modelVersion.textContent = "Unavailable";
         }
 
-        if (unavailableNote) {
-            unavailableNote.hidden = false;
+        hideAIElements([
+            "aiReviewNote",
+            "aiOverrideNote",
+            "aiHazardNote",
+            "aiReviewedNote",
+            "aiFeedbackRow",
+            "aiCorrectionRow"
+        ]);
+
+        const unavailable = aiEl("aiAssessmentUnavailable");
+        if (unavailable) {
+            unavailable.hidden = false;
         }
 
-        [reviewNote, overrideNote, hazardNote, reviewedNote].forEach(
-            element => {
-                if (element) {
-                    element.hidden = true;
-                }
-            }
-        );
+        /* Without an assessment there is nothing to give feedback on, so
+           staff must be able to (re)run it from here. */
+        const canRun = ticket.canRunAIAssessment === true;
 
-        if (feedbackRow) {
-            feedbackRow.hidden = true;
+        if (runRow) {
+            runRow.hidden = !canRun;
         }
 
-        if (correctionRow) {
-            correctionRow.hidden = true;
+        if (runButton) {
+            runButton.disabled = false;
+            runButton.onclick = () => runAIAssessment(ticket);
         }
 
         panel.hidden = false;
         return;
     }
 
-    if (unavailableNote) {
-        unavailableNote.hidden = true;
-    }
+    hideAIElements([
+        "aiAssessmentUnavailable",
+        "aiRunRow"
+    ]);
 
     if (severityBadge) {
-
-        severityBadge.textContent =
-            prediction.severity;
-
+        severityBadge.textContent = prediction.severity;
         severityBadge.className =
-            "ai-severity-badge " +
-            prediction.severity.toLowerCase();
+            "ai-severity-badge " + prediction.severity.toLowerCase();
     }
 
     if (confidence) {
-
-        const score =
-            Number(
-                prediction.confidence
-            );
-
-        confidence.textContent =
-            Number.isFinite(score)
-                ? `${(score * 100).toFixed(1)}% confidence`
-                : "Confidence unavailable";
+        const score = Number(prediction.confidence);
+        confidence.textContent = Number.isFinite(score)
+            ? `${(score * 100).toFixed(1)}% confidence`
+            : "Confidence unavailable";
     }
 
     if (modelVersion) {
-        modelVersion.textContent =
-            prediction.modelVersion ||
-            "Unknown";
+        modelVersion.textContent = prediction.modelVersion || "Unknown";
     }
 
+    const reviewNote = aiEl("aiReviewNote");
     if (reviewNote) {
-        reviewNote.hidden =
-            prediction.needsReview !== true;
+        reviewNote.hidden = prediction.needsReview !== true;
     }
 
+    const overrideNote = aiEl("aiOverrideNote");
     if (overrideNote) {
-        overrideNote.hidden =
-            ticket.priority ===
-            prediction.severity;
+        const differs = ticket.priority !== prediction.severity;
+
+        /* Tickets assessed after creation never had an AI-chosen priority,
+           so "original AI severity" would be misleading for them. */
+        overrideNote.textContent =
+            ticket.aiSetInitialPriority === false
+                ? "This ticket's priority was set before the AI assessed it, so it differs from the AI severity."
+                : "The current priority differs from the original AI severity.";
+
+        overrideNote.hidden = !differs;
     }
 
+    const hazardNote = aiEl("aiHazardNote");
     if (hazardNote) {
-        hazardNote.hidden =
-            prediction.safetyHazard !== true;
+        hazardNote.hidden = prediction.safetyHazard !== true;
     }
 
     renderAIFeedback(ticket);
@@ -542,42 +521,54 @@ function renderAISeverity(ticket) {
 }
 
 
+async function runAIAssessment(ticket) {
+
+    const button = aiEl("aiRunButton");
+
+    setAIMessage("");
+
+    if (button) {
+        button.disabled = true;
+    }
+
+    try {
+
+        await apiRequest(
+            `/api/tickets/${encodeURIComponent(ticket.id)}/ai-assess`,
+            {
+                method: "POST"
+            }
+        );
+
+        await renderTicketDetails();
+
+    } catch (error) {
+
+        if (button) {
+            button.disabled = false;
+        }
+
+        setAIMessage(
+            error && error.message
+                ? error.message
+                : "The AI assessment could not be generated."
+        );
+    }
+}
+
+
 function renderAIFeedback(ticket) {
 
-    const row =
-        document.getElementById(
-            "aiFeedbackRow"
-        );
+    const row = aiEl("aiFeedbackRow");
+    const correctButton = aiEl("aiCorrectButton");
+    const incorrectButton = aiEl("aiIncorrectButton");
+    const correctionRow = aiEl("aiCorrectionRow");
+    const correctionSelect = aiEl("aiCorrectionPriority");
+    const submitButton = aiEl("aiSubmitCorrectionButton");
+    const reviewedNote = aiEl("aiReviewedNote");
+    const helpText = row ? row.querySelector(".ai-feedback-text p") : null;
 
-    const correctButton =
-        document.getElementById(
-            "aiCorrectButton"
-        );
-
-    const incorrectButton =
-        document.getElementById(
-            "aiIncorrectButton"
-        );
-
-    const correctionRow =
-        document.getElementById(
-            "aiCorrectionRow"
-        );
-
-    const correctionSelect =
-        document.getElementById(
-            "aiCorrectionPriority"
-        );
-
-    const submitCorrectionButton =
-        document.getElementById(
-            "aiSubmitCorrectionButton"
-        );
-
-    const reviewedNote =
-        document.getElementById(
-            "aiReviewedNote"
-        );
+    const aiSeverity = ticket.aiPrediction.severity;
 
     const reviewedFromHistory =
         Array.isArray(ticket.history) &&
@@ -599,205 +590,164 @@ function renderAIFeedback(ticket) {
         ticket.canConfirmPriority === true &&
         !reviewed;
 
+    /* "Correct" only makes sense when the ticket still has the AI's priority.
+       Otherwise the server refuses it, so do not offer it. */
+    const priorityMatchesAI = ticket.priority === aiSeverity;
+
     if (reviewedNote) {
-        reviewedNote.hidden =
-            !reviewed;
+        reviewedNote.hidden = !reviewed;
     }
 
-    if (correctButton) {
-        correctButton.hidden =
-            reviewed;
-    }
-
-    if (incorrectButton) {
-        incorrectButton.hidden =
-            reviewed;
+    if (correctionRow) {
+        correctionRow.hidden = true;
     }
 
     if (!row) {
         return;
     }
 
-    row.hidden =
-        !canFeedback;
-
-    if (correctionRow) {
-        correctionRow.hidden = true;
-    }
+    row.hidden = !canFeedback;
 
     if (!canFeedback) {
         return;
     }
 
     if (correctButton) {
-
+        correctButton.hidden = !priorityMatchesAI;
         correctButton.disabled = false;
+    }
 
-        correctButton.onclick =
-            async () => {
+    if (incorrectButton) {
+        incorrectButton.hidden = false;
+        incorrectButton.disabled = false;
+    }
 
-                correctButton.disabled =
-                    true;
+    if (helpText) {
+        if (ticket.isClosed === true) {
+            helpText.textContent =
+                "This ticket is closed: your decision is recorded for AI " +
+                "evaluation, but the ticket's priority will not change.";
+        } else if (priorityMatchesAI) {
+            helpText.textContent =
+                "Was the AI priority correct? Your decision will be " +
+                "recorded for future evaluation and training.";
+        } else {
+            helpText.textContent =
+                `The ticket's priority (${ticket.priority}) differs from the ` +
+                `AI (${aiSeverity}). Mark the AI as incorrect to record the ` +
+                "right priority.";
+        }
+    }
 
-                try {
+    const setBusy = busy => {
+        [correctButton, incorrectButton, submitButton].forEach(button => {
+            if (button) {
+                button.disabled = busy;
+            }
+        });
+    };
 
-                    await apiRequest(
-                        `/api/tickets/${encodeURIComponent(ticket.id)}/ai-feedback`,
-                        {
-                            method: "POST",
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-                            body: JSON.stringify({
-                                feedback:
-                                    "correct"
-                            })
-                        }
-                    );
+    if (correctButton) {
 
-                    await renderTicketDetails();
+        correctButton.onclick = async () => {
 
-                } catch (error) {
+            setAIMessage("");
+            setBusy(true);
 
-                    correctButton.disabled =
-                        false;
+            try {
 
-                    showAIFeedbackMessage(
-                        error
-                    );
-                }
-            };
+                await apiRequest(
+                    `/api/tickets/${encodeURIComponent(ticket.id)}/ai-feedback`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            feedback: "correct"
+                        })
+                    }
+                );
+
+                await renderTicketDetails();
+
+            } catch (error) {
+
+                setBusy(false);
+                showAIFeedbackMessage(error);
+            }
+        };
     }
 
     if (incorrectButton) {
 
-        incorrectButton.disabled = false;
+        incorrectButton.onclick = () => {
 
-        incorrectButton.onclick =
-            () => {
+            setAIMessage("");
 
-                if (correctionSelect) {
-                    correctionSelect.value = "";
-                }
-
-                if (correctionRow) {
-                    correctionRow.hidden = false;
-                }
-            };
-    }
-
-    if (submitCorrectionButton) {
-
-        submitCorrectionButton.disabled =
-            false;
-
-        submitCorrectionButton.onclick =
-            async () => {
-
-                const correctedPriority =
-                    correctionSelect
-                        ? correctionSelect.value
+            /* The staff priority is usually what they already believe is right. */
+            if (correctionSelect) {
+                correctionSelect.value =
+                    !priorityMatchesAI &&
+                    AI_SEVERITIES.includes(ticket.priority)
+                        ? ticket.priority
                         : "";
+            }
 
-                if (!correctedPriority) {
-
-                    showAIFeedbackMessage({
-                        message:
-                            "Choose the correct priority."
-                    });
-
-                    return;
-                }
-
-                if (
-                    correctedPriority ===
-                    ticket.aiPrediction.severity
-                ) {
-
-                    showAIFeedbackMessage({
-                        message:
-                            "Choose a priority different from the AI prediction."
-                    });
-
-                    return;
-                }
-
-                submitCorrectionButton.disabled =
-                    true;
-
-                try {
-
-                    await apiRequest(
-                        `/api/tickets/${encodeURIComponent(ticket.id)}/ai-feedback`,
-                        {
-                            method: "POST",
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-                            body: JSON.stringify({
-                                feedback:
-                                    "incorrect",
-                                corrected_priority:
-                                    correctedPriority
-                            })
-                        }
-                    );
-
-                    await renderTicketDetails();
-
-                } catch (error) {
-
-                    submitCorrectionButton.disabled =
-                        false;
-
-                    showAIFeedbackMessage(
-                        error
-                    );
-                }
-            };
-    }
-}
-
-
-function showAIFeedbackMessage(error) {
-
-    const message =
-        document.getElementById(
-            "aiAssessmentMessage"
-        );
-
-    if (message) {
-        message.hidden = false;
-        message.textContent =
-            error && error.message
-                ? error.message
-                : "Could not save AI feedback.";
-        return;
+            if (correctionRow) {
+                correctionRow.hidden = false;
+            }
+        };
     }
 
-    const panel =
-        document.getElementById(
-            "aiSeverityPanel"
-        );
+    if (submitButton) {
 
-    if (panel) {
-        const feedbackRow =
-            document.getElementById(
-                "aiFeedbackRow"
-            );
+        submitButton.onclick = async () => {
 
-        if (feedbackRow) {
-            feedbackRow.insertAdjacentHTML(
-                "afterend",
-                `<p class="ai-note">${escapeHTML(
-                    error && error.message
-                        ? error.message
-                        : "Could not save AI feedback."
-                )}</p>`
-            );
-        }
+            const correctedPriority =
+                correctionSelect ? correctionSelect.value : "";
+
+            if (!correctedPriority) {
+                showAIFeedbackMessage({
+                    message: "Choose the correct priority."
+                });
+                return;
+            }
+
+            if (correctedPriority === aiSeverity) {
+                showAIFeedbackMessage({
+                    message: "Choose a priority different from the AI prediction."
+                });
+                return;
+            }
+
+            setAIMessage("");
+            setBusy(true);
+
+            try {
+
+                await apiRequest(
+                    `/api/tickets/${encodeURIComponent(ticket.id)}/ai-feedback`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            feedback: "incorrect",
+                            corrected_priority: correctedPriority
+                        })
+                    }
+                );
+
+                await renderTicketDetails();
+
+            } catch (error) {
+
+                setBusy(false);
+                showAIFeedbackMessage(error);
+            }
+        };
     }
 }
 

@@ -10,7 +10,7 @@
 
 <link
     rel="stylesheet"
-    href="style.css?v=20261010-ai-assessment-display-fix"
+    href="style.css?v=20261010-ai-assessment-fix2"
 >
 
 <link
@@ -568,6 +568,20 @@
                     </p>
 
 
+                    <div
+                        id="aiRunRow"
+                        class="ai-run-row"
+                        hidden
+                    >
+                        <button
+                            type="button"
+                            id="aiRunButton"
+                            class="ai-feedback-button ai-feedback-submit"
+                        >
+                            Run AI assessment
+                        </button>
+                    </div>
+
                     <p
                         id="aiReviewNote"
                         class="ai-note ai-review-note"
@@ -679,6 +693,14 @@
                         Staff feedback has already been recorded for this ticket.
                     </p>
 
+
+                    <p
+                        id="aiAssessmentMessage"
+                        class="ai-note ai-message"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></p>
 
                     <p class="ai-disclaimer">
                         AI determines the ticket's initial priority. IT Support and Administrators
@@ -998,7 +1020,7 @@
     <script src="logout.js?v=20261008-01"></script>
     <script src="realtime.js?v=20261008-01"></script>
     <script src="script-core.js?v=20261008-01"></script>
-    <script src="script-ticket.js?v=20261010-ai-assessment"></script>
+    <script src="script-ticket.js?v=20261010-ai-assessment-fix2"></script>
     <script src="script-forms.js?v=20261008-01"></script>
     <script src="script-support.js?v=20261008-03"></script>
     <script src="script.js?v=20261008-01"></script>

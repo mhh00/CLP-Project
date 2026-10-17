@@ -320,6 +320,137 @@ class FeedbackSemantics(unittest.TestCase):
             self.assertTrue(callable(getattr(ticket_routes, name)), name)
 
 
+class ModelIntegrityAndInputCaps(unittest.TestCase):
+    """Model file is verified before it is unpickled; absurdly long tickets cannot slow prediction."""
+
+    def setUp(self):
+        import tempfile
+        from unittest import mock
+
+        from ai import severity_model as sm
+
+        self.sm = sm
+        self.tmp = Path(tempfile.mkdtemp())
+        self.model = self.tmp / "severity_model.joblib"
+        self.model.write_bytes(b"pretend this is a model")
+        self.patches = [
+            mock.patch.object(sm, "MODEL_PATH", self.model),
+            mock.patch.object(sm, "HASH_PATH", self.tmp / "severity_model.joblib.sha256"),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        import shutil
+
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_matching_hash_is_accepted(self):
+        (self.tmp / "severity_model.joblib.sha256").write_text(self.sm.file_sha256(self.model))
+        self.sm.verify_model_integrity()
+
+    def test_tampered_model_is_refused_before_loading(self):
+        (self.tmp / "severity_model.joblib.sha256").write_text(self.sm.file_sha256(self.model))
+        self.model.write_bytes(b"swapped by someone else")
+        from unittest import mock
+
+        with mock.patch("time.sleep"), self.assertRaises(RuntimeError) as ctx:
+            self.sm.verify_model_integrity()
+        self.assertIn("integrity check", str(ctx.exception))
+
+    def test_get_model_never_unpickles_a_tampered_file(self):
+        from unittest import mock
+
+        (self.tmp / "severity_model.joblib.sha256").write_text("0" * 64)
+        self.sm.get_model.cache_clear()
+        with mock.patch("time.sleep"), mock.patch("joblib.load") as load, \
+                mock.patch.object(self.sm, "_prepare_model_if_missing"):
+            with self.assertRaises(RuntimeError):
+                self.sm.get_model()
+        load.assert_not_called()
+        self.sm.get_model.cache_clear()
+
+    def test_missing_hash_creates_a_baseline(self):
+        self.sm.verify_model_integrity()
+        self.assertEqual((self.tmp / "severity_model.joblib.sha256").read_text(), self.sm.file_sha256(self.model))
+
+
+class InputCaps(unittest.TestCase):
+    """Absurdly long tickets cannot slow prediction (cut before any regex runs)."""
+
+    def test_huge_input_is_truncated_and_fast(self):
+        import time
+
+        huge = "my printer is jammed " * 200_000          # about 4 MB
+        start = time.perf_counter()
+        result = predict_severity(huge, huge)
+        self.assertLess(time.perf_counter() - start, 3.0)
+        self.assertIn(result["severity"], VALID)
+
+    def test_caps_apply_to_every_text_path(self):
+        from ai.severity_model import MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS, combine_ticket_text
+
+        text = combine_ticket_text("t" * 10_000, "d" * 100_000)
+        self.assertLessEqual(len(text), MAX_TITLE_CHARS + MAX_DESCRIPTION_CHARS + 1)
+        self.assertEqual(combine_ticket_text(None, None), "")
+
+
+class RulesFixedAfterRealTickets(unittest.TestCase):
+    """Defects found when the model met 200 tickets written by someone else (paraphrased here)."""
+
+    NOT_CRITICAL = [
+        ("deleted folder", "I accidentally deleted a customer folder on the shared drive. Can it be restored from backup?"),
+        ("rdp drops", "Remote desktop disconnects by itself after about thirty seconds, then reconnects for a moment."),
+        ("build window", "A command window appears every time I run my build script, is that normal?"),
+    ]
+    CRITICAL = [
+        ("invites", "Several colleagues received meeting invitations from my account that I never sent."),
+        ("usb window", "A command window flashed up right after I opened a file from a USB stick I found, and the PC is slow now."),
+        ("remote pointer", "My mouse pointer moved on its own and a remote support banner appeared that I did not start."),
+    ]
+
+    def test_not_critical(self):
+        for title, text in self.NOT_CRITICAL:
+            with self.subTest(title=title):
+                self.assertNotEqual(predict_severity(title, text)["severity"], "Critical")
+
+    def test_critical(self):
+        for title, text in self.CRITICAL:
+            with self.subTest(title=title):
+                self.assertEqual(predict_severity(title, text)["severity"], "Critical")
+
+    def test_report_is_not_a_repository(self):
+        """'report/reporting' used to match the 'repo' of 'repository' (a rule bug)."""
+        text = "I am reviewing our reporting procedure and the guidance page only covers password and malware reports."
+        self.assertNotEqual(predict_severity("procedure", text)["ruleSeverity"], "Critical")
+
+
+class WholeOfficeOutages(unittest.TestCase):
+    """An outage described with 'gone/dead/out' (not 'cannot') must never be rated Low."""
+
+    HIGH = [
+        "The internet is gone for the whole office.",
+        "Our email is down for everyone on the second floor.",
+        "The VPN is dead for all remote staff since this morning.",
+    ]
+    NOT_HIGH_BY_RULE = [
+        "My internet is down at home so I am working offline today.",
+        "The phone on my desk is dead, I would like a replacement.",
+    ]
+
+    def test_high(self):
+        for text in self.HIGH:
+            with self.subTest(text=text):
+                self.assertGreaterEqual(SEVERITY_ORDER[predict_severity("Outage", text)["severity"]], SEVERITY_ORDER["High"])
+
+    def test_single_user_wording_is_not_forced_high_by_rule(self):
+        for text in self.NOT_HIGH_BY_RULE:
+            with self.subTest(text=text):
+                self.assertNotEqual(predict_severity("Question", text)["ruleSeverity"], "High")
+
+
 class FalseAlarmHandling(unittest.TestCase):
     """Security vocabulary in a harmless ticket must not become Critical."""
 

@@ -42,6 +42,8 @@ python -m unittest ai.test_severity_pipeline -v
 python ai/e2e_smoke_test.py                # real app, throw-away database
 node ai/test_ai_panel.js                   # AI panel logic (fast, fake DOM)
 python ai/ui_browser_test.py               # real page + real server in a simulated browser (needs Node + npm)
+python -m unittest ai.test_import_labeled -v   # importer
+python ai/progress_check.py                # where am I? (add --run-gates)
 python ai/test_severity_rules.py
 ```
 Retrain after installing/upgrading scikit-learn: a pickled model is tied to the library version.
@@ -95,3 +97,22 @@ The model file is built per machine (it is git-ignored). `app.py` prepares it at
 other workers wait for it instead of training too, training is written to a temp file and renamed
 (nobody reads a half-written model), and after a failure the next attempts fail fast for 60 seconds
 instead of retraining on every request.
+
+## Getting more training data (and an honest test set)
+See `AI_PHASE_GUIDE.md` (the whole plan) and `data_generation/GENERATOR_PROMPT.md`.
+
+1. An AI writes tickets with no labels; **you** label them (`data_generation/labeling_sheet_template.csv`).
+2. `python ai/import_labeled_tickets.py --input my_sheet.csv` validates, removes duplicates and near-copies,
+   and splits ~70/30 into `data/human_train.csv` (trained on, weight 2) and `data/holdout_human.csv` (never trained on).
+3. `python ai/evaluate_severity.py` reports the human hold-out and gates on it once it has 30+ tickets.
+
+Why not let the AI label its own tickets: the test would only measure how well the model matches the generator's habits.
+
+## Model file safety
+`train_severity_model.py` writes `severity_model.joblib.sha256`; `get_model()` verifies it BEFORE the file is unpickled (a pickle can
+run code). Ticket text is capped (300 / 8,000 characters) before any matching.
+
+## Labels you corrected later
+`python ai/import_labeled_tickets.py --input my_sheet.csv --update-labels` applies changed labels to tickets that were
+imported before (they stay on the same side of the train/test split). Without the flag they are skipped.
+`python ai/train_severity_model.py --no-human` trains without `human_train.csv` (the evaluator follows automatically).

@@ -47,6 +47,14 @@ GATES = {
 }
 ORDER = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
 
+# Tickets labeled by a person and kept out of training. Starts gating at this size.
+HUMAN_MIN_TICKETS = 30
+HUMAN_GATES = {
+    "human_accuracy": 0.70,
+    "human_within_one_level": 0.90,
+    "human_critical_recall": 0.80,   # only when the set holds at least 5 Critical tickets
+}
+
 
 def grouped_cv(train: pd.DataFrame) -> dict:
     cfg = json.loads(REPORT.read_text())["selectedConfig"] if REPORT.exists() else {"charNgrams": True, "C": 5}
@@ -84,6 +92,8 @@ def run_holdout(name: str, path: Path, train: pd.DataFrame, verbose: bool = True
     false_crit = int(((df["final"] == "Critical") & (df["expected"] != "Critical")).sum())
     off = (df["final"].map(ORDER) - df["expected"].map(ORDER)).abs()
     res = {
+        "n": int(len(df)),
+        "n_critical": int(len(crit)),
         "acc": float(df["ok"].mean()),
         "recall": float(crit["ok"].mean()),
         "false_critical": false_crit,
@@ -133,15 +143,25 @@ def real_staff_decisions(trained_on_feedback: bool) -> None:
 
 
 def main() -> None:
-    include_feedback = False
+    include_feedback, include_human = False, True
     if REPORT.exists():
-        include_feedback = json.loads(REPORT.read_text()).get("datasetOptions", {}).get("includeFeedback", False)
-    train = load_training_data(include_feedback=include_feedback)
+        options = json.loads(REPORT.read_text()).get("datasetOptions", {})
+        include_feedback = options.get("includeFeedback", False)
+        include_human = options.get("includeHuman", True)
+    train = load_training_data(include_feedback=include_feedback, include_human=include_human)
     cv = grouped_cv(train)
     blind = run_holdout("BLIND hold-out (gated)", DATA_DIR / "holdout_blind.csv", train)
     v2 = run_holdout("BLIND v2: safety / credentials / look-alikes / manipulation (gated)",
                      DATA_DIR / "holdout_blind_v2.csv", train)
     dev = run_holdout("DEV hold-out (informational)", DATA_DIR / "holdout_dev.csv", train, verbose=False)
+
+    # Tickets written by an AI generator but LABELED BY A PERSON, never trained on: the honest number.
+    human = None
+    human_path = DATA_DIR / "holdout_human.csv"
+    if human_path.exists():
+        human = run_holdout("HUMAN-LABELED hold-out (gated once it has >= %d tickets)" % HUMAN_MIN_TICKETS, human_path, train)
+    else:
+        print("\n[3] HUMAN-LABELED hold-out: none yet. Label tickets and run import_labeled_tickets.py (see AI_PHASE_GUIDE.md).")
     real_staff_decisions(include_feedback)
 
     results = {
@@ -155,15 +175,26 @@ def main() -> None:
         "v2_lookalike_false_hazards": v2["lookalike_false_hazards"],
         "cv_review_error_catch": cv["review_catch"],
     }
+    human_gated = human is not None and human["n"] >= HUMAN_MIN_TICKETS
+    if human_gated:
+        results["human_accuracy"] = human["acc"]
+        results["human_within_one_level"] = human["within_one"]
+        if human["n_critical"] >= 5:
+            results["human_critical_recall"] = human["recall"]
+    elif human is not None:
+        print(f"\n(Human hold-out has {human['n']} tickets; it becomes a gate at {HUMAN_MIN_TICKETS}.)")
+
     print("\n=== RELEASE GATES ===")
-    failed = (blind["leaks"] + v2["leaks"]) > 0
-    for k, need in GATES.items():
+    failed = (blind["leaks"] + v2["leaks"] + (human["leaks"] if human else 0)) > 0
+    gates = dict(GATES)
+    gates.update({k: v for k, v in HUMAN_GATES.items() if k in results})
+    for k, need in gates.items():
         upper = k in ("blind_false_critical", "v2_lookalike_false_hazards")
         ok = results[k] <= need if upper else results[k] >= need
         failed |= not ok
         op = "<=" if upper else ">="
         print(f"[{'PASS' if ok else 'FAIL'}] {k}: {results[k]:.2f} (need {op} {need})")
-    leaks = blind["leaks"] + v2["leaks"]
+    leaks = blind["leaks"] + v2["leaks"] + (human["leaks"] if human else 0)
     print(f"[{'PASS' if leaks == 0 else 'FAIL'}] no hold-out text in training data")
     sys.exit(1 if failed else 0)
 
