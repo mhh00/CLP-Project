@@ -51,6 +51,15 @@ The supplied Compose mapping binds Nginx to loopback on port 8080 by default, so
 
 ## Safe verification
 
+Run the application-level rate-limit smoke test in a development environment after installing the backend requirements:
+
+```bash
+cd backend
+python test_dos_protection.py
+```
+
+The test sends only three requests to a temporary local test route and checks that excess requests receive a JSON HTTP 429 response. It does not simulate network traffic or test Nginx/edge capacity.
+
 After starting Compose:
 
 1. Check `docker compose ps` and confirm the app and Redis services are healthy.
