@@ -67,7 +67,20 @@ function formatDate(value) {
         return "—";
     }
 
-    const date = new Date(value);
+    // The backend stores timestamps in UTC. Older API responses may contain
+    // timezone-naive ISO strings (for example 2026-10-18T07:00:00), which
+    // JavaScript otherwise interprets as local time instead of UTC.
+    let normalizedValue = value;
+
+    if (
+        typeof value === "string" &&
+        /^\\d{4}-\\d{2}-\\d{2}T.*$/.test(value) &&
+        !/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value)
+    ) {
+        normalizedValue = value + "Z";
+    }
+
+    const date = new Date(normalizedValue);
 
     if (Number.isNaN(date.getTime())) {
         return value;
@@ -77,7 +90,8 @@ function formatDate(value) {
         "en-GB",
         {
             dateStyle: "medium",
-            timeStyle: "short"
+            timeStyle: "short",
+            timeZone: "Asia/Bahrain"
         }
     );
 
