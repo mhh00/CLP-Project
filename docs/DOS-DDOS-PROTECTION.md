@@ -46,7 +46,7 @@ The supplied Compose mapping binds Nginx to loopback on port 8080 by default, so
 - The Compose stack uses Redis for shared rate counters. Redis is private to the Compose network, memory-bounded, and configured with `noeviction` so rate-limit counters are not silently discarded under memory pressure.
 - If Redis is unavailable, requests depending on rate limiting fail rather than silently disabling the controls. Monitor Redis health and memory.
 - Default limits are intentionally much higher than costly-operation limits to avoid penalizing a shared office/NAT address. Tune them against observed normal traffic before production.
-- Do not run Flask's built-in development server on a public interface. The Compose image uses Gunicorn behind Nginx.
+- Running `python app.py` binds to `127.0.0.1` by default. `FLASK_HOST=0.0.0.0` is an explicit opt-in for development on a LAN, but it bypasses the Nginx layer and should not be used for public exposure. The Compose image uses Gunicorn behind Nginx.
 - These controls are rate/resource safeguards, not a guarantee against all DoS/DDoS attacks.
 
 ## Safe verification
