@@ -8,7 +8,7 @@ from sqlalchemy import func, or_
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from extensions import db
+from extensions import db, limiter
 from models import User, Role, Ticket, AuditLog, LoginAttempt
 
 from auth import get_user_from_session, is_admin_reauthenticated
@@ -386,6 +386,7 @@ def list_users():
     "/users",
     methods=["POST"]
 )
+@limiter.limit("10 per minute", override_defaults=False)
 def create_user():
 
     admin = get_admin_user()
@@ -1055,6 +1056,7 @@ def change_user_status(
     "/users/<int:user_id>/reset-password",
     methods=["POST"]
 )
+@limiter.limit("5 per hour", override_defaults=False)
 def reset_password(
     user_id
 ):
@@ -1619,6 +1621,7 @@ def list_audit_logs():
     "/audit-logs/export",
     methods=["POST"]
 )
+@limiter.limit("3 per minute; 30 per hour", override_defaults=False)
 def export_audit_logs():
 
     admin = get_sensitive_admin_user()
