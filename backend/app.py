@@ -445,11 +445,17 @@ def create_app():
     def handle_rate_limit_exceeded(error):
         # Do not write an audit/database row per rejected request: under a flood,
         # that would turn the protection mechanism into another resource sink.
-        return jsonify({
+        response = jsonify({
             "success": False,
             "code": "RATE_LIMITED",
             "message": "Too many requests. Please slow down and try again shortly."
-        }), 429
+        })
+        response.status_code = 429
+        # Endpoint limits have different windows; one minute is a conservative
+        # retry hint for this generic application-level limiter response.
+        response.headers["Retry-After"] = "60"
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
 
     # =====================================================
