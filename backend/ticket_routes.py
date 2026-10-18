@@ -22,7 +22,7 @@ from sqlalchemy import select, or_
 
 from werkzeug.utils import secure_filename
 
-from extensions import db
+from extensions import db, limiter
 
 from auth import get_user_from_session
 from audit_utils import create_audit_log
@@ -997,6 +997,7 @@ def get_tickets():
     "",
     methods=["POST"]
 )
+@limiter.limit("20 per minute; 400 per hour", override_defaults=False)
 def create_ticket():
 
     user = get_current_user()
@@ -1627,6 +1628,7 @@ def get_ticket(
     "/<ticket_number>/ai-assess",
     methods=["POST"]
 )
+@limiter.limit("8 per minute; 120 per hour", override_defaults=False)
 def run_ai_assessment(
     ticket_number
 ):
@@ -1783,6 +1785,7 @@ def run_ai_assessment(
     "/<ticket_number>/ai-feedback",
     methods=["POST"]
 )
+@limiter.limit("30 per minute", override_defaults=False)
 def record_ai_feedback(
     ticket_number
 ):
@@ -2106,6 +2109,7 @@ def record_ai_feedback(
     "/<ticket_number>",
     methods=["PATCH"]
 )
+@limiter.limit("30 per minute", override_defaults=False)
 def update_ticket(
     ticket_number
 ):
@@ -2865,6 +2869,7 @@ def update_ticket(
     "/<ticket_number>/comments",
     methods=["POST"]
 )
+@limiter.limit("30 per minute", override_defaults=False)
 def add_comment(
     ticket_number
 ):
