@@ -7,7 +7,7 @@ This project now uses layered controls instead of relying on login lockouts alon
 - **Nginx reverse proxy:** request-rate zones for website traffic, API traffic, and login requests; a per-source concurrent-connection cap; bounded request sizes; and client/proxy timeouts to limit slow HTTP requests.
 - **Flask-Limiter:** a sliding-window counter strategy, Redis-backed shared counters in the Docker deployment, broad per-IP defaults, and tighter limits for login, password changes, ticket creation, AI assessment, comments, and audit export.
 - **Bounded application server:** Gunicorn worker/thread counts, a 30-second request timeout, request-header limits, keep-alive limit, and worker recycling.
-- **Resource bounds:** Docker memory/CPU/PID limits for the app, proxy, and Redis. The app's existing 6 MiB Flask upload limit is retained.
+- **Resource bounds:** Docker memory/CPU/PID limits for the app, proxy, and Redis. The app's existing 6 MiB Flask upload limit is retained. A root `.dockerignore` also keeps local secrets, SQLite databases, Python caches, and generated training exports out of the build context.
 - **Safe client-IP handling:** the app only uses forwarded address information when `TRUSTED_PROXY_COUNT` is explicitly configured. Nginx overwrites `X-Forwarded-For` rather than trusting a client-supplied value.
 
 Rate-limit rejections return HTTP 429. They are not written individually to the SQL audit table: a database write for every rejected request could itself become a resource-exhaustion vector. Nginx logs go to container stdout/stderr and can be collected by Docker.
