@@ -50,7 +50,7 @@ A sequence of 30 wrong-password POSTs at 0.4-second intervals should show initia
 
 On a local Docker Desktop run, request logs showing `172.18.0.1` mean Nginx is seeing the Docker bridge/gateway as the source. That makes the per-IP rate limit shared by local clients behind the same gateway; it is not a useful test of unique user IPs. Audit entries will be expected to show that same observed address in this local environment. Test actual client-IP preservation only on a deployment where Nginx receives real client addresses or is configured for a trusted proxy.
 
-The Nginx rate-limit locations return JSON 429 responses with a retry hint. Application-originated login lockout 429 responses keep their more specific message and lockout-specific retry time. A 5-second Nginx `Retry-After` is a guidance value for these global per-IP zones, not a promise that a constantly active source will be admitted after exactly five seconds.
+The Nginx rate-limit locations use internal status codes (418 for request-rate rejection and 419 for connection-limit rejection) that are converted to client-facing JSON HTTP 429 responses with `Retry-After: 5`. Application-originated login lockout 429 responses keep their more specific message and lockout-specific retry time; general Flask-Limiter 429 responses use a 60-second retry hint. A retry hint is guidance, not a promise that a constantly active source will be admitted after exactly that interval.
 
 ## Configuration notes
 
@@ -65,19 +65,30 @@ The Nginx rate-limit locations return JSON 429 responses with a retry hint. Appl
 
 Run the application-level rate-limit smoke test in a development environment after installing the backend requirements:
 
-```bash
+```powershell
 cd backend
 python test_dos_protection.py
 ```
 
 The test sends only three requests to a temporary local test route and checks that excess requests receive a JSON HTTP 429 response. It does not simulate network traffic or test Nginx/edge capacity.
 
+To verify the real POST-only login endpoint, use a dedicated temporary Employee account (never the real Administrator account):
+
+```powershell
+python test_login_rate_limit.py --base-url http://127.0.0.1:8080
+```
+
+The test first checks that GET `/api/auth/login` responds with 405, then sends 30 deliberately wrong-password POSTs at 0.4-second intervals. It intentionally locks the dedicated test account for 15 minutes. Wait the full 15 minutes before choosing its recovery check and entering the correct password. Expected behavior is initial 401s followed by 429s; requests after the first 20 per minute can be rejected by Flask-Limiter before the login function runs. Do not use the real admin account. The rate-limit test should be run again after rebuilding the updated image.
+
 After starting Compose:
 
-1. Check `docker compose ps` and confirm the app and Redis services are healthy.
-2. Sign in and exercise normal ticket, AI, comment, and audit-export workflows.
-3. Send a small local request burst against a cheap endpoint to observe HTTP 429 responses and Nginx logs. Keep tests local and low-volume; do not generate traffic against public systems.
-4. Confirm `http://localhost:5000` and Redis port 6379 are **not** published by Compose.
-5. Check that legitimate office workloads do not trigger limits too often, then adjust zones and Flask limits if needed.
+1. Check `docker compose ps` and confirm the app and Redis services are healthy. Run `docker compose exec nginx nginx -t`.
+2. Confirm the login route and method in the running image: `docker compose exec app python -c "from app import app; print([(r.rule, sorted(r.methods)) for r in app.url_map.iter_rules() if 'auth/login' in r.rule])"`. It should show `/api/auth/login` with POST allowed. A GET to this path should return 405, not 404; if it returns 404, check the deployed image/route before interpreting any login test.
+3. Sign in and exercise normal ticket, AI, comment, and audit-export workflows.
+4. Send a small local request burst against a cheap endpoint. Confirm client-facing 429 responses have JSON content type and `Retry-After`; inspect Nginx logs. Keep tests local and low-volume.
+5. Confirm only Nginx publishes a host port (`127.0.0.1:8080`) and neither the app nor Redis publishes one. Also check `docker ps --format "table {{.Names}}\\t{{.Ports}}"` for the old `secure-it-helpdesk` container; if it is no longer needed, stop it without deleting it so it cannot bypass Nginx on port 5000.
+6. Check `docker compose exec redis redis-cli ping` (expected `PONG`) and `docker compose exec redis redis-cli dbsize` after hitting Flask endpoints (rate-limit counters should be present).
+7. Test request-size handling using one local POST with a body of 6 MiB + 1 byte (expected HTTP 413), then test `client_header_timeout` / `client_body_timeout` using a small local-only slow-client test with a few sockets and a wait longer than 10 seconds. Close the test sockets immediately afterward.
+8. Confirm a normal homepage request returns 200 after a short quiet period and that normal office workloads do not trigger limits too often. Tune limits using observed legitimate traffic.
 
 No public-Internet DDoS simulation or runtime load test has been performed as part of these code changes.
