@@ -155,7 +155,8 @@ class LoginAttempt(db.Model):
         nullable=False
     )
 
-    blocked_requests_audited: Mapped[int] = mapped_column(
+    # Total counter at the start of the current aggregate audit event.
+    blocked_audit_start_count: Mapped[int] = mapped_column(
         Integer,
         default=0,
         nullable=False
@@ -167,6 +168,12 @@ class LoginAttempt(db.Model):
     )
 
     last_block_audit_at: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    # Audit row whose details are updated during the current summary interval.
+    blocked_audit_log_id: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True
     )
