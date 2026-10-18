@@ -207,6 +207,7 @@ def require_admin_action_password(
     "/dashboard",
     methods=["GET"]
 )
+@limiter.limit("60 per minute", override_defaults=False)
 def dashboard_stats():
 
     user = get_admin_user()
@@ -1451,6 +1452,7 @@ def group_audit_logs(logs):
     "/audit-logs",
     methods=["GET"]
 )
+@limiter.limit("30 per minute", override_defaults=False)
 def list_audit_logs():
 
     admin = get_sensitive_admin_user()
