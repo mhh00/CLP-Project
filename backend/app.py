@@ -13,9 +13,11 @@ from flask import (
     jsonify
 )
 
-from extensions import db
+from extensions import db, limiter
 
+from flask_limiter.errors import RateLimitExceeded
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 def ensure_ai_model():
@@ -69,6 +71,15 @@ def create_app():
     app.config[
         "SQLALCHEMY_TRACK_MODIFICATIONS"
     ] = False
+
+    # Shared rate-limit state is mandatory in multi-worker/production setups.
+    # The in-memory backend is only a local-development fallback.
+    app.config["RATELIMIT_STORAGE_URI"] = os.environ.get(
+        "RATELIMIT_STORAGE_URI",
+        "memory://"
+    )
+    app.config["RATELIMIT_HEADERS_ENABLED"] = True
+    app.config["RATELIMIT_SWALLOW_ERRORS"] = False
 
 
     # =====================================================
@@ -157,6 +168,38 @@ def create_app():
     db.init_app(
         app
     )
+
+    limiter.init_app(app)
+
+    if app.config["RATELIMIT_STORAGE_URI"].startswith("memory://"):
+        app.logger.warning(
+            "Rate limiting is using in-memory storage. This is only suitable "
+            "for local, single-process development; use Redis for deployment."
+        )
+
+    # Trust forwarded client information only when an explicitly configured,
+    # trusted reverse proxy sits in front of this application. The proxy must
+    # overwrite forwarded headers and direct access to the app must be blocked.
+    try:
+        trusted_proxy_count = int(
+            os.environ.get("TRUSTED_PROXY_COUNT", "0")
+        )
+    except ValueError as error:
+        raise RuntimeError(
+            "TRUSTED_PROXY_COUNT must be a non-negative integer."
+        ) from error
+
+    if trusted_proxy_count < 0:
+        raise RuntimeError(
+            "TRUSTED_PROXY_COUNT must be a non-negative integer."
+        )
+
+    if trusted_proxy_count:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=trusted_proxy_count,
+            x_proto=trusted_proxy_count
+        )
 
     with app.app_context():
 
@@ -392,6 +435,21 @@ def create_app():
         return app.send_static_file(
             "login.html"
         )
+
+
+    # =====================================================
+    # RATE LIMIT RESPONSE
+    # =====================================================
+
+    @app.errorhandler(RateLimitExceeded)
+    def handle_rate_limit_exceeded(error):
+        # Do not write an audit/database row per rejected request: under a flood,
+        # that would turn the protection mechanism into another resource sink.
+        return jsonify({
+            "success": False,
+            "code": "RATE_LIMITED",
+            "message": "Too many requests. Please slow down and try again shortly."
+        }), 429
 
 
     # =====================================================
