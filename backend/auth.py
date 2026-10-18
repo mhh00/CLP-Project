@@ -1,14 +1,16 @@
-from flask import Blueprint, jsonify, request, session
-
+import hashlib
+import hmac
 import time
-from sqlalchemy import or_
+
+from flask import Blueprint, current_app, jsonify, request, session
+from sqlalchemy import delete, or_
 from werkzeug.security import (
     check_password_hash,
     generate_password_hash
 )
 
 from extensions import db
-from models import User
+from models import LoginAttempt, User
 from audit_utils import create_audit_log
 
 
@@ -21,6 +23,112 @@ auth_bp = Blueprint(
 
 # Administrator password re-verification remains valid for a short period.
 ADMIN_REAUTH_TIMEOUT_SECONDS = 5 * 60
+
+# Login security policy:
+# - 5 failed attempts for one account/identifier within 15 minutes
+# - 20 failed attempts from one IP within 15 minutes
+# - 15-minute lockout once either threshold is reached
+LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
+ACCOUNT_FAILURE_LIMIT = 5
+IP_FAILURE_LIMIT = 20
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+LOGIN_ATTEMPT_RETENTION_SECONDS = 24 * 60 * 60
+
+
+def _login_attempt_key(scope, value):
+    """Return a keyed hash so submitted identifiers/IPs aren't stored in this table."""
+    secret = current_app.config["SECRET_KEY"].encode("utf-8")
+    message = f"{scope}:{value}".encode("utf-8")
+    return hmac.new(secret, message, hashlib.sha256).hexdigest()
+
+
+def _get_login_attempt_bucket(scope, value):
+    key_hash = _login_attempt_key(scope, value)
+    return db.session.scalar(
+        db.select(LoginAttempt).where(
+            LoginAttempt.scope == scope,
+            LoginAttempt.key_hash == key_hash
+        )
+    )
+
+
+def _remaining_lock_seconds(bucket, now):
+    """Return remaining lockout seconds, resetting expired windows in place."""
+    if bucket is None:
+        return 0
+
+    if bucket.locked_until is not None:
+        if bucket.locked_until > now:
+            return bucket.locked_until - now
+
+        bucket.locked_until = None
+        bucket.failure_count = 0
+        bucket.window_started_at = now
+        return 0
+
+    if now - bucket.window_started_at >= LOGIN_FAILURE_WINDOW_SECONDS:
+        bucket.failure_count = 0
+        bucket.window_started_at = now
+
+    return 0
+
+
+def _record_login_failure(scope, value, limit, now):
+    """Persist one failure and return remaining lockout seconds, if triggered."""
+    bucket = _get_login_attempt_bucket(scope, value)
+
+    if bucket is None:
+        bucket = LoginAttempt(
+            scope=scope,
+            key_hash=_login_attempt_key(scope, value),
+            failure_count=0,
+            window_started_at=now,
+            last_attempt_at=now
+        )
+        db.session.add(bucket)
+    else:
+        remaining = _remaining_lock_seconds(bucket, now)
+        if remaining:
+            return remaining
+
+    if now - bucket.window_started_at >= LOGIN_FAILURE_WINDOW_SECONDS:
+        bucket.failure_count = 0
+        bucket.window_started_at = now
+
+    bucket.failure_count += 1
+    bucket.last_attempt_at = now
+
+    if bucket.failure_count >= limit:
+        bucket.locked_until = now + LOGIN_LOCKOUT_SECONDS
+
+    return _remaining_lock_seconds(bucket, now)
+
+
+def _login_lockout_message(remaining_seconds, source_ip=False):
+    minutes = max(1, (int(remaining_seconds) + 59) // 60)
+    unit = "minute" if minutes == 1 else "minutes"
+
+    if source_ip:
+        return (
+            "Too many failed login attempts from this network. "
+            f"Please try again in about {minutes} {unit}."
+        )
+
+    return (
+        "Too many failed login attempts. "
+        f"Please try again in about {minutes} {unit}."
+    )
+
+
+def _prune_login_attempts(now):
+    """Remove expired records so arbitrary identifiers cannot grow the table forever."""
+    db.session.execute(
+        delete(LoginAttempt).where(
+            LoginAttempt.last_attempt_at
+            < now - LOGIN_ATTEMPT_RETENTION_SECONDS
+        )
+    )
+
 
 
 def is_admin_reauthenticated(user):
@@ -130,6 +238,21 @@ def login():
         }), 400
 
 
+    now = int(time.time())
+    source_ip = request.remote_addr or "unknown"
+
+    # Check source-IP lockout before performing password-hash verification.
+    ip_bucket = _get_login_attempt_bucket("ip", source_ip)
+    ip_remaining = _remaining_lock_seconds(ip_bucket, now)
+    if ip_remaining:
+        return jsonify({
+            "success": False,
+            "message": _login_lockout_message(
+                ip_remaining,
+                source_ip=True
+            )
+        }), 429
+
     # -----------------------------------------------------
     # FIND USER BY USERNAME OR EMAIL
     # -----------------------------------------------------
@@ -144,6 +267,23 @@ def login():
     )
 
 
+    # Use a canonical account key when the user exists, so entering the
+    # same account by username or email shares one lockout. Unknown identifiers
+    # are tracked too, keeping the lockout response from revealing account existence.
+    account_key = (
+        f"user:{user.id}"
+        if user is not None
+        else f"identifier:{identifier.casefold()}"
+    )
+    account_bucket = _get_login_attempt_bucket("account", account_key)
+    account_remaining = _remaining_lock_seconds(account_bucket, now)
+
+    if account_remaining:
+        return jsonify({
+            "success": False,
+            "message": _login_lockout_message(account_remaining)
+        }), 429
+
     # -----------------------------------------------------
     # VERIFY PASSWORD
     # -----------------------------------------------------
@@ -157,19 +297,60 @@ def login():
         )
     ):
 
+        account_remaining = _record_login_failure(
+            "account",
+            account_key,
+            ACCOUNT_FAILURE_LIMIT,
+            now
+        )
+        ip_remaining = _record_login_failure(
+            "ip",
+            source_ip,
+            IP_FAILURE_LIMIT,
+            now
+        )
+
+        details = "Failed authentication attempt."
+        if account_remaining:
+            details += " Identifier lockout started."
+        if ip_remaining:
+            details += " Source IP lockout started."
+
         create_audit_log(
             None,
             "Login Failed",
-            "Failed authentication attempt."
+            details
         )
 
+        _prune_login_attempts(now)
         db.session.commit()
+
+        if account_remaining:
+            return jsonify({
+                "success": False,
+                "message": _login_lockout_message(account_remaining)
+            }), 429
+
+        if ip_remaining:
+            return jsonify({
+                "success": False,
+                "message": _login_lockout_message(
+                    ip_remaining,
+                    source_ip=True
+                )
+            }), 429
 
         return jsonify({
             "success": False,
             "message": "Invalid username or password."
         }), 401
 
+
+    # A successful login clears that account's failed-attempt history.
+    if account_bucket is not None:
+        db.session.delete(account_bucket)
+
+    _prune_login_attempts(now)
 
     # -----------------------------------------------------
     # CREATE SESSION
