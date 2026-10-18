@@ -64,7 +64,10 @@ def test_rate_limit_and_recovery(base_url):
     blocked = [item for item in results if item[0] == 429]
     print("Homepage burst (120 requests):", dict(counts))
 
-    ok = bool(blocked)
+    unexpected = [item[0] for item in results if item[0] not in {200, 429}]
+    ok = bool(blocked) and not unexpected
+    if unexpected:
+        print("FAIL: unexpected HTTP statuses during burst:", dict(collections.Counter(unexpected)))
     if not blocked:
         print("FAIL: no HTTP 429 responses were observed.")
     else:
