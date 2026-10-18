@@ -65,6 +65,42 @@ def initialize_database():
             )
             print("[OK] Added lockout_level column to login_attempts.")
 
+        if "blocked_request_count" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN blocked_request_count INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+            print("[OK] Added blocked_request_count column to login_attempts.")
+
+        if "blocked_requests_audited" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN blocked_requests_audited INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+            print("[OK] Added blocked_requests_audited column to login_attempts.")
+
+        if "last_blocked_at" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN last_blocked_at INTEGER"
+                )
+            )
+            print("[OK] Added last_blocked_at column to login_attempts.")
+
+        if "last_block_audit_at" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN last_block_audit_at INTEGER"
+                )
+            )
+            print("[OK] Added last_block_audit_at column to login_attempts.")
+
         # Older versions stored office number and office name separately.
         # Keep the existing office information by folding an old office
         # number into the unified office field when needed.
