@@ -19,5 +19,6 @@ db = SQLAlchemy(
 limiter = Limiter(
     key_func=get_remote_address,
     default_limits=["1200 per minute", "60000 per hour"],
-    strategy="sliding-window-counter"
+    strategy="sliding-window-counter",
+    storage_options={"socket_connect_timeout": 1, "socket_timeout": 1}
 )
