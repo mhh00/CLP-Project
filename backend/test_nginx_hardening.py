@@ -212,7 +212,6 @@ def test_connection_limit(base_url):
         # so Nginx keeps each request active while counting per-IP concurrency.
         for _ in range(52):
             sock = socket.create_connection((host, port), timeout=3)
-            sock.setblocking(False)
             sock.sendall(
                 b"POST / HTTP/1.1\r\n"
                 b"Host: localhost\r\n"
