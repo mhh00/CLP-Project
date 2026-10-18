@@ -1283,6 +1283,8 @@ AUDIT_CATEGORY_ACTIONS = {
     "Authentication": {
         "Login Successful",
         "Login Failed",
+        "Login Lockout Triggered",
+        "Login Attempts Blocked",
         "Login Lockout Lifted",
         "Logout",
         "Password Changed",
