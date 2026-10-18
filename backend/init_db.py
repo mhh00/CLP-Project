@@ -74,14 +74,23 @@ def initialize_database():
             )
             print("[OK] Added blocked_request_count column to login_attempts.")
 
-        if "blocked_requests_audited" not in login_attempt_columns:
+        if "blocked_audit_start_count" not in login_attempt_columns:
             connection.execute(
                 text(
                     "ALTER TABLE login_attempts "
-                    "ADD COLUMN blocked_requests_audited INTEGER NOT NULL DEFAULT 0"
+                    "ADD COLUMN blocked_audit_start_count INTEGER NOT NULL DEFAULT 0"
                 )
             )
-            print("[OK] Added blocked_requests_audited column to login_attempts.")
+            print("[OK] Added blocked_audit_start_count column to login_attempts.")
+
+        if "blocked_audit_log_id" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN blocked_audit_log_id INTEGER"
+                )
+            )
+            print("[OK] Added blocked_audit_log_id column to login_attempts.")
 
         if "last_blocked_at" not in login_attempt_columns:
             connection.execute(
