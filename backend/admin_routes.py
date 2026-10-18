@@ -1178,10 +1178,16 @@ def list_login_lockouts():
             "message": "Administrator access required."
         }), 403
 
+    now = int(datetime.now(timezone.utc).timestamp())
     account_labels = _login_lockout_account_labels()
     locked_attempts = db.session.scalars(
         db.select(LoginAttempt)
-        .where(LoginAttempt.locked_until.is_not(None))
+        .where(
+            or_(
+                LoginAttempt.locked_until <= 0,
+                LoginAttempt.locked_until > now
+            )
+        )
         .order_by(LoginAttempt.last_attempt_at.desc())
     ).all()
 
@@ -1204,6 +1210,8 @@ def list_login_lockouts():
             "type": lockout_type,
             "target": target,
             "failureCount": attempt.failure_count,
+            "lockoutLevel": attempt.lockout_level,
+            "lockedUntil": attempt.locked_until,
             "lastAttemptAt": attempt.last_attempt_at
         })
 
@@ -1255,7 +1263,7 @@ def unlock_login_lockout(lockout_id):
         admin,
         "Login Lockout Lifted",
         (
-            f"Administrator '{admin.username}' lifted an indefinite "
+            f"Administrator '{admin.username}' lifted a "
             f"{scope} login lockout (record ID {lockout_id})."
         )
     )
