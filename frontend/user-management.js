@@ -414,6 +414,21 @@ async function loadLoginLockouts() {
                         ).toLocaleString()
                         : "Unknown";
 
+                const lockoutStatus =
+                    Number(lockout.lockedUntil) <= 0
+                        ? "Indefinite legacy lock"
+                        : (
+                            "Blocked until: " +
+                            new Date(
+                                Number(lockout.lockedUntil) * 1000
+                            ).toLocaleString()
+                        );
+
+                const lockoutLevel =
+                    Number(lockout.lockoutLevel) > 0
+                        ? "Lockout level " + Number(lockout.lockoutLevel)
+                        : "Legacy lock";
+
                 row.innerHTML =
                     '<div class="login-lockout-details">' +
                         '<div class="login-lockout-title">' +
@@ -429,7 +444,11 @@ async function loadLoginLockouts() {
                             escapeUserHTML(lockout.id) +
                             " · " +
                             escapeUserHTML(lockout.failureCount) +
-                            " failed attempts · Last attempt: " +
+                            " failed attempts · " +
+                            escapeUserHTML(lockoutLevel) +
+                            " · " +
+                            escapeUserHTML(lockoutStatus) +
+                            " · Last attempt: " +
                             escapeUserHTML(attemptedAt) +
                         "</span>" +
                     "</div>" +
@@ -473,7 +492,7 @@ async function loadLoginLockouts() {
 
                             const confirmed =
                                 window.confirm(
-                                    "Lift the indefinite login lockout for " +
+                                    "Lift the login lockout for " +
                                     targetText +
                                     "? This action will be recorded in the audit log."
                                 );
