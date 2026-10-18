@@ -358,6 +358,187 @@ async function loadManagedUsers() {
 
 
 /* =========================================================
+   LOGIN LOCKOUT MANAGEMENT
+========================================================= */
+
+async function loadLoginLockouts() {
+
+    const container =
+        document.getElementById(
+            "loginLockoutsList"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    try {
+
+        const data =
+            await adminApiRequest(
+                "/api/admin/login-lockouts"
+            );
+
+        const lockouts =
+            Array.isArray(data.lockouts)
+                ? data.lockouts
+                : [];
+
+        container.innerHTML = "";
+
+        if (lockouts.length === 0) {
+
+            container.innerHTML =
+                '<div class="user-empty-state">' +
+                    "There are no active login lockouts." +
+                "</div>";
+
+            return;
+        }
+
+        lockouts.forEach(
+            lockout => {
+
+                const row =
+                    document.createElement(
+                        "div"
+                    );
+
+                row.className =
+                    "login-lockout-row";
+
+                const attemptedAt =
+                    Number(lockout.lastAttemptAt) > 0
+                        ? new Date(
+                            Number(lockout.lastAttemptAt) * 1000
+                        ).toLocaleString()
+                        : "Unknown";
+
+                row.innerHTML =
+                    '<div class="login-lockout-details">' +
+                        '<div class="login-lockout-title">' +
+                            "<strong>" +
+                                escapeUserHTML(lockout.target) +
+                            "</strong>" +
+                            '<span class="login-lockout-type">' +
+                                escapeUserHTML(lockout.type) +
+                            "</span>" +
+                        "</div>" +
+                        '<span class="login-lockout-meta">' +
+                            escapeUserHTML(lockout.failureCount) +
+                            " failed attempts · Last attempt: " +
+                            escapeUserHTML(attemptedAt) +
+                        "</span>" +
+                    "</div>" +
+                    '<button ' +
+                        'type="button" ' +
+                        'class="user-action-button danger" ' +
+                        'data-login-lockout-unlock="' +
+                            escapeUserHTML(lockout.id) +
+                        '"' +
+                    ">" +
+                        "Lift Lockout" +
+                    "</button>";
+
+                container.appendChild(row);
+            }
+        );
+
+        container
+            .querySelectorAll(
+                "[data-login-lockout-unlock]"
+            )
+            .forEach(
+                button => {
+
+                    button.addEventListener(
+                        "click",
+                        async () => {
+
+                            const lockoutId =
+                                Number(
+                                    button.dataset.loginLockoutUnlock
+                                );
+
+                            const targetText =
+                                button.parentElement
+                                    ?.querySelector(
+                                        ".login-lockout-title strong"
+                                    )
+                                    ?.textContent
+                                || "this login target";
+
+                            const confirmed =
+                                window.confirm(
+                                    "Lift the indefinite login lockout for " +
+                                    targetText +
+                                    "? This action will be recorded in the audit log."
+                                );
+
+                            if (!confirmed) {
+                                return;
+                            }
+
+                            const adminPassword =
+                                await requestAdminActionPassword(
+                                    "Confirm Login Lockout Removal"
+                                );
+
+                            if (!adminPassword) {
+                                return;
+                            }
+
+                            button.disabled = true;
+                            button.textContent = "Lifting...";
+
+                            try {
+
+                                await adminApiRequest(
+                                    "/api/admin/login-lockouts/" +
+                                    encodeURIComponent(lockoutId) +
+                                    "/unlock",
+                                    {
+                                        method: "POST",
+                                        headers: {
+                                            "Content-Type": "application/json"
+                                        },
+                                        body: JSON.stringify({
+                                            adminPassword
+                                        })
+                                    }
+                                );
+
+                                await loadLoginLockouts();
+
+                                window.alert(
+                                    "Login lockout lifted successfully."
+                                );
+
+                            } catch (error) {
+
+                                window.alert(
+                                    error.message
+                                );
+
+                                button.disabled = false;
+                                button.textContent = "Lift Lockout";
+                            }
+                        }
+                    );
+                }
+            );
+
+    } catch (error) {
+
+        container.innerHTML =
+            '<div class="user-empty-state">' +
+                escapeUserHTML(error.message) +
+            "</div>";
+    }
+}
+
+
+/* =========================================================
    FILTER USERS
 ========================================================= */
 
@@ -1752,6 +1933,12 @@ document.addEventListener(
 
         setupUserManagementModals();
 
+        document
+            .getElementById("refreshLoginLockoutsButton")
+            ?.addEventListener(
+                "click",
+                loadLoginLockouts
+            );
 
         await loadCurrentAdminId();
 
@@ -1759,6 +1946,7 @@ document.addEventListener(
         try {
 
             await loadManagedUsers();
+            await loadLoginLockouts();
 
 
             if (
@@ -1795,6 +1983,7 @@ document.addEventListener(
                         }
 
                         await loadManagedUsers();
+                        await loadLoginLockouts();
 
                     },
                     {
