@@ -122,7 +122,19 @@ def test_request_size_limit(base_url):
         response_body[:100].decode("utf-8", errors="replace")
     )
     passed = status == 413
-    print("PASS" if passed else "FAIL", "6 MiB + 1 byte request-size test (expected 413)")
+    if not headers.get("Content-Type", "").lower().startswith("application/json"):
+        print("FAIL: Nginx 413 response should be JSON for frontend compatibility.")
+        passed = False
+    else:
+        try:
+            payload = json.loads(response_body.decode("utf-8"))
+            if payload.get("code") != "REQUEST_TOO_LARGE":
+                print("FAIL: JSON 413 response is missing code REQUEST_TOO_LARGE.")
+                passed = False
+        except Exception:
+            print("FAIL: 413 response body is not valid JSON.")
+            passed = False
+    print("PASS" if passed else "FAIL", "6 MiB + 1 byte request-size test (expected JSON 413)")
     return passed
 
 
