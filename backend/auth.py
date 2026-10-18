@@ -36,6 +36,7 @@ IP_FAILURE_LIMIT = 20
 ACCOUNT_LOCKOUT_DURATIONS_SECONDS = (15 * 60, 60 * 60, 24 * 60 * 60)
 IP_LOCKOUT_DURATIONS_SECONDS = (5 * 60, 15 * 60, 60 * 60)
 LOGIN_ATTEMPT_RETENTION_SECONDS = 30 * 24 * 60 * 60
+BLOCKED_LOGIN_AUDIT_INTERVAL_SECONDS = 30
 
 
 def _login_attempt_key(scope, value):
@@ -155,6 +156,56 @@ def _login_lockout_message(remaining_seconds, source_ip=False):
         "Too many failed login attempts. "
         f"Please try again in about {duration_text}."
     )
+
+
+def _record_blocked_login_attempt(bucket, now):
+    """
+    Count a request rejected by an active lockout and periodically summarize it.
+
+    The first rejected request creates an audit entry immediately. Further
+    rejected requests update the counter, but create no more than one summary
+    entry per lockout bucket every 30 seconds.
+    """
+    bucket.blocked_request_count += 1
+    bucket.last_blocked_at = now
+
+    previous_audit_at = bucket.last_block_audit_at
+    should_audit = (
+        previous_audit_at is None
+        or now - previous_audit_at >= BLOCKED_LOGIN_AUDIT_INTERVAL_SECONDS
+    )
+
+    if should_audit:
+        count_since_previous_summary = (
+            bucket.blocked_request_count
+            - bucket.blocked_requests_audited
+        )
+
+        if previous_audit_at is None:
+            summary = "First request rejected during this lockout."
+        else:
+            interval_seconds = max(1, now - previous_audit_at)
+            summary = (
+                f"{count_since_previous_summary} requests were rejected "
+                f"during the last {interval_seconds} seconds."
+            )
+
+        create_audit_log(
+            None,
+            "Login Attempts Blocked",
+            (
+                f"{summary} Active {bucket.scope} lockout record ID "
+                f"{bucket.id}; total rejected requests for this lockout: "
+                f"{bucket.blocked_request_count}."
+            )
+        )
+
+        bucket.blocked_requests_audited = bucket.blocked_request_count
+        bucket.last_block_audit_at = now
+
+    # Persist the aggregate counter on every rejection, but write an audit row
+    # only on the first rejected request and then at the summary interval.
+    db.session.commit()
 
 
 def _prune_login_attempts(now):
@@ -298,6 +349,10 @@ def login():
     ip_bucket = _get_login_attempt_bucket("ip", source_ip)
     ip_remaining = _remaining_lock_seconds(ip_bucket, now)
     if ip_remaining:
+        _record_blocked_login_attempt(
+            ip_bucket,
+            now
+        )
         return jsonify({
             "success": False,
             "message": _login_lockout_message(
@@ -332,6 +387,10 @@ def login():
     account_remaining = _remaining_lock_seconds(account_bucket, now)
 
     if account_remaining:
+        _record_blocked_login_attempt(
+            account_bucket,
+            now
+        )
         return jsonify({
             "success": False,
             "message": _login_lockout_message(account_remaining)
@@ -374,6 +433,51 @@ def login():
             "Login Failed",
             details
         )
+
+        lockout_details = []
+
+        if account_remaining:
+            account_lockout = _get_login_attempt_bucket(
+                "account",
+                account_key
+            )
+            account_lockout_duration = (
+                max(0, account_lockout.locked_until - now)
+                if account_lockout is not None
+                and account_lockout.locked_until is not None
+                and account_lockout.locked_until > 0
+                else None
+            )
+            lockout_details.append(
+                "Account/identifier lockout triggered "
+                f"(lockout level {account_lockout.lockout_level}, "
+                f"duration {account_lockout_duration} seconds)."
+            )
+
+        if ip_remaining:
+            ip_lockout = _get_login_attempt_bucket(
+                "ip",
+                source_ip
+            )
+            ip_lockout_duration = (
+                max(0, ip_lockout.locked_until - now)
+                if ip_lockout is not None
+                and ip_lockout.locked_until is not None
+                and ip_lockout.locked_until > 0
+                else None
+            )
+            lockout_details.append(
+                "Source IP lockout triggered "
+                f"(lockout level {ip_lockout.lockout_level}, "
+                f"duration {ip_lockout_duration} seconds)."
+            )
+
+        if lockout_details:
+            create_audit_log(
+                None,
+                "Login Lockout Triggered",
+                " ".join(lockout_details)
+            )
 
         _prune_login_attempts(now)
         db.session.commit()
