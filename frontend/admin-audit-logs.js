@@ -24,8 +24,16 @@ function getAuditActionClass(action) {
     const value = String(action || "")
         .toLowerCase();
 
-    if (value.includes("failed")) {
+    if (
+        value.includes("failed") ||
+        value.includes("lockout triggered") ||
+        value.includes("attempts blocked")
+    ) {
         return "danger";
+    }
+
+    if (value.includes("lockout lifted")) {
+        return "success";
     }
 
     if (value.includes("password")) {
