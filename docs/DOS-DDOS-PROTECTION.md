@@ -50,7 +50,7 @@ A sequence of 30 wrong-password POSTs at 0.4-second intervals should show initia
 
 On a local Docker Desktop run, request logs showing `172.18.0.1` mean Nginx is seeing the Docker bridge/gateway as the source. That makes the per-IP rate limit shared by local clients behind the same gateway; it is not a useful test of unique user IPs. Audit entries will be expected to show that same observed address in this local environment. Test actual client-IP preservation only on a deployment where Nginx receives real client addresses or is configured for a trusted proxy.
 
-The Nginx rate-limit locations use internal status codes (418 for request-rate rejection and 419 for connection-limit rejection) that are converted to client-facing JSON HTTP 429 responses with `Retry-After: 5`. Application-originated login lockout 429 responses keep their more specific message and lockout-specific retry time; general Flask-Limiter 429 responses use a 60-second retry hint. A retry hint is guidance, not a promise that a constantly active source will be admitted after exactly that interval.
+The Nginx rate-limit locations use internal status codes (418 for request-rate rejection and 419 for connection-limit rejection) that are converted to client-facing JSON HTTP 429 responses with `Retry-After: 5`. Nginx-generated 413 oversized-request responses are also JSON. Application-originated login lockout 429 responses keep their more specific message and lockout-specific retry time; general Flask-Limiter 429 responses use a 60-second retry hint. A retry hint is guidance, not a promise that a constantly active source will be admitted after exactly that interval.
 
 ## Configuration notes
 
