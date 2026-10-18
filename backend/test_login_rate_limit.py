@@ -52,23 +52,51 @@ def send_login(base_url, username, password):
 
 def check_login_route(base_url):
     url = base_url.rstrip("/") + "/api/auth/login"
-    request = urllib.request.Request(url, method="GET")
+    # GET is not a reliable route-existence check in this app: Flask's static
+    # catch-all serves GET paths and returns 404 when no matching file exists.
+    # POST an empty credential object instead. The real login endpoint returns
+    # 400 during input validation before any account/IP failures are recorded.
+    payload = json.dumps({
+        "username": "",
+        "password": ""
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
             status = response.status
+            body = response.read()
     except urllib.error.HTTPError as error:
         status = error.code
+        body = error.read()
 
-    # The route exists but accepts POST only. A 404 suggests the request is
-    # reaching an old/wrong build or that the configured route differs.
-    if status != 405:
+    try:
+        response_body = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        response_body = {"raw": body[:200].decode("utf-8", errors="replace")}
+
+    expected_message = "Username and password are required."
+    if (
+        status != 400
+        or not isinstance(response_body, dict)
+        or response_body.get("message") != expected_message
+    ):
         raise SystemExit(
-            f"Preflight failed: GET /api/auth/login returned HTTP {status}; "
-            "expected 405 for a registered POST-only route. Check the URL, "
-            "Compose app image, and app.url_map before sending test attempts."
+            "Preflight failed: POST /api/auth/login with empty credentials "
+            f"returned HTTP {status} and {response_body!r}; expected HTTP 400 "
+            f"with message {expected_message!r}. No wrong-password attempts "
+            "were sent. Check the URL, Compose app image, and app.url_map."
         )
 
-    print("Login route preflight: PASS (GET returns 405; POST route exists).")
+    print(
+        "Login route preflight: PASS (empty credentials were rejected by the "
+        "login endpoint; no login failures were recorded)."
+    )
 
 
 def main():
