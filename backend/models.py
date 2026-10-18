@@ -147,6 +147,30 @@ class LoginAttempt(db.Model):
         nullable=False
     )
 
+    # Blocked requests are counted on the existing bucket and summarized into
+    # audit events periodically, instead of creating one audit row per request.
+    blocked_request_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    blocked_requests_audited: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    last_blocked_at: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    last_block_audit_at: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
     # Unix timestamps avoid SQLite's timezone-naive DateTime behavior.
     window_started_at: Mapped[int] = mapped_column(
         Integer,
