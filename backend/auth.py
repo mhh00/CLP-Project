@@ -9,7 +9,7 @@ from werkzeug.security import (
     generate_password_hash
 )
 
-from extensions import db
+from extensions import db, limiter
 from models import AuditLog, LoginAttempt, User
 from audit_utils import create_audit_log
 
@@ -339,6 +339,7 @@ def get_user_from_session():
     "/login",
     methods=["POST"]
 )
+@limiter.limit("20 per minute; 300 per hour", override_defaults=False)
 def login():
 
     data = request.get_json(
@@ -602,6 +603,7 @@ def login():
     "/admin-reauth",
     methods=["POST"]
 )
+@limiter.limit("6 per minute; 30 per hour", override_defaults=False)
 def admin_reauth():
 
     user = get_user_from_session()
@@ -747,6 +749,7 @@ def current_user():
     "/change-password",
     methods=["POST"]
 )
+@limiter.limit("5 per hour; 20 per day", override_defaults=False)
 def change_password():
 
     user = get_user_from_session()
