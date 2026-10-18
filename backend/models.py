@@ -139,6 +139,14 @@ class LoginAttempt(db.Model):
         nullable=False
     )
 
+    # Number of lockouts previously imposed for this account/IP key.
+    # It survives successful logins and lockout expiry to support escalation.
+    lockout_level: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
     # Unix timestamps avoid SQLite's timezone-naive DateTime behavior.
     window_started_at: Mapped[int] = mapped_column(
         Integer,
