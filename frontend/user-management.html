@@ -254,6 +254,38 @@
 
         </section>
 
+        <section class="user-management-card login-lockouts-card">
+
+            <div class="login-lockouts-heading">
+                <div>
+                    <h2>Login Lockouts</h2>
+                    <p>
+                        Review accounts and source IPs blocked after repeated failed logins.
+                        Lifting a lockout requires your administrator password and is recorded in the audit log.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="refreshLoginLockoutsButton"
+                    class="user-action-button"
+                >
+                    Refresh
+                </button>
+            </div>
+
+            <div
+                id="loginLockoutsList"
+                class="login-lockouts-list"
+                aria-live="polite"
+            >
+                <div class="user-empty-state">
+                    Loading login lockouts...
+                </div>
+            </div>
+
+        </section>
+
     </main>
 
     <div
