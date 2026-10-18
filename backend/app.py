@@ -489,7 +489,7 @@ if __name__ == "__main__":
 
 
     app.run(
-        host="0.0.0.0",
+        host=os.environ.get("FLASK_HOST", "127.0.0.1"),
         port=5000,
         debug=debug_mode
     )
