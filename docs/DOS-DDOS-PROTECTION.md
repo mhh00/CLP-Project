@@ -72,6 +72,14 @@ python test_dos_protection.py
 
 The test sends only three requests to a temporary local test route and checks that excess requests receive a JSON HTTP 429 response. It does not simulate network traffic or test Nginx/edge capacity.
 
+Run the Nginx-only integration tests while the Compose stack is running:
+
+```powershell
+python test_nginx_hardening.py --base-url http://127.0.0.1:8080
+```
+
+This local-only test checks homepage 429 responses and recovery, a 6 MiB + 1 byte request (expected 413), 10-second slow-header/body timeouts using four partial connections, and the 50 concurrent-request cap using 52 local partial-body connections. It refuses non-loopback URLs; keep it local and close other localhost browser tabs while it checks the connection cap.
+
 To verify the real POST-only login endpoint, use a dedicated temporary Employee account (never the real Administrator account):
 
 ```powershell
