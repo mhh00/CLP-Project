@@ -405,7 +405,9 @@ def login():
         account_bucket.failure_count = 0
         account_bucket.window_started_at = now
         account_bucket.locked_until = None
-        account_bucket.last_attempt_at = now
+
+    # Keep last_attempt_at tied to the last failed attempt. That lets the
+    # normal 30-day pruning remove old escalation history after a quiet period.
 
     _prune_login_attempts(now)
 
