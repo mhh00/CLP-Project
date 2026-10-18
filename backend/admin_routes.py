@@ -1353,7 +1353,15 @@ def serialize_audit_log(log):
         "ipAddress": log.ip_address,
         "userAgent": log.user_agent,
         "createdAt": (
-            log.created_at.isoformat()
+            (
+                (
+                    log.created_at.replace(tzinfo=timezone.utc)
+                    if log.created_at.tzinfo is None
+                    else log.created_at.astimezone(timezone.utc)
+                )
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
             if log.created_at
             else None
         )
