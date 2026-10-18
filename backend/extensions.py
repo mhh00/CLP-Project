@@ -12,3 +12,12 @@ class Base(DeclarativeBase):
 db = SQLAlchemy(
     model_class=Base
 )
+
+
+# Shared counters are backed by Redis in the Docker deployment. The in-memory
+# backend is only suitable for local development with a single app process.
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=["1200 per minute", "60000 per hour"],
+    strategy="sliding-window-counter"
+)
