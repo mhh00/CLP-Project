@@ -10,7 +10,7 @@ from werkzeug.security import (
 )
 
 from extensions import db
-from models import LoginAttempt, User
+from models import AuditLog, LoginAttempt, User
 from audit_utils import create_audit_log
 
 
@@ -160,51 +160,81 @@ def _login_lockout_message(remaining_seconds, source_ip=False):
 
 def _record_blocked_login_attempt(bucket, now):
     """
-    Count a request rejected by an active lockout and periodically summarize it.
+    Count rejected requests and keep a live, aggregated audit entry.
 
-    The first rejected request creates an audit entry immediately. Further
-    rejected requests update the counter, but create no more than one summary
-    entry per lockout bucket every 30 seconds.
+    The audit row is created on the first blocked request, then its details are
+    updated as more requests arrive. A new row is created at most once every
+    30 seconds per lockout bucket. This keeps short scripted bursts visible
+    without inserting one audit row for every rejected request.
     """
-    bucket.blocked_request_count += 1
+    bucket.blocked_request_count = int(
+        bucket.blocked_request_count or 0
+    ) + 1
     bucket.last_blocked_at = now
 
     previous_audit_at = bucket.last_block_audit_at
-    should_audit = (
+    should_start_summary = (
         previous_audit_at is None
         or now - previous_audit_at >= BLOCKED_LOGIN_AUDIT_INTERVAL_SECONDS
+        or bucket.blocked_audit_log_id is None
     )
 
-    if should_audit:
-        count_since_previous_summary = (
-            bucket.blocked_request_count
-            - bucket.blocked_requests_audited
+    if should_start_summary:
+        details = (
+            f"1 login request was rejected while an active {bucket.scope} "
+            f"lockout (record ID {bucket.id}) was in effect. "
+            f"Cumulative rejected requests for this lockout: "
+            f"{bucket.blocked_request_count}."
         )
-
-        if previous_audit_at is None:
-            summary = "First request rejected during this lockout."
-        else:
-            interval_seconds = max(1, now - previous_audit_at)
-            summary = (
-                f"{count_since_previous_summary} requests were rejected "
-                f"during the last {interval_seconds} seconds."
-            )
-
-        create_audit_log(
+        audit_log = create_audit_log(
             None,
             "Login Attempts Blocked",
-            (
-                f"{summary} Active {bucket.scope} lockout record ID "
-                f"{bucket.id}; total rejected requests for this lockout: "
-                f"{bucket.blocked_request_count}."
-            )
+            details
         )
+        db.session.flush()
 
-        bucket.blocked_requests_audited = bucket.blocked_request_count
+        bucket.blocked_audit_log_id = audit_log.id
+        bucket.blocked_audit_start_count = bucket.blocked_request_count
         bucket.last_block_audit_at = now
 
-    # Persist the aggregate counter on every rejection, but write an audit row
-    # only on the first rejected request and then at the summary interval.
+    else:
+        requests_in_summary = (
+            bucket.blocked_request_count
+            - int(bucket.blocked_audit_start_count or 0)
+            + 1
+        )
+        audit_log = db.session.get(
+            AuditLog,
+            bucket.blocked_audit_log_id
+        )
+
+        if audit_log is not None:
+            audit_log.details = (
+                f"{requests_in_summary} login requests were rejected during "
+                f"this summary interval for the active {bucket.scope} lockout "
+                f"(record ID {bucket.id}). Cumulative rejected requests for "
+                f"this lockout: {bucket.blocked_request_count}."
+            )
+        else:
+            # If the referenced event was archived or removed, begin a new
+            # summary row instead of losing visibility of new blocked traffic.
+            audit_log = create_audit_log(
+                None,
+                "Login Attempts Blocked",
+                (
+                    f"1 login request was rejected while an active "
+                    f"{bucket.scope} lockout (record ID {bucket.id}) was in "
+                    f"effect. Cumulative rejected requests for this lockout: "
+                    f"{bucket.blocked_request_count}."
+                )
+            )
+            db.session.flush()
+            bucket.blocked_audit_log_id = audit_log.id
+            bucket.blocked_audit_start_count = bucket.blocked_request_count
+            bucket.last_block_audit_at = now
+
+    # Update the aggregate counter on every rejection, but limit the number
+    # of audit rows to one per summary interval for each lockout bucket.
     db.session.commit()
 
 
