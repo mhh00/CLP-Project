@@ -425,6 +425,9 @@ async function loadLoginLockouts() {
                             "</span>" +
                         "</div>" +
                         '<span class="login-lockout-meta">' +
+                            "Lockout ID #" +
+                            escapeUserHTML(lockout.id) +
+                            " · " +
                             escapeUserHTML(lockout.failureCount) +
                             " failed attempts · Last attempt: " +
                             escapeUserHTML(attemptedAt) +
