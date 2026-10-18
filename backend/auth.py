@@ -158,6 +158,25 @@ def _login_lockout_message(remaining_seconds, source_ip=False):
     )
 
 
+def _login_lockout_response(remaining_seconds, source_ip=False):
+    """Build a 429 response and include a retry hint for timed lockouts."""
+    response = jsonify({
+        "success": False,
+        "message": _login_lockout_message(
+            remaining_seconds,
+            source_ip=source_ip
+        )
+    })
+    response.status_code = 429
+    response.headers["Cache-Control"] = "no-store"
+
+    # Legacy indefinite locks have no reliable retry time.
+    if remaining_seconds > 0:
+        response.headers["Retry-After"] = str(max(1, int(remaining_seconds)))
+
+    return response
+
+
 def _record_blocked_login_attempt(bucket, now):
     """
     Count rejected requests and keep a live, aggregated audit entry.
@@ -384,13 +403,10 @@ def login():
             ip_bucket,
             now
         )
-        return jsonify({
-            "success": False,
-            "message": _login_lockout_message(
-                ip_remaining,
-                source_ip=True
-            )
-        }), 429
+        return _login_lockout_response(
+            ip_remaining,
+            source_ip=True
+        )
 
     # -----------------------------------------------------
     # FIND USER BY USERNAME OR EMAIL
@@ -422,10 +438,7 @@ def login():
             account_bucket,
             now
         )
-        return jsonify({
-            "success": False,
-            "message": _login_lockout_message(account_remaining)
-        }), 429
+        return _login_lockout_response(account_remaining)
 
     # -----------------------------------------------------
     # VERIFY PASSWORD
@@ -514,19 +527,13 @@ def login():
         db.session.commit()
 
         if account_remaining:
-            return jsonify({
-                "success": False,
-                "message": _login_lockout_message(account_remaining)
-            }), 429
+            return _login_lockout_response(account_remaining)
 
         if ip_remaining:
-            return jsonify({
-                "success": False,
-                "message": _login_lockout_message(
-                    ip_remaining,
-                    source_ip=True
-                )
-            }), 429
+            return _login_lockout_response(
+                ip_remaining,
+                source_ip=True
+            )
 
         return jsonify({
             "success": False,
