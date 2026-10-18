@@ -27,11 +27,15 @@ ADMIN_REAUTH_TIMEOUT_SECONDS = 5 * 60
 # Login security policy:
 # - 10 failed attempts for one account/identifier within 15 minutes
 # - 20 failed attempts from one IP within 15 minutes
-# - account and IP lockouts remain active until an administrator clears them
+# - account lockouts escalate: 15 minutes, 1 hour, then up to 24 hours
+# - IP lockouts escalate more gently: 5 minutes, 15 minutes, then up to 1 hour
+# - indefinite locks from the previous policy remain admin-cleared for compatibility
 LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
 ACCOUNT_FAILURE_LIMIT = 10
 IP_FAILURE_LIMIT = 20
-LOGIN_ATTEMPT_RETENTION_SECONDS = 24 * 60 * 60
+ACCOUNT_LOCKOUT_DURATIONS_SECONDS = (15 * 60, 60 * 60, 24 * 60 * 60)
+IP_LOCKOUT_DURATIONS_SECONDS = (5 * 60, 15 * 60, 60 * 60)
+LOGIN_ATTEMPT_RETENTION_SECONDS = 30 * 24 * 60 * 60
 
 
 def _login_attempt_key(scope, value):
@@ -53,17 +57,25 @@ def _get_login_attempt_bucket(scope, value):
 
 def _remaining_lock_seconds(bucket, now):
     """
-    Return -1 for an indefinite lock, or 0 when no active lock exists.
-
-    Any non-NULL locked_until value means the row is locked. A value of zero
-    represents a new indefinite lock. Existing timed-lock rows also become
-    indefinite under this policy and require an administrator to clear them.
+    Return -1 for a legacy indefinite lock, positive seconds for an active
+    timed lock, or 0 when no active lock remains.
     """
     if bucket is None:
         return 0
 
     if bucket.locked_until is not None:
-        return -1
+        # Older versions represented indefinite locks with a zero timestamp.
+        if bucket.locked_until <= 0:
+            return -1
+
+        if bucket.locked_until > now:
+            return bucket.locked_until - now
+
+        # The lock expired. Reset this attempt window, but retain lockout_level
+        # so repeated lockouts progressively become longer.
+        bucket.locked_until = None
+        bucket.failure_count = 0
+        bucket.window_started_at = now
 
     if now - bucket.window_started_at >= LOGIN_FAILURE_WINDOW_SECONDS:
         bucket.failure_count = 0
@@ -98,8 +110,17 @@ def _record_login_failure(scope, value, limit, now):
     bucket.last_attempt_at = now
 
     if bucket.failure_count >= limit:
-        # Zero marks a permanent lock; any non-NULL value means locked.
-        bucket.locked_until = 0
+        bucket.lockout_level += 1
+        durations = (
+            ACCOUNT_LOCKOUT_DURATIONS_SECONDS
+            if scope == "account"
+            else IP_LOCKOUT_DURATIONS_SECONDS
+        )
+        duration_index = min(
+            bucket.lockout_level - 1,
+            len(durations) - 1
+        )
+        bucket.locked_until = now + durations[duration_index]
 
     return _remaining_lock_seconds(bucket, now)
 
@@ -109,39 +130,55 @@ def _login_lockout_message(remaining_seconds, source_ip=False):
         if source_ip:
             return (
                 "Too many failed login attempts from this network. "
-                "Access is blocked until an administrator resets the lockout."
+                "Access is blocked until an administrator resets the legacy lockout."
             )
 
         return (
             "Too many failed login attempts. "
-            "This identifier is locked until an administrator resets the lockout."
+            "This identifier is locked until an administrator resets the legacy lockout."
         )
 
-    minutes = max(1, (int(remaining_seconds) + 59) // 60)
-    unit = "minute" if minutes == 1 else "minutes"
+    remaining_seconds = max(1, int(remaining_seconds))
+    if remaining_seconds >= 60 * 60:
+        hours = max(1, (remaining_seconds + 3600 - 1) // 3600)
+        duration_text = f"{hours} hour" + ("s" if hours != 1 else "")
+    else:
+        minutes = max(1, (remaining_seconds + 59) // 60)
+        duration_text = f"{minutes} minute" + ("s" if minutes != 1 else "")
+
     if source_ip:
         return (
             "Too many failed login attempts from this network. "
-            f"Please try again in about {minutes} {unit}."
+            f"Please try again in about {duration_text}."
         )
     return (
         "Too many failed login attempts. "
-        f"Please try again in about {minutes} {unit}."
+        f"Please try again in about {duration_text}."
     )
 
 
 def _prune_login_attempts(now):
     """
-    Remove old, unlocked records while retaining indefinite lockouts.
+    Remove stale unlocked/expired records after 30 days.
 
-    Locked records must never be pruned automatically; doing so would silently
-    release a lock after the retention period.
+    Legacy indefinite locks (locked_until <= 0) and active timed locks must
+    never be pruned. Retaining the row preserves the escalation level.
     """
+    stale_record = (
+        LoginAttempt.last_attempt_at
+        < now - LOGIN_ATTEMPT_RETENTION_SECONDS
+    )
+    no_active_lock = or_(
+        LoginAttempt.locked_until.is_(None),
+        (
+            (LoginAttempt.locked_until > 0)
+            & (LoginAttempt.locked_until <= now)
+        )
+    )
     db.session.execute(
         delete(LoginAttempt).where(
-            LoginAttempt.last_attempt_at
-            < now - LOGIN_ATTEMPT_RETENTION_SECONDS,
-            LoginAttempt.locked_until.is_(None)
+            stale_record,
+            no_active_lock
         )
     )
 
@@ -362,9 +399,13 @@ def login():
         }), 401
 
 
-    # A successful login clears that account's failed-attempt history.
+    # A successful login clears recent failures but preserves the lockout
+    # escalation level so repeated lockouts gradually become longer.
     if account_bucket is not None:
-        db.session.delete(account_bucket)
+        account_bucket.failure_count = 0
+        account_bucket.window_started_at = now
+        account_bucket.locked_until = None
+        account_bucket.last_attempt_at = now
 
     _prune_login_attempts(now)
 
