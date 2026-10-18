@@ -97,6 +97,10 @@ def main():
     if args.interval < 0.3:
         raise SystemExit("--interval must be at least 0.3 seconds for a low-rate local test.")
 
+    # Let Nginx's per-IP login burst bucket recover from earlier local tests
+    # so the route preflight doesn't mistake a still-hot test window for a bad route.
+    print("Waiting 10 seconds for prior local login-rate-limit tests to cool down...")
+    time.sleep(10)
     check_login_route(args.base_url)
 
     username = input(
