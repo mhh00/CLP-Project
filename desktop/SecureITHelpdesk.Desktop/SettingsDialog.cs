@@ -72,7 +72,7 @@ internal sealed class SettingsDialog : Form
 
         _cancelButton.Text = "Cancel";
         _cancelButton.Size = new Size(88, 32);
-        _cancelButton.Location = new Point(340, 184);
+        _cancelButton.Location = new Point(292, 184);
         _cancelButton.DialogResult = DialogResult.Cancel;
         _cancelButton.FlatStyle = FlatStyle.Flat;
         _cancelButton.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
