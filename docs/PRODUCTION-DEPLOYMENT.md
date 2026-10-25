@@ -1,6 +1,6 @@
 # Controlled LAN deployment and non-root containers
 
-The default `compose.yaml` supports local access at `http://localhost:8080` and listens on the host's network interfaces so trusted LAN devices can connect using the host's **current** LAN IPv4 address. No IP address is hardcoded in Compose. This guide covers the network binding, non-root application container, and preserving the existing database volume.
+The default `compose.yaml` publishes the helpdesk on **host port 8080** and forwards traffic to Nginx's internal port 80. It listens on the host's network interfaces so trusted LAN devices can connect using the computer's **current** LAN IPv4 address. No IP address is hardcoded in Compose.
 
 **Transport warning:** this configuration uses HTTP only. Traffic between staff devices and the server is not encrypted. Do not use this setup for sensitive real employee data unless the organisation has explicitly approved this risk. Keep the service restricted to trusted LAN devices and never expose it through public router port forwarding.
 
@@ -14,15 +14,7 @@ The default `compose.yaml` supports local access at `http://localhost:8080` and 
    python -c "import secrets; print(secrets.token_urlsafe(64))"
    ```
 
-3. Edit `.env.production`. Set `SECRET_KEY` to the generated random value. Leave the port mapping as `8080:80` so Docker listens on all host interfaces:
-
-   ```dotenv
-   SECRET_KEY=REPLACE_WITH_A_LONG_RANDOM_SECRET_KEY
-   NGINX_HTTP_PORT_MAPPING=8080:80
-   ```
-
-   If you already have a local `.env.production`, update its `NGINX_HTTP_PORT_MAPPING` line manually; pulling from GitHub does not overwrite this untracked local file.
-
+3. Edit `.env.production` and set `SECRET_KEY` to the generated random value. The host-facing port is fixed at 8080 by `compose.yaml`; it is not configured in `.env.production`. If an older `.env.production` contains `NGINX_HTTP_PORT_MAPPING`, you can remove that obsolete line.
 4. Configure the host firewall to allow inbound TCP port 8080 only from trusted LAN subnet(s). For example, in an elevated PowerShell window, replace the sample subnet below with your own trusted LAN subnet:
 
    ```powershell
@@ -62,8 +54,8 @@ Expected checks:
 - The app reports UID/GID 10001, not root.
 - Redis returns `PONG`.
 - Only Nginx publishes a host port; Flask/Gunicorn port 5000 and Redis port 6379 are not published.
-- The port output should show port 8080 on all host interfaces.
-- From another device on the same trusted LAN, open `http://<current-host-LAN-IPv4>:8080/`. Replace the placeholder with the IPv4 address noted from `ipconfig`. On the Docker host itself, `http://localhost:8080/` also works.
+- The published port should show host port 8080 mapped to Nginx's container port 80.
+- On the Docker host, open `http://localhost:8080/`. From another device on the same trusted LAN, open `http://<current-host-LAN-IPv4>:8080/`, replacing the placeholder with the current IPv4 address shown by `ipconfig`.
 
 ## 4. Validate application behavior
 
@@ -82,5 +74,5 @@ Then manually test Employee login, ticket submission with an attachment, IT Supp
 - Gunicorn is the WSGI server used by the Docker image. Do not publish port 5000 or expose Gunicorn directly.
 - The running app drops Linux capabilities and has `no-new-privileges` enabled. Only the persistent instance directory and generated AI model directory are intended to be writable by the non-root runtime user.
 - The deployment is HTTP-only and does not encrypt application traffic or set the session cookie's `Secure` attribute. Keep it limited to controlled testing until an approved encrypted deployment is implemented.
-- A mapping of `8080:80` makes the port listen on all host interfaces. Use the host firewall to restrict access to the trusted LAN; Docker's port mapping alone is not an access-control rule.
+- Docker publishes host port 8080 to Nginx's internal port 80. Use the host firewall to restrict access to the trusted LAN; Docker's port mapping alone is not an access-control rule.
 - Back up the SQLite volume and generated secret securely. Never use `docker compose down -v` as a routine update command.
