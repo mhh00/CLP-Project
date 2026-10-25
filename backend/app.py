@@ -113,8 +113,6 @@ def create_app():
 
         else:
 
-            import secrets
-
             secret_key = (
                 secrets.token_urlsafe(64)
             )
