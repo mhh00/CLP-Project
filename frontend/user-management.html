@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script src="security.js?v=20261025-01"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>User Management - Secure IT Helpdesk</title>
 
-    <link rel="stylesheet" href="style.css?v=20261008-02">
+    <link rel="stylesheet" href="style.css?v=20261018-01">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -126,7 +127,7 @@
                 <button
                     type="button"
                     class="logout-button"
-                    onclick="logout()"
+                    data-action="logout"
                 >
                     Logout
                 </button>
@@ -250,6 +251,38 @@
                     class="user-table-body"
                 ></div>
 
+            </div>
+
+        </section>
+
+        <section class="user-management-card login-lockouts-card">
+
+            <div class="login-lockouts-heading">
+                <div>
+                    <h2>Login Lockouts</h2>
+                    <p>
+                        Review accounts and source IPs blocked after repeated failed logins.
+                        Lifting a lockout requires your administrator password and is recorded in the audit log.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="refreshLoginLockoutsButton"
+                    class="user-action-button"
+                >
+                    Refresh
+                </button>
+            </div>
+
+            <div
+                id="loginLockoutsList"
+                class="login-lockouts-list"
+                aria-live="polite"
+            >
+                <div class="user-empty-state">
+                    Loading login lockouts...
+                </div>
             </div>
 
         </section>
@@ -692,9 +725,9 @@
     </div>
 
     <script src="auth.js?v=20261008-03"></script>
-    <script src="logout.js?v=20261008-01"></script>
+    <script src="logout.js?v=20261025-01"></script>
     <script src="realtime.js?v=20261008-01"></script>
-    <script src="user-management.js?v=20261008-02"></script>
+    <script src="user-management.js?v=20261018-02"></script>
 
 </body>
 </html>

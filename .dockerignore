@@ -3,6 +3,10 @@
 .gitignore
 .github
 
+# Environment secrets must never enter the Docker build context.
+.env
+.env.*
+
 # Python
 backend/venv/
 __pycache__/

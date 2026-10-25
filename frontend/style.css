@@ -487,10 +487,15 @@ textarea {
         border-color 0.2s;
 }
 
-.file-label:hover {
-    background: #f8fafc;
-
+.file-label:hover,
+.file-label.is-dragging {
+    background: #eff6ff;
     border-color: var(--primary);
+}
+
+.file-label.is-dragging {
+    border-style: solid;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .upload-icon {
@@ -6263,4 +6268,109 @@ a.admin-management-card:hover {
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
+}
+
+
+/* =========================================================
+   ADMIN LOGIN LOCKOUT MANAGEMENT
+========================================================= */
+
+.login-lockouts-card {
+    margin-top: 20px;
+}
+
+.login-lockouts-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.login-lockouts-heading h2 {
+    color: #111827;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.login-lockouts-heading p {
+    max-width: 760px;
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.login-lockouts-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.login-lockout-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border-top: 1px solid #e5e7eb;
+    background: #ffffff;
+}
+
+.login-lockout-row:first-child {
+    border-top: 0;
+}
+
+.login-lockout-details {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.login-lockout-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.login-lockout-title strong {
+    min-width: 0;
+    color: #111827;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.login-lockout-type {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.login-lockout-meta {
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+    .login-lockouts-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .login-lockout-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .login-lockout-row .user-action-button {
+        width: 100%;
+    }
 }

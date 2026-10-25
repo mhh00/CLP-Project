@@ -75,72 +75,169 @@ function setupTicketForm() {
     }
 
 
-    /* File selection */
+    /* File selection and drag-and-drop */
 
-    if (
-        attachment &&
-        fileName
-    ) {
+    const defaultFileLabel =
+        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
 
+    const dropArea =
+        document.getElementById(
+            "attachmentDropArea"
+        );
+
+    const dropZone =
+        document.getElementById(
+            "attachmentDropZone"
+        );
+
+    const maxFileSize =
+        5 * 1024 * 1024;
+
+    function resetAttachmentDisplay() {
+
+        if (!fileName) {
+            return;
+        }
+
+        fileName.textContent =
+            defaultFileLabel;
+
+        fileName.classList.remove(
+            "file-selected"
+        );
+    }
+
+    function handleAttachmentSelection() {
+
+        if (
+            !attachment ||
+            !attachment.files.length
+        ) {
+
+            resetAttachmentDisplay();
+            return;
+        }
+
+        const file =
+            attachment.files[0];
+
+        if (file.size > maxFileSize) {
+
+            attachment.value = "";
+            resetAttachmentDisplay();
+
+            alert(
+                "File is too large. Maximum file size is 5MB."
+            );
+
+            return;
+        }
+
+        if (fileName) {
+            fileName.textContent =
+                file.name;
+
+            fileName.classList.add(
+                "file-selected"
+            );
+        }
+    }
+
+    if (attachment) {
         attachment.addEventListener(
             "change",
-            () => {
+            handleAttachmentSelection
+        );
+    }
 
-                if (
-                    !attachment.files.length
-                ) {
+    if (
+        dropArea &&
+        dropZone &&
+        attachment
+    ) {
 
-                    fileName.textContent =
-                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
+        let dragDepth = 0;
 
-                    fileName.classList.remove(
-                        "file-selected"
-                    );
+        function containsFiles(event) {
+            return Boolean(
+                event.dataTransfer &&
+                Array.from(event.dataTransfer.types || []).includes("Files")
+            );
+        }
 
+        dropArea.addEventListener(
+            "dragenter",
+            event => {
+
+                if (!containsFiles(event)) {
                     return;
                 }
 
+                event.preventDefault();
+                dragDepth += 1;
+                dropZone.classList.add("is-dragging");
+            }
+        );
 
-                const file =
-                    attachment.files[0];
+        dropArea.addEventListener(
+            "dragover",
+            event => {
 
+                if (!containsFiles(event)) {
+                    return;
+                }
 
-                const maxSize =
-                    5 * 1024 * 1024;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "copy";
+            }
+        );
 
+        dropArea.addEventListener(
+            "dragleave",
+            event => {
 
-                if (
-                    file.size >
-                    maxSize
-                ) {
+                if (!containsFiles(event)) {
+                    return;
+                }
 
+                event.preventDefault();
+                dragDepth = Math.max(0, dragDepth - 1);
+
+                if (dragDepth === 0) {
+                    dropZone.classList.remove("is-dragging");
+                }
+            }
+        );
+
+        dropArea.addEventListener(
+            "drop",
+            event => {
+
+                if (!containsFiles(event)) {
+                    return;
+                }
+
+                event.preventDefault();
+                dragDepth = 0;
+                dropZone.classList.remove("is-dragging");
+
+                const droppedFiles =
+                    Array.from(event.dataTransfer.files || []);
+
+                if (droppedFiles.length !== 1) {
                     alert(
-                        "File is too large. Maximum file size is 5MB."
+                        "Please drop one attachment at a time. Each ticket supports one attachment."
                     );
-
-
-                    attachment.value =
-                        "";
-
-
-                    fileName.textContent =
-                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-
-                    fileName.classList.remove(
-                        "file-selected"
-                    );
-
-
                     return;
                 }
 
-
-                fileName.textContent =
-                    file.name;
-
-
-                fileName.classList.add(
-                    "file-selected"
+                // Reuse the ordinary file-input path so size and UI handling
+                // stay consistent between clicking and dragging a file.
+                const transfer = new DataTransfer();
+                transfer.items.add(droppedFiles[0]);
+                attachment.files = transfer.files;
+                attachment.dispatchEvent(
+                    new Event("change", { bubbles: true })
                 );
             }
         );
@@ -165,15 +262,7 @@ function setupTicketForm() {
                 }
 
 
-                if (fileName) {
-
-                    fileName.textContent =
-                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-
-                    fileName.classList.remove(
-                        "file-selected"
-                    );
-                }
+                resetAttachmentDisplay();
 
 
                 if (successMessage) {
@@ -322,15 +411,7 @@ function setupTicketForm() {
                 }
 
 
-                if (fileName) {
-
-                    fileName.textContent =
-                        "PNG, JPG, PDF, DOC or TXT — Max 5MB";
-
-                    fileName.classList.remove(
-                        "file-selected"
-                    );
-                }
+                resetAttachmentDisplay();
 
 
                 setTimeout(

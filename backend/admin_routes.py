@@ -1,13 +1,15 @@
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request
 
 from sqlalchemy import func, or_
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from extensions import db
-from models import User, Role, Ticket, AuditLog
+from extensions import db, limiter
+from models import User, Role, Ticket, AuditLog, LoginAttempt
 
 from auth import get_user_from_session, is_admin_reauthenticated
 from audit_utils import create_audit_log, archive_old_audit_logs
@@ -205,6 +207,7 @@ def require_admin_action_password(
     "/dashboard",
     methods=["GET"]
 )
+@limiter.limit("60 per minute", override_defaults=False)
 def dashboard_stats():
 
     user = get_admin_user()
@@ -384,6 +387,7 @@ def list_users():
     "/users",
     methods=["POST"]
 )
+@limiter.limit("10 per minute", override_defaults=False)
 def create_user():
 
     admin = get_admin_user()
@@ -1053,6 +1057,7 @@ def change_user_status(
     "/users/<int:user_id>/reset-password",
     methods=["POST"]
 )
+@limiter.limit("5 per hour", override_defaults=False)
 def reset_password(
     user_id
 ):
@@ -1140,6 +1145,140 @@ def reset_password(
 
 
 # =========================================================
+# LOGIN LOCKOUT MANAGEMENT
+# =========================================================
+
+def _login_lockout_account_labels():
+    """Map known account lockout hashes back to usernames for administrator review."""
+    secret = current_app.config["SECRET_KEY"].encode("utf-8")
+    users = db.session.scalars(
+        db.select(User)
+    ).all()
+
+    labels = {}
+    for user in users:
+        message = f"account:user:{user.id}".encode("utf-8")
+        key_hash = hmac.new(
+            secret,
+            message,
+            hashlib.sha256
+        ).hexdigest()
+        labels[key_hash] = user.username
+
+    return labels
+
+
+@admin_bp.route(
+    "/login-lockouts",
+    methods=["GET"]
+)
+def list_login_lockouts():
+    admin = get_sensitive_admin_user()
+
+    if admin is None:
+        return jsonify({
+            "success": False,
+            "message": "Administrator access required."
+        }), 403
+
+    now = int(datetime.now(timezone.utc).timestamp())
+    account_labels = _login_lockout_account_labels()
+    locked_attempts = db.session.scalars(
+        db.select(LoginAttempt)
+        .where(
+            or_(
+                LoginAttempt.locked_until <= 0,
+                LoginAttempt.locked_until > now
+            )
+        )
+        .order_by(LoginAttempt.last_attempt_at.desc())
+    ).all()
+
+    lockouts = []
+    for attempt in locked_attempts:
+        if attempt.scope == "account":
+            target = account_labels.get(
+                attempt.key_hash,
+                "Unknown username/email identifier"
+            )
+            lockout_type = "Account"
+        else:
+            # The IP itself is intentionally not stored in plaintext.
+            target = "Source IP (address not stored in plaintext)"
+            lockout_type = "IP address"
+
+        lockouts.append({
+            "id": attempt.id,
+            "scope": attempt.scope,
+            "type": lockout_type,
+            "target": target,
+            "failureCount": attempt.failure_count,
+            "lockoutLevel": attempt.lockout_level,
+            "lockedUntil": attempt.locked_until,
+            "lastAttemptAt": attempt.last_attempt_at
+        })
+
+    return jsonify({
+        "success": True,
+        "lockouts": lockouts
+    }), 200
+
+
+@admin_bp.route(
+    "/login-lockouts/<int:lockout_id>/unlock",
+    methods=["POST"]
+)
+def unlock_login_lockout(lockout_id):
+    admin = get_sensitive_admin_user()
+
+    if admin is None:
+        return jsonify({
+            "success": False,
+            "message": "Administrator verification required."
+        }), 403
+
+    data, error = get_request_data()
+    if error is not None:
+        return error
+
+    password_error, password_error_status = require_admin_action_password(
+        admin,
+        data
+    )
+    if password_error is not None:
+        return password_error, password_error_status
+
+    attempt = db.session.get(
+        LoginAttempt,
+        lockout_id
+    )
+
+    if attempt is None or attempt.locked_until is None:
+        return jsonify({
+            "success": False,
+            "message": "Active login lockout not found."
+        }), 404
+
+    scope = attempt.scope
+    db.session.delete(attempt)
+
+    create_audit_log(
+        admin,
+        "Login Lockout Lifted",
+        (
+            f"Administrator '{admin.username}' lifted a "
+            f"{scope} login lockout (record ID {lockout_id})."
+        )
+    )
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Login lockout lifted successfully."
+    }), 200
+
+
+# =========================================================
 # AUDIT LOG HELPERS
 # =========================================================
 
@@ -1147,6 +1286,9 @@ AUDIT_CATEGORY_ACTIONS = {
     "Authentication": {
         "Login Successful",
         "Login Failed",
+        "Login Lockout Triggered",
+        "Login Attempts Blocked",
+        "Login Lockout Lifted",
         "Logout",
         "Password Changed",
         "Admin Reauthentication Successful",
@@ -1216,7 +1358,15 @@ def serialize_audit_log(log):
         "ipAddress": log.ip_address,
         "userAgent": log.user_agent,
         "createdAt": (
-            log.created_at.isoformat()
+            (
+                (
+                    log.created_at.replace(tzinfo=timezone.utc)
+                    if log.created_at.tzinfo is None
+                    else log.created_at.astimezone(timezone.utc)
+                )
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
             if log.created_at
             else None
         )
@@ -1302,6 +1452,7 @@ def group_audit_logs(logs):
     "/audit-logs",
     methods=["GET"]
 )
+@limiter.limit("30 per minute", override_defaults=False)
 def list_audit_logs():
 
     admin = get_sensitive_admin_user()
@@ -1472,6 +1623,7 @@ def list_audit_logs():
     "/audit-logs/export",
     methods=["POST"]
 )
+@limiter.limit("3 per minute; 30 per hour", override_defaults=False)
 def export_audit_logs():
 
     admin = get_sensitive_admin_user()

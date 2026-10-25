@@ -48,7 +48,67 @@ def initialize_database():
         for column in db.inspect(db.engine).get_columns("users")
     }
 
+    login_attempt_columns = {
+        column["name"]
+        for column in db.inspect(db.engine).get_columns("login_attempts")
+    }
+
     with db.engine.begin() as connection:
+
+        # Upgrade existing login-attempt tables for progressive lockout delays.
+        if "lockout_level" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN lockout_level INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+            print("[OK] Added lockout_level column to login_attempts.")
+
+        if "blocked_request_count" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN blocked_request_count INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+            print("[OK] Added blocked_request_count column to login_attempts.")
+
+        if "blocked_audit_start_count" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN blocked_audit_start_count INTEGER NOT NULL DEFAULT 0"
+                )
+            )
+            print("[OK] Added blocked_audit_start_count column to login_attempts.")
+
+        if "blocked_audit_log_id" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN blocked_audit_log_id INTEGER"
+                )
+            )
+            print("[OK] Added blocked_audit_log_id column to login_attempts.")
+
+        if "last_blocked_at" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN last_blocked_at INTEGER"
+                )
+            )
+            print("[OK] Added last_blocked_at column to login_attempts.")
+
+        if "last_block_audit_at" not in login_attempt_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE login_attempts "
+                    "ADD COLUMN last_block_audit_at INTEGER"
+                )
+            )
+            print("[OK] Added last_block_audit_at column to login_attempts.")
 
         # Older versions stored office number and office name separately.
         # Keep the existing office information by folding an old office

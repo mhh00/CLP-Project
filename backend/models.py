@@ -9,7 +9,8 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Float,
-    LargeBinary
+    LargeBinary,
+    UniqueConstraint
 )
 
 from sqlalchemy.orm import (
@@ -104,6 +105,102 @@ class Permission(db.Model):
         "Role",
         secondary=role_permissions,
         back_populates="permissions"
+    )
+
+
+# =========================================================
+# LOGIN RATE LIMITING / LOCKOUT
+# =========================================================
+
+class LoginAttempt(db.Model):
+
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    # "account" tracks a canonical user or normalized unknown identifier;
+    # "ip" tracks failed attempts from the source address.
+    scope: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False
+    )
+
+    # HMAC of the key, rather than storing the submitted identifier/IP.
+    key_hash: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False
+    )
+
+    failure_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    # Number of lockouts previously imposed for this account/IP key.
+    # It survives successful logins and lockout expiry to support escalation.
+    lockout_level: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    # Blocked requests are counted on the existing bucket and summarized into
+    # audit events periodically, instead of creating one audit row per request.
+    blocked_request_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    # Total counter at the start of the current aggregate audit event.
+    blocked_audit_start_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    last_blocked_at: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    last_block_audit_at: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    # Audit row whose details are updated during the current summary interval.
+    blocked_audit_log_id: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    # Unix timestamps avoid SQLite's timezone-naive DateTime behavior.
+    window_started_at: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False
+    )
+
+    locked_until: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    last_attempt_at: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        index=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "scope",
+            "key_hash",
+            name="uq_login_attempt_scope_key"
+        ),
     )
 
 

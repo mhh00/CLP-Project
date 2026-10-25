@@ -1,4 +1,6 @@
 import os
+import hmac
+import secrets
 
 from datetime import timedelta
 from pathlib import Path
@@ -13,9 +15,11 @@ from flask import (
     jsonify
 )
 
-from extensions import db
+from extensions import db, limiter
 
+from flask_limiter.errors import RateLimitExceeded
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 def ensure_ai_model():
@@ -70,6 +74,15 @@ def create_app():
         "SQLALCHEMY_TRACK_MODIFICATIONS"
     ] = False
 
+    # Shared rate-limit state is mandatory in multi-worker/production setups.
+    # The in-memory backend is only a local-development fallback.
+    app.config["RATELIMIT_STORAGE_URI"] = os.environ.get(
+        "RATELIMIT_STORAGE_URI",
+        "memory://"
+    )
+    app.config["RATELIMIT_HEADERS_ENABLED"] = True
+    app.config["RATELIMIT_SWALLOW_ERRORS"] = False
+
 
     # =====================================================
     # SESSION SECURITY
@@ -99,8 +112,6 @@ def create_app():
             )
 
         else:
-
-            import secrets
 
             secret_key = (
                 secrets.token_urlsafe(64)
@@ -157,6 +168,38 @@ def create_app():
     db.init_app(
         app
     )
+
+    limiter.init_app(app)
+
+    if app.config["RATELIMIT_STORAGE_URI"].startswith("memory://"):
+        app.logger.warning(
+            "Rate limiting is using in-memory storage. This is only suitable "
+            "for local, single-process development; use Redis for deployment."
+        )
+
+    # Trust forwarded client information only when an explicitly configured,
+    # trusted reverse proxy sits in front of this application. The proxy must
+    # overwrite forwarded headers and direct access to the app must be blocked.
+    try:
+        trusted_proxy_count = int(
+            os.environ.get("TRUSTED_PROXY_COUNT", "0")
+        )
+    except ValueError as error:
+        raise RuntimeError(
+            "TRUSTED_PROXY_COUNT must be a non-negative integer."
+        ) from error
+
+    if trusted_proxy_count < 0:
+        raise RuntimeError(
+            "TRUSTED_PROXY_COUNT must be a non-negative integer."
+        )
+
+    if trusted_proxy_count:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=trusted_proxy_count,
+            x_proto=trusted_proxy_count
+        )
 
     with app.app_context():
 
@@ -352,6 +395,55 @@ def create_app():
 
 
     # =====================================================
+    # CSRF PROTECTION FOR STATE-CHANGING API REQUESTS
+    # =====================================================
+
+    @app.before_request
+    def enforce_api_csrf():
+        safe_methods = {"GET", "HEAD", "OPTIONS", "TRACE"}
+
+        if (
+            not request.path.startswith("/api/")
+            or request.method in safe_methods
+        ):
+            return None
+
+        expected_token = session.get("_csrf_token")
+        supplied_token = request.headers.get("X-CSRF-Token", "")
+
+        if (
+            not expected_token
+            or not supplied_token
+            or not hmac.compare_digest(str(expected_token), supplied_token)
+        ):
+            response = jsonify({
+                "success": False,
+                "code": "CSRF_TOKEN_INVALID",
+                "message": (
+                    "The request security token is missing or expired. "
+                    "Please retry the action; refresh the page if the problem continues."
+                )
+            })
+            response.status_code = 400
+            response.headers["Cache-Control"] = "no-store"
+            return response
+
+
+    @app.route("/api/csrf-token", methods=["GET"])
+    def issue_csrf_token():
+        token = session.get("_csrf_token")
+
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["_csrf_token"] = token
+
+        response = jsonify({"csrfToken": token})
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        return response
+
+
+    # =====================================================
     # AUTHENTICATION
     # =====================================================
 
@@ -395,6 +487,27 @@ def create_app():
 
 
     # =====================================================
+    # RATE LIMIT RESPONSE
+    # =====================================================
+
+    @app.errorhandler(RateLimitExceeded)
+    def handle_rate_limit_exceeded(error):
+        # Do not write an audit/database row per rejected request: under a flood,
+        # that would turn the protection mechanism into another resource sink.
+        response = jsonify({
+            "success": False,
+            "code": "RATE_LIMITED",
+            "message": "Too many requests. Please slow down and try again shortly."
+        })
+        response.status_code = 429
+        # Endpoint limits have different windows; one minute is a conservative
+        # retry hint for this generic application-level limiter response.
+        response.headers["Retry-After"] = "60"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+
+    # =====================================================
     # FILE UPLOAD ERROR HANDLER
     # =====================================================
 
@@ -431,7 +544,7 @@ if __name__ == "__main__":
 
 
     app.run(
-        host="0.0.0.0",
+        host=os.environ.get("FLASK_HOST", "127.0.0.1"),
         port=5000,
         debug=debug_mode
     )
