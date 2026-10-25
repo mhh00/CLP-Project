@@ -44,7 +44,6 @@ node ai/test_ai_panel.js                   # AI panel logic (fast, fake DOM)
 python ai/ui_browser_test.py               # real page + real server in a simulated browser (needs Node + npm)
 python -m unittest ai.test_import_labeled -v   # importer
 python ai/progress_check.py                # where am I? (add --run-gates)
-python ai/test_severity_rules.py
 ```
 Retrain after installing/upgrading scikit-learn: a pickled model is tied to the library version.
 The Docker image trains its own model at build time.
