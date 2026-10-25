@@ -100,3 +100,10 @@ After starting Compose:
 8. Confirm a normal homepage request returns 200 after a short quiet period and that normal office workloads do not trigger limits too often. Tune limits using observed legitimate traffic.
 
 No public-Internet DDoS simulation or runtime load test has been performed as part of these code changes.
+
+
+## HTTPS and non-root production deployment
+
+The default `compose.yaml` configuration is for local testing on `http://localhost:8080`; it intentionally leaves `SESSION_COOKIE_SECURE=false` so browser sessions work over local HTTP. For HTTPS deployment, use `compose.production.yaml` and follow [Production Deployment](PRODUCTION-DEPLOYMENT.md). The production override sets `SESSION_COOKIE_SECURE=true`, replaces the HTTP-only Nginx configuration with a TLS-enabled configuration, and publishes ports 80/443 when configured through `.env.production`.
+
+The Flask/Gunicorn container runs as UID/GID 10001, drops Linux capabilities, and enables `no-new-privileges`. Existing named volumes created by older root-running images may need a one-time ownership repair before upgrading; the documented command changes ownership without deleting the SQLite database or generated secret key.
