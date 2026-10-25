@@ -78,8 +78,10 @@ class FileSignatureValidationTests(unittest.TestCase):
         self.assertTrue(has_valid_file_signature("pdf", valid_pdf))
         self.assertFalse(has_valid_file_signature("pdf", b"<html>%%EOF</html>"))
 
-    def test_txt_must_be_utf8_text_not_binary(self):
+    def test_txt_accepts_common_encodings_and_rejects_binary(self):
         self.assertTrue(has_valid_file_signature("txt", b"Outlook cannot open my mailbox.\n"))
+        self.assertTrue(has_valid_file_signature("txt", "Windows text".encode("utf-16")))
+        self.assertTrue(has_valid_file_signature("txt", "Legacy caf\xe9".encode("cp1252")))
         self.assertFalse(has_valid_file_signature("txt", b"hello\x00world"))
         self.assertFalse(has_valid_file_signature("txt", b"\xff\xfe\xfa"))
 
