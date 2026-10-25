@@ -21,6 +21,7 @@ from flask import (
 from sqlalchemy import select, or_
 
 from werkzeug.utils import secure_filename
+from file_validation import has_valid_file_signature
 
 from extensions import db, limiter
 
@@ -592,6 +593,13 @@ def process_uploaded_file(file):
 
         raise ValueError(
             "The uploaded file is empty."
+        )
+
+
+    if not has_valid_file_signature(extension, file_data):
+
+        raise ValueError(
+            "File contents do not match the selected file type."
         )
 
 
