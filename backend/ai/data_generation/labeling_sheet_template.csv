@@ -1,4 +1,0 @@
-scenario,title,description,label,label2,notes
-EX-001,EXAMPLE delete this row,"Replace these three example rows with the tickets the AI generated for you.",Low,,columns: scenario and notes are optional; label is required
-EX-002,EXAMPLE second row,"Label must be exactly Low, Medium, High or Critical (any capitalisation).",Medium,,leave label2 empty unless a second person labels it
-EX-003,EXAMPLE third row,"Tickets about the same situation should share the same scenario value so they stay on one side of the train/test split.",High,,

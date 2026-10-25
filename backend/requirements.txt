@@ -1,9 +1,0 @@
-Flask
-Flask-Limiter[redis]>=4.1,<5
-Flask-SQLAlchemy
-scikit-learn
-pandas
-joblib
-numpy
-scipy
-gunicorn>=23,<24
