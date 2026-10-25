@@ -6,15 +6,13 @@ namespace SecureITHelpdesk.Desktop;
 internal sealed class MainForm : Form
 {
     private readonly AppSettings _settings = AppSettings.Load();
-    private readonly TextBox _urlBox = new();
-    private readonly Button _connectButton = new();
-    private readonly Button _backButton = new();
-    private readonly Button _reloadButton = new();
-    private readonly Label _statusLabel = new();
+    private readonly Button _settingsButton = new();
     private readonly Panel _contentPanel = new();
-    private readonly Label _emptyTitle = new();
-    private readonly Label _emptyBody = new();
+    private readonly Panel _welcomePanel = new();
+    private readonly Label _welcomeTitle = new();
+    private readonly Label _welcomeText = new();
     private readonly WebView2 _browser = new();
+    private readonly ToolTip _toolTip = new();
     private readonly List<BrowserPopupForm> _popups = [];
     private CoreWebView2Environment? _environment;
     private Uri? _trustedOrigin;
@@ -26,7 +24,7 @@ internal sealed class MainForm : Form
         MinimumSize = new Size(850, 600);
         Size = new Size(1280, 820);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(245, 247, 251);
+        BackColor = Color.White;
 
         BuildLayout();
         Shown += MainForm_Shown;
@@ -43,104 +41,97 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             BackColor = Color.White,
             Margin = Padding.Empty,
             Padding = Padding.Empty
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         Controls.Add(root);
 
-        var toolbar = new TableLayoutPanel
+        // A narrow edge bar contains only Settings. The server URL is never
+        // displayed in the main window or status text.
+        var edgeBar = new Panel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 5,
-            RowCount = 1,
-            Padding = new Padding(12, 12, 12, 10),
-            BackColor = Color.FromArgb(248, 250, 252)
+            BackColor = Color.FromArgb(248, 250, 252),
+            Padding = new Padding(4, 3, 8, 3)
         };
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 8));
-        root.Controls.Add(toolbar, 0, 0);
-
-        _backButton.Text = "←";
-        _backButton.Font = new Font("Segoe UI", 13, FontStyle.Regular);
-        _backButton.Dock = DockStyle.Fill;
-        _backButton.Enabled = false;
-        _backButton.Click += (_, _) =>
+        edgeBar.Paint += (_, e) =>
         {
-            if (_browser.CoreWebView2?.CanGoBack == true) _browser.CoreWebView2.GoBack();
+            using var pen = new Pen(Color.FromArgb(226, 232, 240));
+            e.Graphics.DrawLine(pen, 0, edgeBar.Height - 1, edgeBar.Width, edgeBar.Height - 1);
         };
-        toolbar.Controls.Add(_backButton, 0, 0);
+        root.Controls.Add(edgeBar, 0, 0);
 
-        _reloadButton.Text = "↻";
-        _reloadButton.Font = new Font("Segoe UI", 13, FontStyle.Regular);
-        _reloadButton.Dock = DockStyle.Fill;
-        _reloadButton.Click += (_, _) => _browser.CoreWebView2?.Reload();
-        toolbar.Controls.Add(_reloadButton, 1, 0);
-
-        _urlBox.Dock = DockStyle.Fill;
-        _urlBox.Font = new Font("Segoe UI", 10);
-        _urlBox.Margin = new Padding(8, 3, 8, 3);
-        _urlBox.PlaceholderText = "http://192.168.1.50 or http://helpdesk.intranet";
-        _urlBox.Text = _settings.HelpdeskUrl ?? string.Empty;
-        _urlBox.AccessibleName = "Secure IT Helpdesk server URL or internal DNS name";
-        _urlBox.KeyDown += async (_, e) =>
+        _settingsButton.Text = "⚙";
+        _settingsButton.AccessibleName = "Helpdesk settings";
+        _settingsButton.AccessibleDescription = "Edit the saved helpdesk server address";
+        _settingsButton.Font = new Font("Segoe UI Symbol", 13, FontStyle.Regular);
+        _settingsButton.Size = new Size(38, 34);
+        _settingsButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _settingsButton.Location = new Point(edgeBar.ClientSize.Width - _settingsButton.Width - 2, 2);
+        _settingsButton.FlatStyle = FlatStyle.Flat;
+        _settingsButton.FlatAppearance.BorderSize = 0;
+        _settingsButton.BackColor = Color.FromArgb(248, 250, 252);
+        _settingsButton.ForeColor = Color.FromArgb(51, 65, 85);
+        _settingsButton.Cursor = Cursors.Hand;
+        _settingsButton.Click += async (_, _) => await OpenSettingsAsync();
+        edgeBar.Controls.Add(_settingsButton);
+        edgeBar.Resize += (_, _) =>
         {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.SuppressKeyPress = true;
-                await ConnectAsync();
-            }
+            _settingsButton.Location = new Point(edgeBar.ClientSize.Width - _settingsButton.Width - 2, 2);
         };
-        toolbar.Controls.Add(_urlBox, 2, 0);
-
-        _connectButton.Text = "Connect";
-        _connectButton.Font = new Font("Segoe UI", 10, FontStyle.Bold);
-        _connectButton.BackColor = Color.FromArgb(37, 99, 235);
-        _connectButton.ForeColor = Color.White;
-        _connectButton.FlatStyle = FlatStyle.Flat;
-        _connectButton.FlatAppearance.BorderSize = 0;
-        _connectButton.Dock = DockStyle.Fill;
-        _connectButton.Click += async (_, _) => await ConnectAsync();
-        toolbar.Controls.Add(_connectButton, 3, 0);
+        _toolTip.SetToolTip(_settingsButton, "Settings");
 
         _contentPanel.Dock = DockStyle.Fill;
         _contentPanel.BackColor = Color.White;
         root.Controls.Add(_contentPanel, 0, 1);
 
-        _emptyTitle.Text = "Secure IT Helpdesk";
-        _emptyTitle.Font = new Font("Segoe UI", 22, FontStyle.Bold);
-        _emptyTitle.ForeColor = Color.FromArgb(15, 23, 42);
-        _emptyTitle.AutoSize = true;
-        _emptyTitle.Location = new Point(40, 45);
-        _contentPanel.Controls.Add(_emptyTitle);
-
-        _emptyBody.Text = "Enter your helpdesk server URL or internal DNS name above, then select Connect.\r\n\r\nFor safety, public websites and pages outside the configured helpdesk are blocked.";
-        _emptyBody.Font = new Font("Segoe UI", 11);
-        _emptyBody.ForeColor = Color.FromArgb(71, 85, 105);
-        _emptyBody.AutoSize = true;
-        _emptyBody.MaximumSize = new Size(800, 100);
-        _emptyBody.Location = new Point(43, 100);
-        _contentPanel.Controls.Add(_emptyBody);
-
         _browser.Dock = DockStyle.Fill;
         _browser.Visible = false;
         _contentPanel.Controls.Add(_browser);
 
-        _statusLabel.Text = "Not connected";
-        _statusLabel.Dock = DockStyle.Fill;
-        _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
-        _statusLabel.Padding = new Padding(12, 0, 0, 0);
-        _statusLabel.Font = new Font("Segoe UI", 8.5f);
-        _statusLabel.ForeColor = Color.FromArgb(71, 85, 105);
-        _statusLabel.BackColor = Color.FromArgb(248, 250, 252);
-        root.Controls.Add(_statusLabel, 0, 2);
+        _welcomePanel.Dock = DockStyle.Fill;
+        _welcomePanel.BackColor = Color.White;
+        _contentPanel.Controls.Add(_welcomePanel);
+
+        _welcomeTitle.Text = "Secure IT Helpdesk";
+        _welcomeTitle.Font = new Font("Segoe UI", 24, FontStyle.Bold);
+        _welcomeTitle.ForeColor = Color.FromArgb(15, 23, 42);
+        _welcomeTitle.AutoSize = true;
+        _welcomeTitle.Anchor = AnchorStyles.None;
+        _welcomeText.Text = "To connect, open Settings using the gear icon in the top-right corner.\r\nYour server address will be saved on this Windows account.";
+        _welcomeText.Font = new Font("Segoe UI", 11);
+        _welcomeText.ForeColor = Color.FromArgb(71, 85, 105);
+        _welcomeText.AutoSize = true;
+        _welcomeText.MaximumSize = new Size(720, 100);
+
+        var welcomeLayout = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.White,
+            Anchor = AnchorStyles.None,
+            Padding = new Padding(24)
+        };
+        welcomeLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        welcomeLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _welcomeTitle.Margin = new Padding(0, 0, 0, 16);
+        _welcomeText.Margin = Padding.Empty;
+        welcomeLayout.Controls.Add(_welcomeTitle, 0, 0);
+        welcomeLayout.Controls.Add(_welcomeText, 0, 1);
+        _welcomePanel.Controls.Add(welcomeLayout);
+        _welcomePanel.Resize += (_, _) =>
+        {
+            welcomeLayout.Location = new Point(
+                Math.Max(16, (_welcomePanel.ClientSize.Width - welcomeLayout.PreferredSize.Width) / 2),
+                Math.Max(16, (_welcomePanel.ClientSize.Height - welcomeLayout.PreferredSize.Height) / 2));
+        };
+        welcomeLayout.Location = new Point(40, 40);
     }
 
     private async void MainForm_Shown(object? sender, EventArgs e)
@@ -157,22 +148,24 @@ internal sealed class MainForm : Form
             _browser.CoreWebView2.NavigationStarting += MainNavigationStarting;
             _browser.CoreWebView2.NavigationCompleted += (_, args) =>
             {
-                _backButton.Enabled = _browser.CoreWebView2.CanGoBack;
-                if (args.IsSuccess) SetStatus("Connected to " + _trustedOrigin?.GetLeftPart(UriPartial.Authority));
-                else SetStatus("The helpdesk page did not finish loading. Check the server connection.");
+                if (!args.IsSuccess && _trustedOrigin is not null)
+                {
+                    MessageBox.Show(this,
+                        "The helpdesk page could not finish loading. Check that the server is running and reachable.",
+                        "Secure IT Helpdesk", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             };
             _browser.CoreWebView2.NewWindowRequested += MainNewWindowRequested;
             _browser.CoreWebView2.DownloadStarting += DownloadStarting;
 
             if (!string.IsNullOrWhiteSpace(_settings.HelpdeskUrl))
-                await ConnectAsync();
+                await RestoreSavedServerAsync();
         }
         catch (Exception ex)
         {
             MessageBox.Show(this,
                 "The embedded browser could not start. Make sure the Microsoft Edge WebView2 Runtime is installed.\r\n\r\nDetails: " + ex.Message,
                 "Secure IT Helpdesk", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            SetStatus("WebView2 is unavailable");
         }
     }
 
@@ -182,56 +175,61 @@ internal sealed class MainForm : Form
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
-        // Keep JavaScript enabled; the existing helpdesk relies on it for login, CSRF and ticket actions.
+        // JavaScript remains enabled because the existing helpdesk requires it for login, CSRF and ticket actions.
     }
 
-    private async Task ConnectAsync()
+    private async Task RestoreSavedServerAsync()
     {
-        if (_isConnecting) return;
+        if (_isConnecting || _environment is null) return;
         _isConnecting = true;
-        _connectButton.Enabled = false;
-        string candidate = _urlBox.Text;
-        SetStatus("Checking server address and helpdesk identity…");
-
         try
         {
-            Uri origin = await UrlPolicy.ValidateAndNormalizeAsync(candidate);
+            Uri origin = await UrlPolicy.ValidateAndNormalizeAsync(_settings.HelpdeskUrl!);
             await UrlPolicy.VerifyHelpdeskPageAsync(origin);
-
-            if (_trustedOrigin is not null && !_trustedOrigin.Equals(origin))
-            {
-                DialogResult choice = MessageBox.Show(this,
-                    "This changes the configured helpdesk server to:\r\n" + origin.GetLeftPart(UriPartial.Authority) +
-                    "\r\n\r\nOnly private/local addresses that identify as Secure IT Helpdesk are accepted. Continue?",
-                    "Change helpdesk server", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-                if (choice != DialogResult.Yes)
-                {
-                    _urlBox.Text = _trustedOrigin.GetLeftPart(UriPartial.Authority);
-                    SetStatus("Server change cancelled");
-                    return;
-                }
-            }
-
             _trustedOrigin = origin;
-            _settings.HelpdeskUrl = origin.GetLeftPart(UriPartial.Authority);
-            _settings.Save();
-            _urlBox.Text = _settings.HelpdeskUrl;
-            _emptyTitle.Visible = false;
-            _emptyBody.Visible = false;
-            _browser.Visible = true;
-            _browser.CoreWebView2.Navigate(origin.AbsoluteUri);
-            SetStatus("Verified helpdesk server: " + origin.GetLeftPart(UriPartial.Authority));
+            NavigateToHelpdesk();
         }
-        catch (Exception ex)
+        catch
         {
-            SetStatus("Connection blocked or failed");
-            MessageBox.Show(this, ex.Message, "Cannot connect to this helpdesk", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            // Don't echo the configured URL in the error. The user can edit it in Settings.
+            MessageBox.Show(this,
+                "The saved helpdesk server could not be verified or reached. Open Settings to check or change the server address.",
+                "Cannot reconnect to helpdesk", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally
         {
             _isConnecting = false;
-            _connectButton.Enabled = true;
         }
+    }
+
+    private async Task OpenSettingsAsync()
+    {
+        if (_isConnecting) return;
+        using var dialog = new SettingsDialog(_settings.HelpdeskUrl);
+        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedOrigin is null)
+            return;
+
+        Uri nextOrigin = dialog.SelectedOrigin;
+        if (_trustedOrigin is not null && !_trustedOrigin.Equals(nextOrigin))
+        {
+            DialogResult confirmation = MessageBox.Show(this,
+                "Change the configured helpdesk server?\r\n\r\nOnly verified private/local helpdesk addresses can be saved.",
+                "Change helpdesk server", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (confirmation != DialogResult.Yes) return;
+        }
+
+        _settings.HelpdeskUrl = nextOrigin.GetLeftPart(UriPartial.Authority);
+        _settings.Save();
+        _trustedOrigin = nextOrigin;
+        NavigateToHelpdesk();
+    }
+
+    private void NavigateToHelpdesk()
+    {
+        if (_trustedOrigin is null || _browser.CoreWebView2 is null) return;
+        _welcomePanel.Visible = false;
+        _browser.Visible = true;
+        _browser.CoreWebView2.Navigate(_trustedOrigin.AbsoluteUri);
     }
 
     private void MainNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -239,20 +237,18 @@ internal sealed class MainForm : Form
         if (_trustedOrigin is null || !UrlPolicy.IsSameOrigin(_trustedOrigin, e.Uri))
         {
             e.Cancel = true;
-            SetStatus("Blocked navigation outside the configured helpdesk");
             return;
         }
-        SetStatus("Loading helpdesk…");
     }
 
     private async void MainNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
     {
-        // Existing ticket details use window.open() to preview attachments.
-        // Same-origin pop-ups are allowed in a controlled app window; other sites are blocked.
-        if (_trustedOrigin is null || !UrlPolicy.IsSameOrigin(_trustedOrigin, e.Uri))
+        // The existing ticket details use window.open() for attachment previews.
+        // Same-origin previews use a separate, restricted app window; external popups are blocked.
+        if (_trustedOrigin is null || _environment is null
+            || !UrlPolicy.IsSameOrigin(_trustedOrigin, e.Uri))
         {
             e.Handled = true;
-            SetStatus("Blocked a pop-up outside the configured helpdesk");
             return;
         }
 
@@ -261,7 +257,7 @@ internal sealed class MainForm : Form
         try
         {
             deferral = e.GetDeferral();
-            popup = new BrowserPopupForm(_trustedOrigin, _environment!);
+            popup = new BrowserPopupForm(_trustedOrigin, _environment);
             await popup.InitializeAsync();
             e.NewWindow = popup.Browser.CoreWebView2;
             e.Handled = true;
@@ -273,7 +269,6 @@ internal sealed class MainForm : Form
         {
             popup?.Dispose();
             e.Handled = true;
-            SetStatus("Could not open the attachment preview");
             MessageBox.Show(this, "The attachment preview window could not be opened.\r\n\r\n" + ex.Message,
                 "Attachment preview", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
@@ -327,15 +322,5 @@ internal sealed class MainForm : Form
     {
         string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         return Directory.Exists(downloads) ? downloads : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    }
-
-    private void SetStatus(string message)
-    {
-        if (InvokeRequired)
-        {
-            BeginInvoke(new Action(() => SetStatus(message)));
-            return;
-        }
-        _statusLabel.Text = message;
     }
 }
