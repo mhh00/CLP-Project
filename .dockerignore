@@ -33,5 +33,5 @@ Thumbs.db
 # Documentation / temporary files
 *.log
 
-# TLS certificates and private keys must never be copied into the image.
+# Keep private deployment key material out of the image build context.
 certs/
