@@ -8,9 +8,22 @@ The default `compose.yaml` remains a local-development stack at `http://localhos
 - The Flask/Gunicorn process runs as UID/GID `10001:10001`, drops Linux capabilities, and has `no-new-privileges` enabled.
 - Redis and the application stay private to the Compose network. Only the Nginx ports are published.
 
+
+
+## Deployment target: internal LAN
+
+This setup is intended for staff devices on a private office LAN, not direct public-Internet access.
+
+1. Give the host a **fixed or DHCP-reserved LAN IPv4 address** (example `192.168.1.50`).
+2. Create an internal DNS record for a name such as `helpdesk.intranet.example.com` that resolves to that LAN address. Replace the example with a name managed by your organization. Prefer a name under a domain the organization controls; avoid relying on `.local`, which can conflict with multicast DNS.
+3. Obtain a certificate whose subject alternative name matches that exact hostname. A certificate from the organization's internal CA is suitable when the CA root certificate is installed in the trusted root store on every staff device. Another option is a publicly trusted certificate for a domain the organization owns, using DNS-based validation while the service itself remains private.
+4. Configure the host firewall to allow inbound TCP ports 80 and 443 **only from the trusted LAN subnet(s)**. Do not forward these ports from the Internet at the router. No public CDN/WAF is required solely for this private-LAN deployment; perimeter firewalling and network segmentation still matter.
+
+Do not tell staff to browse by IP address unless the TLS certificate also includes that IP address as a subject alternative name. Use the internal DNS name so the URL and certificate match.
+
 ## 1. Prepare environment and certificates
 
-Copy the template to a root-level file that is ignored by Git:
+Copy the template to a root-level file that is ignored by Git, then replace the sample LAN IP and secret with your actual values:
 
 ```powershell
 Copy-Item deploy/production.env.example .env.production
@@ -20,8 +33,8 @@ python -c "import secrets; print(secrets.token_urlsafe(64))"
 Edit `.env.production`: replace `SECRET_KEY` with the generated random value, and retain these port mappings for a normal public server:
 
 ```dotenv
-NGINX_HTTP_PORT_MAPPING=80:80
-NGINX_HTTPS_PORT_MAPPING=443:443
+NGINX_HTTP_PORT_MAPPING=192.168.1.50:80:80
+NGINX_HTTPS_PORT_MAPPING=192.168.1.50:443:443
 ```
 
 Obtain a valid TLS certificate for the domain from a trusted certificate authority (for example, Let's Encrypt). Do not use a self-signed certificate for a public service. Create the `certs` directory and place the certificate chain and private key at exactly:
@@ -29,7 +42,7 @@ Obtain a valid TLS certificate for the domain from a trusted certificate authori
 - `certs/fullchain.pem`
 - `certs/privkey.pem`
 
-Edit `deploy/nginx-https.conf` and replace every occurrence of `YOUR_DOMAIN.example` with the exact domain included in the certificate. The HTTP server always redirects to that configured domain. Keep `certs/` and `.env.production` out of Git; these files are ignored by the repository.
+Edit `deploy/nginx-https.conf` and replace every occurrence of `YOUR_DOMAIN.example` with the exact domain included in the certificate. The HTTP server always redirects to that configured internal hostname. Port publishing is bound to the example LAN address by default; replace it with the actual fixed/reserved LAN address. Keep `certs/` and `.env.production` out of Git; these files are ignored by the repository.
 
 Certificate issuance and renewal are intentionally managed outside this Compose file. After renewing the certificate files, recreate/reload Nginx so it loads the renewed certificate. Keep the private key readable by the Nginx container but inaccessible to unrelated host users.
 
@@ -87,3 +100,10 @@ Finally, manually test Employee login, ticket submission with an attachment, IT 
 - Run the production app behind Nginx/HTTPS. Do not publish port 5000 or expose Gunicorn directly to the Internet.
 - The image trains and ships the AI model at build time. The only application directories intentionally made writable to the non-root runtime user are the persistent instance directory and the generated AI model directory.
 - The container has a non-root user and reduced Linux capabilities, but the Docker host, certificate management, backups, and server firewall still need normal operational protection.
+
+
+## LAN-specific network verification
+
+From a different staff device on the same trusted LAN, open `https://YOUR_DOMAIN.example` after replacing the placeholder with your internal DNS name. Confirm DNS resolves to the host's LAN IP, the browser reports a trusted certificate without warnings, and the HTTP URL redirects to HTTPS. Verify a device outside the permitted LAN cannot reach ports 80/443, and check that no router port forwarding exposes the service publicly.
+
+The production config enables HSTS for one year. Enable that only after HTTPS and certificate renewal are working reliably on the selected internal hostname, because browsers remember the HTTPS-only policy for that host.
