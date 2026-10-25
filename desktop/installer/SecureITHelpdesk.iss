@@ -208,7 +208,6 @@ begin
     if not NormalizeWebsiteUrl(WebsiteUrlEdit.Text, NormalizedWebsiteUrl, ErrorMessage) then
     begin
       MsgBox(ErrorMessage, mbError, MB_OK);
-      WebsiteUrlEdit.SetFocus;
       Result := False;
     end;
   end;
