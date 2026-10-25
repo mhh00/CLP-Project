@@ -44,6 +44,40 @@ def assert_loopback(base_url):
         )
 
 
+
+
+def check_security_headers(headers, context):
+    """Validate browser security headers on normal and Nginx error responses."""
+    ok = True
+    if headers.get("X-Frame-Options", "").lower() != "deny":
+        print(f"FAIL: {context} missing X-Frame-Options: DENY.")
+        ok = False
+    if headers.get("X-Content-Type-Options", "").lower() != "nosniff":
+        print(f"FAIL: {context} missing X-Content-Type-Options: nosniff.")
+        ok = False
+
+    csp = headers.get("Content-Security-Policy", "")
+    script_directive = ""
+    for directive in csp.split(";"):
+        directive = directive.strip()
+        if directive.startswith("script-src "):
+            script_directive = directive
+            break
+
+    if (
+        "default-src 'self'" not in csp
+        or "frame-ancestors 'none'" not in csp
+        or not script_directive
+        or "'unsafe-inline'" in script_directive
+    ):
+        print(f"FAIL: {context} has a missing or weak Content-Security-Policy.")
+        ok = False
+
+    if ok:
+        print(f"PASS: {context} includes X-Frame-Options, nosniff, and CSP.")
+    return ok
+
+
 def test_rate_limit_and_recovery(base_url):
     url = base_url.rstrip("/") + "/"
     time.sleep(6)
@@ -54,7 +88,7 @@ def test_rate_limit_and_recovery(base_url):
 
     def one_request(_):
         status, headers, body = http_request(url, timeout=5)
-        return status, headers.get("Content-Type", ""), headers.get("Retry-After", ""), body
+        return status, headers.get("Content-Type", ""), headers.get("Retry-After", ""), body, headers
 
     import concurrent.futures
     with concurrent.futures.ThreadPoolExecutor(max_workers=40) as pool:
@@ -77,6 +111,8 @@ def test_rate_limit_and_recovery(base_url):
             f"Content-Type={sample[1]!r}, Retry-After={sample[2]!r},",
             sample[3].decode("utf-8", errors="replace")
         )
+        if not check_security_headers(sample[4], "Nginx-generated 429"):
+            ok = False
         if not sample[1].lower().startswith("application/json"):
             print("FAIL: Nginx-generated 429 response is not JSON.")
             ok = False
@@ -122,6 +158,8 @@ def test_request_size_limit(base_url):
         response_body[:100].decode("utf-8", errors="replace")
     )
     passed = status == 413
+    if not check_security_headers(headers, "Nginx-generated 413"):
+        passed = False
     if not headers.get("Content-Type", "").lower().startswith("application/json"):
         print("FAIL: Nginx 413 response should be JSON for frontend compatibility.")
         passed = False
