@@ -151,10 +151,6 @@ def create_app():
     ] = "Lax"
 
 
-    app.config[
-        "SESSION_COOKIE_SECURE"
-    ] = False
-
 
     app.config[
         "SESSION_COOKIE_NAME"

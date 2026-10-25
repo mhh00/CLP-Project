@@ -32,3 +32,6 @@ Thumbs.db
 
 # Documentation / temporary files
 *.log
+
+# Keep private deployment key material out of the image build context.
+certs/

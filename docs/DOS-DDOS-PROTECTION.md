@@ -30,7 +30,7 @@ For a production deployment, set a strong random `SECRET_KEY` in your environmen
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-Do not commit secrets. Keep the origin inaccessible directly from the Internet and terminate HTTPS at a trusted reverse proxy or DDoS-protection service.
+Do not commit secrets. For a controlled LAN trial, bind Nginx to the intended server LAN address, restrict inbound access with the host firewall, and do not configure public router port forwarding. This deployment uses HTTP, so traffic between staff devices and the server is not encrypted; do not use it for sensitive real employee data unless the organisation approves the risk.
 
 ## Important DDoS boundary
 
@@ -38,7 +38,7 @@ Per-IP controls work well for noisy clients and many HTTP floods, but attackers 
 
 For an Internet-facing deployment, put the origin behind a managed DDoS-protection/CDN/WAF service (for example Cloudflare), enable its network- and HTTP-layer DDoS protections, and prevent direct access to the origin. If that service sits in front of Nginx, configure Nginx's real-IP handling using only that provider's published/trusted proxy ranges and keep edge rate limits enabled. **Do not trust arbitrary `X-Forwarded-For` headers** or set `TRUSTED_PROXY_COUNT` to an arbitrary number; incorrect proxy trust lets clients spoof IP addresses and bypass per-IP controls.
 
-The supplied Compose mapping binds Nginx to loopback on port 8080 by default, so it is suitable for local evaluation or as an origin behind a local TLS/edge proxy. It is not by itself a publicly reachable, TLS-enabled production deployment.
+The supplied Compose mapping binds Nginx to loopback on port 8080 by default for local evaluation. For a controlled LAN trial, set `NGINX_HTTP_PORT_MAPPING` to the server's reserved LAN IP and port 80, restrict access with the host firewall, and do not expose the service to the public Internet. HTTP provides no transport encryption.
 
 ## Verified local test interpretation
 
@@ -100,3 +100,14 @@ After starting Compose:
 8. Confirm a normal homepage request returns 200 after a short quiet period and that normal office workloads do not trigger limits too often. Tune limits using observed legitimate traffic.
 
 No public-Internet DDoS simulation or runtime load test has been performed as part of these code changes.
+
+
+## Non-root LAN deployment
+
+The `compose.yaml` stack runs Nginx in front of Gunicorn, keeps the application and Redis ports private to the Compose network, and runs the Flask/Gunicorn container as UID/GID 10001 with Linux capabilities dropped and `no-new-privileges` enabled.
+
+For a controlled LAN trial, set `NGINX_HTTP_PORT_MAPPING` to the server's reserved LAN IP and port 80, and configure the host firewall to allow only trusted LAN devices. Do not configure public router port forwarding.
+
+Session cookies retain the `HttpOnly` and `SameSite=Lax` attributes. This HTTP-only configuration does not encrypt traffic in transit and should be limited to approved testing until an encrypted deployment is approved and implemented.
+
+Existing named volumes created by older root-running images may need a one-time ownership repair before upgrading; preserve the database volume and never run `docker compose down -v` as part of this repair.

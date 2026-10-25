@@ -134,6 +134,22 @@ def main():
             f"HTTP {status}"
         )
 
+        # Flask's session cookie must remain HttpOnly and SameSite=Lax.
+        set_cookie = token_headers.get("Set-Cookie", "")
+        cookie_attributes = {
+            attribute.strip().lower()
+            for attribute in set_cookie.split(";")[1:]
+        }
+        check(
+            "Session cookie is HttpOnly",
+            "httponly" in cookie_attributes,
+            set_cookie or "Set-Cookie header is missing"
+        )
+        check(
+            "Session cookie uses SameSite=Lax",
+            "samesite=lax" in cookie_attributes,
+            set_cookie or "Set-Cookie header is missing"
+        )
         status, _, body = client.request("POST", "/api/auth/logout")
         missing_data = parse_json(body)
         check(
