@@ -487,10 +487,15 @@ textarea {
         border-color 0.2s;
 }
 
-.file-label:hover {
-    background: #f8fafc;
-
+.file-label:hover,
+.file-label.is-dragging {
+    background: #eff6ff;
     border-color: var(--primary);
+}
+
+.file-label.is-dragging {
+    border-style: solid;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .upload-icon {
