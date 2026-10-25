@@ -201,10 +201,21 @@ def _valid_docx(data: bytes) -> bool:
 
 
 def _valid_text(data: bytes) -> bool:
-    """Accept UTF-8 text while rejecting NULs and non-text control characters."""
+    """Accept common Windows text encodings while rejecting binary contents."""
     try:
-        content = data.decode("utf-8-sig")
+        if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            # Windows applications may save plain-text files as UTF-16.
+            content = data.decode("utf-16")
+        else:
+            try:
+                content = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                # Older Windows applications may still produce Windows-1252.
+                content = data.decode("cp1252")
     except UnicodeDecodeError:
+        return False
+
+    if not content:
         return False
 
     for character in content:
