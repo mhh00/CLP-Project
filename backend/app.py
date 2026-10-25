@@ -197,11 +197,19 @@ def create_app():
             x_proto=trusted_proxy_count
         )
 
-    with app.app_context():
+    # Docker initializes and migrates the database once before Gunicorn starts.
+    # Repeating schema changes on each Gunicorn worker import can cause SQLite
+    # write contention, especially when moving to a fresh device or volume.
+    skip_app_database_init = os.environ.get(
+        "SKIP_APP_DATABASE_INIT",
+        "0"
+    ).strip().lower() in {"1", "true", "yes"}
 
-        from init_db import initialize_database
+    if not skip_app_database_init:
+        with app.app_context():
+            from init_db import initialize_database
 
-        initialize_database()
+            initialize_database()
 
 
     # =====================================================
