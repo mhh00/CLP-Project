@@ -38,11 +38,12 @@ Certificate issuance and renewal are intentionally managed outside this Compose 
 The new image uses a non-root user. A named Docker volume created by the older root-running image may still have root-owned SQLite files. Repair ownership once **without deleting the volume**:
 
 ```powershell
+docker compose --env-file .env.production -f compose.yaml -f compose.production.yaml stop app nginx
 docker compose --env-file .env.production -f compose.yaml -f compose.production.yaml build app
-docker compose --env-file .env.production -f compose.yaml -f compose.production.yaml run --rm --no-deps --user 0:0 --entrypoint sh app -c "chown -R 10001:10001 /app/backend/instance"
+docker compose --env-file .env.production -f compose.yaml -f compose.production.yaml run --rm --no-deps --user 0:0 --cap-add CHOWN --entrypoint sh app -c "chown -R 10001:10001 /app/backend/instance"
 ```
 
-This changes permissions of the existing `helpdesk_instance` volume; it does not remove the database or generated Flask secret key. Never run `docker compose down -v` to perform this upgrade.
+The stop creates brief downtime but prevents the old app from writing while ownership is being changed. The one-off migration container adds only the `CHOWN` capability needed for the ownership repair; the running app remains capability-restricted. This changes permissions of the existing `helpdesk_instance` volume; it does not remove the database or generated Flask secret key. Never run `docker compose down -v` to perform this upgrade.
 
 ## 3. Start the HTTPS deployment
 
