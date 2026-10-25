@@ -92,12 +92,12 @@ def main():
         status, _, page_body = client.request("GET", "/login.html")
         login_page = page_body.decode("utf-8", errors="replace")
         has_inline_script = re.search(
-            r"<script\\b(?![^>]*\\bsrc=)[^>]*>",
+            r"<script\b(?![^>]*\bsrc=)[^>]*>",
             login_page,
             flags=re.IGNORECASE
         ) is not None
         has_inline_handler = re.search(
-            r"\\bon[a-z]+\\s*=",
+            r"\bon[a-z]+\s*=",
             login_page,
             flags=re.IGNORECASE
         ) is not None
