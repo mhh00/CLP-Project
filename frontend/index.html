@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Secure IT Helpdesk</title>
 
-    <link rel="stylesheet" href="style.css?v=20261008-01">
+    <link rel="stylesheet" href="style.css?v=20261025-upload-security-02">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -231,7 +231,7 @@
                         Attachment
                     </label>
 
-                    <div class="file-upload">
+                    <div class="file-upload" id="attachmentDropArea">
                         <input
                             type="file"
                             id="attachment"
@@ -239,12 +239,12 @@
                             accept=".png,.jpg,.jpeg,.pdf,.txt,.doc,.docx"
                         >
 
-                        <label for="attachment" class="file-label">
-                            <div class="upload-icon">📎</div>
+                        <label for="attachment" class="file-label" id="attachmentDropZone">
+                            <div class="upload-icon" aria-hidden="true">📎</div>
 
                             <div>
-                                <strong>Choose a file</strong>
-                                <span id="fileName">
+                                <strong>Choose a file or drag it here</strong>
+                                <span id="fileName" aria-live="polite">
                                     PNG, JPG, PDF, DOC or TXT — Max 5MB
                                 </span>
                             </div>
@@ -325,7 +325,7 @@
     <script src="auth.js?v=20261008-01"></script>
     <script src="logout.js?v=20261025-01"></script>
     <script src="script-core.js?v=20261008-01"></script>
-    <script src="script-forms.js?v=20261008-01"></script>
+    <script src="script-forms.js?v=20261025-upload-security-02"></script>
     <script src="script.js?v=20261008-01"></script>
 
 </body>
