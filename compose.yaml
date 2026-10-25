@@ -27,6 +27,27 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Repair permissions on an existing or freshly-created Docker volume before
+  # the non-root app user tries to write the database or session secret.
+  # This is limited to the named application-data volume; no host path is mounted.
+  volume-init:
+    image: busybox:1.36
+    user: "0:0"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - FOWNER
+    command:
+      - sh
+      - -c
+      - mkdir -p /data && chown -R 10001:10001 /data && chmod 0750 /data
+    volumes:
+      - helpdesk_instance:/data
+    restart: "no"
+
   app:
     build: .
     restart: unless-stopped
@@ -43,11 +64,16 @@ services:
       SECRET_KEY: ${SECRET_KEY:-}
       RATELIMIT_STORAGE_URI: redis://redis:6379/0
       TRUSTED_PROXY_COUNT: "1"
+      # Database schema is initialized/migrated once by the container command,
+      # not repeatedly by every Gunicorn worker importing app.py.
+      SKIP_APP_DATABASE_INIT: "1"
       WEB_CONCURRENCY: "2"
       GUNICORN_THREADS: "4"
     depends_on:
       redis:
         condition: service_healthy
+      volume-init:
+        condition: service_completed_successfully
     volumes:
       - helpdesk_instance:/app/backend/instance
     healthcheck:
