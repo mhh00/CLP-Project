@@ -171,8 +171,14 @@ def _valid_docx(data: bytes) -> bool:
             ):
                 return False
 
-            content_types = archive.read("[Content_Types].xml")
-            if b"wordprocessingml.document.main+xml" not in content_types:
+            # Bound decompression even if a crafted archive lies about sizes.
+            with archive.open("[Content_Types].xml") as content_types_file:
+                content_types = content_types_file.read(1024 * 1024 + 1)
+
+            if (
+                len(content_types) > 1024 * 1024
+                or b"wordprocessingml.document.main+xml" not in content_types
+            ):
                 return False
 
             # Read only a bounded prefix; never extract the archive to disk.
