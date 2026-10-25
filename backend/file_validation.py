@@ -187,7 +187,16 @@ def _valid_docx(data: bytes) -> bool:
 
             return True
 
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, KeyError, OSError, RuntimeError, ValueError):
+    except (
+        zipfile.BadZipFile,
+        zipfile.LargeZipFile,
+        KeyError,
+        OSError,
+        RuntimeError,
+        ValueError,
+        EOFError,
+        zlib.error,
+    ):
         return False
 
 
