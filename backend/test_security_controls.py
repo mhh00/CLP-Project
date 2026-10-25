@@ -134,6 +134,34 @@ def main():
             f"HTTP {status}"
         )
 
+        # Flask's session cookie must remain HttpOnly and SameSite=Lax.
+        # Secure is expected exactly when the browser-facing URL is HTTPS.
+        set_cookie = token_headers.get("Set-Cookie", "")
+        cookie_attributes = {
+            attribute.strip().lower()
+            for attribute in set_cookie.split(";")[1:]
+        }
+        secure_cookie_expected = args.base_url.lower().startswith("https://")
+        cookie_is_secure = "secure" in cookie_attributes
+        check(
+            "Session cookie is HttpOnly",
+            "httponly" in cookie_attributes,
+            set_cookie or "Set-Cookie header is missing"
+        )
+        check(
+            "Session cookie uses SameSite=Lax",
+            "samesite=lax" in cookie_attributes,
+            set_cookie or "Set-Cookie header is missing"
+        )
+        check(
+            "Session cookie Secure flag matches the HTTPS deployment",
+            cookie_is_secure == secure_cookie_expected,
+            (
+                f"Secure={'yes' if cookie_is_secure else 'no'}; "
+                f"HTTPS expected={'yes' if secure_cookie_expected else 'no'}"
+            )
+        )
+
         status, _, body = client.request("POST", "/api/auth/logout")
         missing_data = parse_json(body)
         check(
