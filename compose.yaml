@@ -40,10 +40,11 @@ services:
     cap_add:
       - CHOWN
       - FOWNER
+      - DAC_OVERRIDE
     command:
       - sh
       - -c
-      - mkdir -p /data && chown -R 10001:10001 /data && chmod 0750 /data
+      - mkdir -p /data && chown -R 10001:10001 /data && chmod 0750 /data && find /data -type d -exec chmod 0750 {} \; && find /data -type f -exec chmod 0640 {} \;
     volumes:
       - helpdesk_instance:/data
     restart: "no"
