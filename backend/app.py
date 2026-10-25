@@ -151,27 +151,6 @@ def create_app():
     ] = "Lax"
 
 
-    secure_cookie_setting = os.environ.get(
-        "SESSION_COOKIE_SECURE",
-        "false"
-    ).strip().lower()
-
-    true_cookie_values = {"1", "true", "yes", "on"}
-    false_cookie_values = {"0", "false", "no", "off"}
-
-    if secure_cookie_setting not in (
-        true_cookie_values | false_cookie_values
-    ):
-        raise RuntimeError(
-            "SESSION_COOKIE_SECURE must be set to true or false."
-        )
-
-    # Keep localhost HTTP development usable, but explicitly enable Secure
-    # cookies in compose.production.yaml, where Nginx terminates HTTPS.
-    app.config["SESSION_COOKIE_SECURE"] = (
-        secure_cookie_setting in true_cookie_values
-    )
-
 
     app.config[
         "SESSION_COOKIE_NAME"
