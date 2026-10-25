@@ -1,4 +1,4 @@
-name: Desktop wrapper build
+name: Desktop app installer
 
 on:
   push:
@@ -8,30 +8,61 @@ on:
       - "desktop/**"
       - ".github/workflows/desktop-wrapper-build.yml"
       - "README.md"
+      - ".gitignore"
   pull_request:
     paths:
       - "desktop/**"
       - ".github/workflows/desktop-wrapper-build.yml"
       - "README.md"
+      - ".gitignore"
 
 jobs:
-  build-windows:
+  build-windows-installer:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
       - name: Restore
         run: dotnet restore desktop/SecureITHelpdesk.Desktop/SecureITHelpdesk.Desktop.csproj
+
       - name: Build Release
         run: dotnet build desktop/SecureITHelpdesk.Desktop/SecureITHelpdesk.Desktop.csproj --configuration Release --no-restore
+
       - name: Publish self-contained Windows app
         run: dotnet publish desktop/SecureITHelpdesk.Desktop/SecureITHelpdesk.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true
-      - name: Upload Windows app
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Download signed Microsoft WebView2 bootstrapper
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:GITHUB_WORKSPACE "desktop/installer/MicrosoftEdgeWebview2Setup.exe"
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $destination
+          $signature = Get-AuthenticodeSignature -FilePath $destination
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notlike "*Microsoft Corporation*") {
+            throw "The downloaded WebView2 bootstrapper did not pass Microsoft Authenticode signature validation."
+          }
+
+      - name: Compile setup installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE/artifacts" | Out-Null
+          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $iscc = Join-Path $programFilesX86 "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found at $iscc" }
+          & $iscc "/Qp" "/O$env:GITHUB_WORKSPACE/artifacts" "$env:GITHUB_WORKSPACE/desktop/installer/SecureITHelpdesk.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: SecureITHelpdeskDesktop-win-x64
-          path: desktop/SecureITHelpdesk.Desktop/bin/Release/net8.0-windows/win-x64/publish/
+          name: SecureITHelpdesk-Installer-win-x64
+          path: artifacts/SecureITHelpdesk-Setup-x64.exe
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

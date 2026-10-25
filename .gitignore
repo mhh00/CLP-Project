@@ -1,0 +1,5 @@
+# Windows desktop build outputs
+artifacts/
+desktop/installer/MicrosoftEdgeWebview2Setup.exe
+desktop/SecureITHelpdesk.Desktop/bin/
+desktop/SecureITHelpdesk.Desktop/obj/
