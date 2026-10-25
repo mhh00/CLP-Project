@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import sys
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError, URLError
@@ -86,6 +87,29 @@ def main():
                 and "'unsafe-inline'" not in csp.split("script-src", 1)[-1].split(";", 1)[0]
             ),
             csp or "Content-Security-Policy header is missing"
+        )
+
+        status, _, page_body = client.request("GET", "/login.html")
+        login_page = page_body.decode("utf-8", errors="replace")
+        has_inline_script = re.search(
+            r"<script\\b(?![^>]*\\bsrc=)[^>]*>",
+            login_page,
+            flags=re.IGNORECASE
+        ) is not None
+        has_inline_handler = re.search(
+            r"\\bon[a-z]+\\s*=",
+            login_page,
+            flags=re.IGNORECASE
+        ) is not None
+        check(
+            "Login page is compatible with strict script-src CSP",
+            (
+                status == 200
+                and 'src="security.js?v=20261025-01"' in login_page
+                and not has_inline_script
+                and not has_inline_handler
+            ),
+            f"HTTP {status}"
         )
 
         status, _, body = client.request("GET", "/security.js")
