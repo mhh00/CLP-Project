@@ -102,8 +102,12 @@ After starting Compose:
 No public-Internet DDoS simulation or runtime load test has been performed as part of these code changes.
 
 
-## HTTPS and non-root production deployment
+## Non-root LAN deployment
 
-The default `compose.yaml` configuration is for local testing on `http://localhost:8080`; it intentionally leaves `SESSION_COOKIE_SECURE=false` so browser sessions work over local HTTP. For HTTPS deployment, use `compose.production.yaml` and follow [Production Deployment](PRODUCTION-DEPLOYMENT.md). The production override sets `SESSION_COOKIE_SECURE=true`, replaces the HTTP-only Nginx configuration with a TLS-enabled configuration, and publishes ports 80/443 when configured through `.env.production`.
+The `compose.yaml` stack runs Nginx in front of Gunicorn, keeps the application and Redis ports private to the Compose network, and runs the Flask/Gunicorn container as UID/GID 10001 with Linux capabilities dropped and `no-new-privileges` enabled.
 
-The Flask/Gunicorn container runs as UID/GID 10001, drops Linux capabilities, and enables `no-new-privileges`. Existing named volumes created by older root-running images may need a one-time ownership repair before upgrading; the documented command changes ownership without deleting the SQLite database or generated secret key.
+For a controlled LAN trial, set `NGINX_HTTP_PORT_MAPPING` to the server's reserved LAN IP and port 80, and configure the host firewall to allow only trusted LAN devices. Do not configure public router port forwarding.
+
+Session cookies retain the `HttpOnly` and `SameSite=Lax` attributes. This HTTP-only configuration does not encrypt traffic in transit and should be limited to approved testing until an encrypted deployment is approved and implemented.
+
+Existing named volumes created by older root-running images may need a one-time ownership repair before upgrading; preserve the database volume and never run `docker compose down -v` as part of this repair.
