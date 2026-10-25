@@ -1,4 +1,6 @@
 import os
+import hmac
+import secrets
 
 from datetime import timedelta
 from pathlib import Path
@@ -392,6 +394,55 @@ def create_app():
             return redirect(
                 "/dashboard.html"
             )
+
+
+    # =====================================================
+    # CSRF PROTECTION FOR STATE-CHANGING API REQUESTS
+    # =====================================================
+
+    @app.before_request
+    def enforce_api_csrf():
+        safe_methods = {"GET", "HEAD", "OPTIONS", "TRACE"}
+
+        if (
+            not request.path.startswith("/api/")
+            or request.method in safe_methods
+        ):
+            return None
+
+        expected_token = session.get("_csrf_token")
+        supplied_token = request.headers.get("X-CSRF-Token", "")
+
+        if (
+            not expected_token
+            or not supplied_token
+            or not hmac.compare_digest(str(expected_token), supplied_token)
+        ):
+            response = jsonify({
+                "success": False,
+                "code": "CSRF_TOKEN_INVALID",
+                "message": (
+                    "The request security token is missing or expired. "
+                    "Please retry the action; refresh the page if the problem continues."
+                )
+            })
+            response.status_code = 400
+            response.headers["Cache-Control"] = "no-store"
+            return response
+
+
+    @app.route("/api/csrf-token", methods=["GET"])
+    def issue_csrf_token():
+        token = session.get("_csrf_token")
+
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["_csrf_token"] = token
+
+        response = jsonify({"csrfToken": token})
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        return response
 
 
     # =====================================================
