@@ -20,6 +20,14 @@ python backend/test_security_controls.py --base-url http://127.0.0.1:8080
 
 The script checks reachability, the three required response-header protections, the CSP's script restrictions, delivery of the shared frontend helper, CSRF token issuance, rejection of a mutation without a token, acceptance with a valid token, and CSRF protection on login. It uses a fresh cookie jar and does not change tickets or require user credentials.
 
+For coverage of headers on Nginx-generated error responses as well, run the existing loopback-only hardening suite:
+
+```powershell
+python backend/test_nginx_hardening.py
+```
+
+That extended test sends a local request burst, one oversized body, slow-client probes, and a concurrent-connection probe. Run it only against the local Docker stack; it is intentionally not suitable for a public deployment. It now checks CSP, framing, and MIME-sniffing headers on the Nginx-generated 429 and 413 responses.
+
 ## Manual regression checklist
 
 After the smoke test passes, sign in through the browser and verify:
