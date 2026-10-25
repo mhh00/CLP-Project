@@ -37,3 +37,19 @@ async function logout() {
         );
     }
 }
+
+/* Bind logout controls without inline HTML event handlers. */
+function bindLogoutButtons() {
+    document.querySelectorAll('[data-action="logout"]').forEach(button => {
+        button.addEventListener("click", event => {
+            event.preventDefault();
+            logout();
+        });
+    });
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindLogoutButtons);
+} else {
+    bindLogoutButtons();
+}
