@@ -1,0 +1,26 @@
+name: Desktop wrapper build
+
+on:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-wrapper-build.yml"
+  push:
+    branches:
+      - feature/desktop-wrapper
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-wrapper-build.yml"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore desktop/SecureITHelpdesk.Desktop/SecureITHelpdesk.Desktop.csproj
+      - name: Build Release
+        run: dotnet build desktop/SecureITHelpdesk.Desktop/SecureITHelpdesk.Desktop.csproj --configuration Release --no-restore
