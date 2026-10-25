@@ -22,5 +22,5 @@ backend/ai/models/*.joblib
 # Generated live ticket training exports (may contain real ticket text)
 backend/ai/data/generated/
 
-# Deployment TLS material (contains private keys; keep outside Git).
+# Keep private deployment key material out of version control.
 certs/
