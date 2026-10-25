@@ -43,7 +43,6 @@ services:
       SECRET_KEY: ${SECRET_KEY:-}
       RATELIMIT_STORAGE_URI: redis://redis:6379/0
       TRUSTED_PROXY_COUNT: "1"
-      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       WEB_CONCURRENCY: "2"
       GUNICORN_THREADS: "4"
     depends_on:
@@ -77,8 +76,8 @@ services:
       app:
         condition: service_healthy
     ports:
-      # Safe local default. For deployment, keep the origin private and put a
-      # TLS-enabled trusted reverse proxy / DDoS-protection service in front.
+      # Local default. For a controlled LAN trial, set this to the server's
+      # reserved LAN IP and restrict access with the host firewall.
       - "${NGINX_HTTP_PORT_MAPPING:-127.0.0.1:8080:80}"
     volumes:
       - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
