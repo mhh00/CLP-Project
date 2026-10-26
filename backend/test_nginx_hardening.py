@@ -3,7 +3,7 @@
 Run with the protected Docker stack already running:
     python backend/test_nginx_hardening.py
 
-The script refuses non-loopback URLs and uses only a short local burst, one
+The script refuses non-numeric-loopback URLs and uses only a short local burst, one
 oversized request, four slow clients, and a 52-connection local check. Do not
 point it at a public or third-party server.
 """
@@ -14,34 +14,30 @@ import json
 import select
 import socket
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
+
+from local_http_test_client import local_http_request, validate_local_http_url
 
 
 def http_request(url, method="GET", data=None, headers=None, timeout=5):
-    request = urllib.request.Request(
-        url,
-        data=data,
-        headers=headers or {},
-        method=method
-    )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, response.headers, response.read(1024)
-    except urllib.error.HTTPError as error:
-        return error.code, error.headers, error.read(1024)
+        return local_http_request(
+            url,
+            method=method,
+            data=data,
+            headers=headers,
+            timeout=timeout,
+            max_body_bytes=1024,
+        )
     except Exception as error:
         return None, {}, str(error).encode("utf-8", errors="replace")
 
 
 def assert_loopback(base_url):
-    parsed = urllib.parse.urlparse(base_url)
-    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
-        raise SystemExit(
-            "Safety stop: this test only accepts http://127.0.0.1, "
-            "http://localhost, or http://[::1]."
-        )
+    try:
+        validate_local_http_url(base_url)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
 
 

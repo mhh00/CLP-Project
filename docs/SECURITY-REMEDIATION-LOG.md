@@ -4,7 +4,7 @@
 **Purpose:** Keep an auditable record of security-scanner findings, the code changed, why it was flagged, the replacement, and the retest results. Update this document with every remediation.  
 **Started:** 26 October 2026  
 **Working branch:** `feature/security-scanning`  
-**Status:** Bandit and ZAP remediations are merged into `main` via PR #7. The Trivy applicability assessment now includes a CI runtime inventory: `mount`, `nsenter`, and `infocmp` are present; Perl `Archive/Tar.pm` and the `systemd-homed` executable are absent. Related Trivy source-package findings remain visible until fixed versions or an approved applicability decision is recorded.
+**Status:** Bandit B324 and the targeted ZAP remediations are merged into `main` via PR #7. PR #9 also added and verified the Trivy runtime inventory. This working branch includes a follow-up fix for the three remaining Medium Bandit B310 warnings; that change remains pending CI/PR verification. OS package findings remain visible until fixed versions or an approved applicability decision is recorded.
 
 ## 1. Bandit B324 — SHA-1 used for a deterministic dataset split
 
@@ -44,7 +44,63 @@ Python's `usedforsecurity=False` argument explicitly marks this digest as non-se
 - [x] Run importer regression tests; `docker compose exec -T app python -m unittest ai.test_import_labeled -v` passed in CI.
 - [x] Record the new Bandit counts: 0 High, 3 Medium, 24 Low across 9,917 lines. pip-audit found 0 known vulnerabilities across 28 dependencies.
 
-Other Bandit findings remain in the baseline. In particular, three B310 findings concern `urllib.request.urlopen` usage in local test helpers. Review their URL validation and intended test-only use separately; do not ignore them without an explicit rationale.
+Other Bandit findings remain in the baseline. Before the B310 follow-up below, the report contained three B310 findings in local integration test scripts.
+
+### Follow-up Bandit B310 — URL openers in local security-test helpers
+
+**Affected files:** `backend/test_login_rate_limit.py`, `backend/test_nginx_hardening.py`; new shared helper `backend/local_http_test_client.py`; unit test `backend/test_local_http_test_client.py`.
+
+#### Original code
+
+The two test scripts used this pattern (three flagged call sites in total):
+
+```python
+with urllib.request.urlopen(request, timeout=5) as response:
+    status = response.status
+    headers = response.headers
+    body = response.read()
+```
+
+#### What it does and why Bandit flagged it
+
+`urllib.request.urlopen()` opens a URL through registered URL handlers. Depending on the URL and handlers available, this API can support schemes beyond plain HTTP. Bandit B310 flags the call because a URL opener used with an unrestricted URL can unintentionally open a local file or another non-HTTP resource. In the login lockout script, an arbitrary `--base-url` could also point destructive test traffic at a non-local service; in the Nginx test, URL validation existed separately but the request helper still used the generic opener.
+
+#### Replacement code
+
+The shared helper validates the URL before each request and uses `http.client.HTTPConnection`, which is an HTTP-only client:
+
+```python
+parsed = urlsplit(url)
+if (
+    parsed.scheme.lower() != "http"
+    or parsed.hostname not in {"127.0.0.1", "::1"}
+    or parsed.username is not None
+    or parsed.password is not None
+):
+    raise ValueError(
+        "Safety stop: tests accept only http://127.0.0.1 or http://[::1] URLs."
+    )
+
+connection = http.client.HTTPConnection(
+    parsed.hostname,
+    parsed.port or 80,
+    timeout=timeout,
+)
+```
+
+The shared helper sends the method, path, body, and headers, then returns the HTTP status, headers, and response bytes. This preserves the tests' need to observe expected HTTP 400, 401, 429, and 413 responses without relying on `HTTPError` exceptions.
+
+#### Why the replacement is better
+
+- It accepts only plain HTTP to the numeric IPv4/IPv6 loopback addresses; HTTPS, FTP, file URLs, hostnames, and non-loopback addresses are rejected.
+- The login test now validates `--base-url` before it waits or sends any test requests, so it cannot intentionally direct the lockout test at a public host.
+- The Nginx test uses the same guard in both the CLI preflight and the HTTP helper, keeping its request path consistently local-only.
+- A standard-library regression test verifies URL rejection and confirms that an HTTP 429 response and its headers are still returned correctly.
+- CI now checks that B310 does not return in either guarded test file.
+
+#### Retest status
+
+**Pending CI for this follow-up change.** The next Bandit report must show no B310 findings in the two guarded scripts, and `backend/test_local_http_test_client.py` must pass before this item is marked complete.
 
 ---
 
