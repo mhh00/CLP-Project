@@ -362,7 +362,7 @@ No base-image candidate is to be merged or deployed until the evidence is review
 
 **Result:** the ZAP baseline on this commit reports **0 High, 0 Medium and 0 Low** alert types. The COEP, COOP and CORP alerts are gone. The remaining six entries are Informational only (1 Low-risk and 5 Medium-risk informational types), the same informational set reviewed above. All jobs in run 40292524126 passed, including the Nginx hardening tests.
 
-**Manual browser check (candidate stack, Windows, local Docker Compose):** a PNG attachment (`image/png`, 50.6 KB) uploaded to a ticket rendered correctly in the ticket view after the change. **Still to do:** confirm the browser console shows no `Cross-Origin-Embedder-Policy`, `Cross-Origin-Resource-Policy` or blocked-resource errors on the ticket page, and test a PDF or other preview type if the app supports one.
+**Manual browser check (candidate stack, Windows, local Docker Compose):** a PNG attachment (`image/png`, 50.6 KB) uploaded to a ticket rendered correctly in the ticket view after the change. The browser console on the ticket page showed no `Cross-Origin-Embedder-Policy`, `Cross-Origin-Resource-Policy` or blocked-resource errors during the same check. **Still to do:** test a PDF or other preview type if the app supports one, and check the login and ticket-list pages for blocked resources.
 
 ## 6. Other ZAP findings reviewed
 
