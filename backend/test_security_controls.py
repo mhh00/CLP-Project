@@ -123,13 +123,19 @@ def main():
             login_page,
             flags=re.IGNORECASE
         ) is not None
+        has_inline_style = re.search(
+            r"\bstyle\s*=",
+            login_page,
+            flags=re.IGNORECASE
+        ) is not None
         check(
-            "Login page is compatible with strict script-src CSP",
+            "Login page is compatible with strict script/style CSP",
             (
                 status == 200
                 and 'src="security.js?v=20261025-01"' in login_page
                 and not has_inline_script
                 and not has_inline_handler
+                and not has_inline_style
             ),
             f"HTTP {status}"
         )
