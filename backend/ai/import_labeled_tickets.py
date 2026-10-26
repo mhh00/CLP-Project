@@ -73,7 +73,7 @@ def load_inputs(paths: list[Path]) -> pd.DataFrame:
 
 def bucket(key: str) -> float:
     """Stable 0..1 value for a ticket (or scenario), used to pick its side of the split."""
-    return int(hashlib.sha1(key.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
+    return int(hashlib.sha1(key.encode("utf-8"), usedforsecurity=False).hexdigest()[:8], 16) / 0xFFFFFFFF
 
 
 def known_texts() -> list[str]:
