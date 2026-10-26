@@ -57,7 +57,7 @@ jobs:
         run: |
           docker run --rm --network none --cap-drop=ALL --security-opt=no-new-privileges:true \
             --user 10001:10001 --entrypoint /usr/bin/python helpdesk:minimal-experiment -c \
-            "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy; import os; print('Runtime imports passed; UID=', os.getuid())"
+            "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy, redis; from limits.util import get_dependency; import os; print('Runtime imports passed; redis=', redis.__file__, 'limits dependency=', get_dependency('redis'), 'UID=', os.getuid())"
 
       - name: Start temporary Redis dependency
         run: |
