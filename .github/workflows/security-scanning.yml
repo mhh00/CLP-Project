@@ -53,7 +53,7 @@ jobs:
           matches = [
               issue for issue in report.get("results", [])
               if issue.get("test_id") == "B324"
-              and issue.get("filename", "").replace("\\\\", "/").endswith("backend/ai/import_labeled_tickets.py")
+              and issue.get("filename", "").endswith("backend/ai/import_labeled_tickets.py")
           ]
           if matches:
               for issue in matches:
