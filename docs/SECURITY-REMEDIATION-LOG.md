@@ -338,7 +338,19 @@ Required evidence before any production decision:
 - Runtime model loading, the runtime UID/GID for this image, volume permissions and Compose networking have not yet been verified for this candidate.
 - The Trivy package inventory was not compared package-by-package with the Debian baseline in this pass.
 
-**Decision status:** still pending. The candidate is not merged. The remaining required checks are runtime model loading, UID/GID 10001 verification, volume and Compose checks, and the Debian image-size comparison.
+**Runtime validation and image-size comparison (run [40290431812](https://github.com/mhh00/CLP-Project/actions/runs/40290431812) on commit `db48dee`; all jobs successful):**
+
+- Image size (Docker reported bytes): candidate `secure-it-helpdesk:ci` **555,630,612** (about 530 MiB); `main` baseline `secure-it-helpdesk:baseline` **502,239,471** (about 479 MiB). The candidate is **53,391,141 bytes (about 51 MiB, about 10.6%) larger**. The earlier Trivy metadata figure of 567,344,640 bytes uses a different measure and is not comparable to these values.
+- Model integrity and prediction inside the candidate image as UID/GID 10001: the SHA-256 matches the `.sha256` file, and a test ticket was classified (High, confidence 0.518, `needsReview` true).
+- Running Compose stack: the app process runs as UID/GID 10001; the instance volume is writable; a prediction returned Medium (confidence 0.465).
+- `docker compose config`: the app runs as `10001:10001` and publishes no host ports.
+- Trivy image scan on this commit: **0 High and 0 Critical** records; 44 OS and 30 Python packages.
+- ZAP baseline on this commit: 0 High and 0 Medium alerts; the same three Low alerts (COEP, COOP, CORP).
+- Bandit: 24 Low findings. The workflow's Bandit and pip-audit job passed.
+
+**Assessment:** the candidate passes the build, model, runtime and application checks, and it removes the 44 High Debian OS-package records from the scan. It is **larger** than the baseline by about 51 MiB, which should be weighed when deciding whether to adopt it. The remaining decision is a supervisor or project-owner judgement on whether a verified reduction in findings justifies a larger image on musl; no merge is recommended until that decision is recorded.
+
+**Decision status:** pending human review. The candidate is not merged. The Alpine size increase has been recorded and should be explained or accepted before the PR leaves draft.
 
 No base-image candidate is to be merged or deployed until the evidence is reviewed. If the build fails, tests regress, or the reduction in relevant findings is not material, retain the current image and record the experiment as unsuccessful rather than suppressing Trivy findings.
 
