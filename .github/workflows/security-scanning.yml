@@ -38,6 +38,9 @@ jobs:
           python -m pip install bandit pip-audit
           mkdir -p reports
 
+      - name: Test loopback-only HTTP test client
+        run: python backend/test_local_http_test_client.py
+
       - name: Scan Python source with Bandit
         run: |
           bandit -r backend --format json --output reports/bandit.json --exit-zero
@@ -60,6 +63,31 @@ jobs:
                   print(f"Unresolved B324: {issue.get('filename')}:{issue.get('line_number')} - {issue.get('issue_text')}")
               sys.exit(1)
           print("PASS: Bandit no longer flags the non-security dataset split hash as B324.")
+          PY
+
+      - name: Verify URL opener warnings stay resolved in local security tests
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+
+          with open("reports/bandit.json", encoding="utf-8") as handle:
+              report = json.load(handle)
+
+          guarded_tests = (
+              "backend/test_login_rate_limit.py",
+              "backend/test_nginx_hardening.py",
+          )
+          matches = [
+              issue for issue in report.get("results", [])
+              if issue.get("test_id") == "B310"
+              and any(issue.get("filename", "").endswith(path) for path in guarded_tests)
+          ]
+          if matches:
+              for issue in matches:
+                  print(f"Unresolved B310: {issue.get('filename')}:{issue.get('line_number')} - {issue.get('issue_text')}")
+              sys.exit(1)
+          print("PASS: local security tests no longer use flagged urllib URL openers.")
           PY
 
       - name: Audit Python dependencies with pip-audit
