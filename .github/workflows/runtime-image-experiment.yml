@@ -56,7 +56,7 @@ jobs:
       - name: Test required Python imports in candidate runtime
         run: |
           docker run --rm --network none --cap-drop=ALL --security-opt=no-new-privileges:true \
-            --user 10001:10001 --entrypoint python helpdesk:minimal-experiment -c \
+            --user 10001:10001 --entrypoint /usr/bin/python helpdesk:minimal-experiment -c \
             "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy; import os; print('Runtime imports passed; UID=', os.getuid())"
 
       - name: Start candidate with non-root and read-only filesystem
@@ -97,7 +97,7 @@ jobs:
           echo "PASS: experimental login endpoint validates empty credentials with HTTP 400."
 
       - name: Run importer regression tests against candidate
-        run: docker exec helpdesk-minimal-experiment python -m unittest ai.test_import_labeled -v
+        run: docker exec helpdesk-minimal-experiment /usr/bin/python -m unittest ai.test_import_labeled -v
 
       - name: Record candidate user and image sizes
         run: |
@@ -105,9 +105,9 @@ jobs:
             echo "Baseline image size (bytes): $(docker image inspect helpdesk:baseline --format='{{.Size}}')"
             echo "Candidate image size (bytes): $(docker image inspect helpdesk:minimal-experiment --format='{{.Size}}')"
             echo "Candidate container UID/GID:"
-            docker exec helpdesk-minimal-experiment python -c "import os; print(os.getuid(), os.getgid())"
+            docker exec helpdesk-minimal-experiment /usr/bin/python -c "import os; print(os.getuid(), os.getgid())"
             echo "Candidate runtime Python:"
-            docker exec helpdesk-minimal-experiment python --version
+            docker exec helpdesk-minimal-experiment /usr/bin/python --version
           } | tee reports/runtime-comparison.txt
 
       - name: Scan experimental minimal runtime image
