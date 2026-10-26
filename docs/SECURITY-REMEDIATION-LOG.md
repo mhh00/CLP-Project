@@ -306,7 +306,65 @@ No package was forcibly removed, no vulnerable package was manually overwritten,
 
 The non-root UID, `cap_drop: ALL`, and `no-new-privileges:true` reduce some exploitation paths but do not remediate or erase the OS vulnerability findings. Until a package update, applicability confirmation, or approved risk decision is recorded, the remaining Trivy CVEs must be shown as open in the university report.
 
+
+### Experimental candidate — Alpine-based Python 3.12 (PR #13; not production)
+
+**Status: pending validation.** This is an experiment only; the current production image on `main` remains unchanged.
+
+A simple switch to `python:3.12-slim-bookworm` was not selected because Debian's official trackers still mark the reported util-linux, ncurses, ACL, systemd and Perl issues as vulnerable in Bookworm. The candidate in [PR #13](https://github.com/mhh00/CLP-Project/pull/13) instead uses the official `python:3.12-alpine3.24` image variant.
+
+Alpine uses musl rather than glibc. PyPI lists musllinux wheels for pandas and SciPy, but the current scikit-learn CPython 3.12 wheel listing does not show a musllinux wheel, so a source build may be necessary. The candidate Dockerfile temporarily installs compiler/build dependencies, explicitly retains native runtime libraries, then removes the build toolchain. This approach is not considered successful until CI confirms the resulting image builds and runs correctly.
+
+Required evidence before any production decision:
+
+- [ ] Build the image and verify Python dependencies install successfully under musl.
+- [ ] Confirm the severity model trains during the image build, loads at runtime, and makes a prediction.
+- [ ] Pass the application security/CSRF smoke test, importer regression test, and local-only Nginx hardening test.
+- [ ] Capture a fresh Trivy image report and compare High/Critical findings, package inventory, and image size with the Debian baseline.
+- [ ] Confirm the runtime identity remains UID/GID 10001 and the database initialization/migration and Gunicorn startup continue to work.
+
+
+**Results from manual run [40287997161](https://github.com/mhh00/CLP-Project/actions/runs/40287997161) on commit `9471ecc`** (also the automatic PR run [40286544537](https://github.com/mhh00/CLP-Project/actions/runs/40286544537), both successful):
+
+- Image build: succeeded. The Alpine image `secure-it-helpdesk:ci` reports OS `alpine 3.24.3`; the build ran `train_severity_model.py --fast` and completed.
+- Application tests (ZAP job): application security/CSRF smoke tests, importer regression tests and local-only Nginx hardening tests all passed.
+- Bandit and pip-audit: passed.
+- Trivy image scan (`vuln` scanner, `os,library`, severity HIGH,CRITICAL): **0 High and 0 Critical records**. The image contains 44 OS packages and 30 Python packages. Image size reported by Trivy is 567,344,640 bytes (about 541 MiB).
+- ZAP baseline: **0 High, 0 Medium**. Three Low alerts remain: COEP, COOP and CORP headers (the same three as on `main`). Informational: 1 Low-risk and 5 Medium-risk informational types.
+
+**Limitations:**
+- The Debian baseline image size is not recorded in this log, so the size comparison is not yet possible.
+- The Trivy finding counts apply to the scanner database at scan time (2026-10-26). A later database update could change them.
+- Runtime model loading, the runtime UID/GID for this image, volume permissions and Compose networking have not yet been verified for this candidate.
+- The Trivy package inventory was not compared package-by-package with the Debian baseline in this pass.
+
+**Runtime validation and image-size comparison (run [40290431812](https://github.com/mhh00/CLP-Project/actions/runs/40290431812) on commit `db48dee`; all jobs successful):**
+
+- Image size (Docker reported bytes): candidate `secure-it-helpdesk:ci` **555,630,612** (about 530 MiB); `main` baseline `secure-it-helpdesk:baseline` **502,239,471** (about 479 MiB). The candidate is **53,391,141 bytes (about 51 MiB, about 10.6%) larger**. The earlier Trivy metadata figure of 567,344,640 bytes uses a different measure and is not comparable to these values.
+- Model integrity and prediction inside the candidate image as UID/GID 10001: the SHA-256 matches the `.sha256` file, and a test ticket was classified (High, confidence 0.518, `needsReview` true).
+- Running Compose stack: the app process runs as UID/GID 10001; the instance volume is writable; a prediction returned Medium (confidence 0.465).
+- `docker compose config`: the app runs as `10001:10001` and publishes no host ports.
+- Trivy image scan on this commit: **0 High and 0 Critical** records; 44 OS and 30 Python packages.
+- ZAP baseline on this commit: 0 High and 0 Medium alerts; the same three Low alerts (COEP, COOP, CORP).
+- Bandit: 24 Low findings. The workflow's Bandit and pip-audit job passed.
+
+**Assessment:** the candidate passes the build, model, runtime and application checks, and it removes the 44 High Debian OS-package records from the scan. It is **larger** than the baseline by about 51 MiB, which should be weighed when deciding whether to adopt it. The remaining decision is a supervisor or project-owner judgement on whether a verified reduction in findings justifies a larger image on musl; no merge is recommended until that decision is recorded.
+
+**Decision status:** pending human review. The candidate is not merged. The Alpine size increase has been recorded and should be explained or accepted before the PR leaves draft.
+
+No base-image candidate is to be merged or deployed until the evidence is reviewed. If the build fails, tests regress, or the reduction in relevant findings is not material, retain the current image and record the experiment as unsuccessful rather than suppressing Trivy findings.
+
 ---
+
+### Verification of the COEP, COOP and CORP change (run [40292524126](https://github.com/mhh00/CLP-Project/actions/runs/40292524126), commit `f2e98b5`)
+
+**Change:** `deploy/nginx.conf` sends `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Resource-Policy: same-origin` on proxied responses and on the Nginx-generated 429 and 413 responses. The app loads no cross-origin resources (CSP restricts all content to `'self'`, and attachments are same-origin). `backend/test_nginx_hardening.py` now asserts the three headers on the error responses.
+
+**Result:** the ZAP baseline on this commit reports **0 High, 0 Medium and 0 Low** alert types. The COEP, COOP and CORP alerts are gone. The remaining six entries are Informational only (1 Low-risk and 5 Medium-risk informational types), the same informational set reviewed above. All jobs in run 40292524126 passed, including the Nginx hardening tests.
+
+**Manual browser check (candidate stack, Windows, local Docker Compose):** a PNG attachment (`image/png`, 50.6 KB) uploaded to a ticket rendered correctly in the ticket view after the change. The browser console on the ticket page showed no `Cross-Origin-Embedder-Policy`, `Cross-Origin-Resource-Policy` or blocked-resource errors during the same check. The PDF attachment preview also displayed correctly, and the admin page and the login and ticket-list pages showed no console alerts or blocked resources during the same session.
+
+**End-to-end walkthrough on the Alpine candidate stack (Docker Compose, 127.0.0.1:8080):** the default administrator logged in and changed the password; an Employee account was created; the Employee logged in from a separate window and submitted two tickets, one with a PNG and one with a PDF attachment; both received an AI assessment; the administrator logged back in, verified the AI assessment, and resolved the ticket. No alerts or blocked-resource errors were observed during the walkthrough.
 
 ## 6. Other ZAP findings reviewed
 

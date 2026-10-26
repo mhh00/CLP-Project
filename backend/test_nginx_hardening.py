@@ -57,6 +57,14 @@ def check_security_headers(headers, context):
     script_directive = next((item for item in directives if item.startswith("script-src ")), "")
     style_directive = next((item for item in directives if item.startswith("style-src ")), "")
     permissions_policy = headers.get("Permissions-Policy", "")
+    for header, expected in (
+        ("Cross-Origin-Opener-Policy", "same-origin"),
+        ("Cross-Origin-Embedder-Policy", "require-corp"),
+        ("Cross-Origin-Resource-Policy", "same-origin"),
+    ):
+        if headers.get(header, "").lower() != expected:
+            print(f"FAIL: {context} missing {header}: {expected}.")
+            ok = False
 
     if (
         "default-src 'self'" not in csp
