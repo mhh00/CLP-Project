@@ -37,10 +37,12 @@ Python's `usedforsecurity=False` argument explicitly marks this digest as non-se
 
 ### Retest
 
+**Verified by [PR #7 workflow run 40277734001](https://github.com/mhh00/CLP-Project/actions/runs/40277734001):** the Bandit B324 regression assertion passed. The new Bandit report contains no High-severity finding; the remaining Medium findings are three B310 warnings in test helpers and are documented for separate review. The importer regression test passed.
+
 - [x] Source changed on the working branch.
-- [ ] Confirm B324 disappears from the next Bandit report.
-- [ ] Run importer regression tests from the `backend/` directory: `python -m unittest ai.test_import_labeled -v`.
-- [ ] Record the new Bandit counts after the next workflow run.
+- [x] Confirm B324 disappears from the next Bandit report; verified in the PR #7 retest run.
+- [x] Run importer regression tests; `docker compose exec -T app python -m unittest ai.test_import_labeled -v` passed in CI.
+- [x] Record the new Bandit counts: 0 High, 3 Medium, 24 Low across 9,917 lines. pip-audit found 0 known vulnerabilities across 28 dependencies.
 
 Other Bandit findings remain in the baseline. In particular, three B310 findings concern `urllib.request.urlopen` usage in local test helpers. Review their URL validation and intended test-only use separately; do not ignore them without an explicit rationale.
 
@@ -94,10 +96,12 @@ This policy is applied to the normal Nginx server response and to Nginx's custom
 
 ### Retest
 
+**Verified by [PR #7 ZAP report](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383):** the scan has no High or Medium alerts, and no longer reports the `style-src unsafe-inline` alert. Manual visual testing of every page is still recommended before release.
+
 - [x] Nginx CSP changed on the working branch.
 - [x] Security-control smoke test now checks the exact script/style directives and requires `style-src-attr 'none'`.
 - [x] Nginx hardening test now checks the strict CSP for normal responses and error responses.
-- [ ] Confirm the next ZAP report no longer reports “CSP: style-src unsafe-inline”.
+- [x] The PR #7 ZAP report no longer reports “CSP: style-src unsafe-inline”.
 - [ ] Verify image attachment preview, login, dashboards, ticket pages, audit pages, and administrator pages still render correctly.
 
 ---
@@ -143,9 +147,11 @@ This change removes the external dependency rather than pretending that an integ
 
 ### Retest
 
+**Verified by [PR #7 ZAP report](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383):** the Google Fonts Subresource Integrity alert is gone. The layout has not been visually inspected on every page yet.
+
 - [x] External Google Fonts tags removed from the listed pages.
 - [x] Font and connect sources removed from CSP.
-- [ ] Confirm the next ZAP report no longer reports “Sub Resource Integrity Attribute Missing” for Google Fonts.
+- [x] The PR #7 ZAP report no longer reports “Sub Resource Integrity Attribute Missing” for Google Fonts.
 - [ ] Compare layout and text wrapping on login, submit ticket, dashboard, ticket details, audit logs, and admin pages.
 
 ---
@@ -176,10 +182,12 @@ The application does not need the browser's camera, microphone, or geolocation A
 
 ### Retest
 
+**Verified by [PR #7 ZAP report](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383):** “Permissions Policy Header Not Set” is no longer reported. The Nginx hardening regression test also passed on normal, rate-limit, oversized-request, slow-client, and concurrent-connection scenarios.
+
 - [x] Nginx configuration changed on the working branch.
 - [x] `backend/test_security_controls.py` now requires the header to disable these three features.
 - [x] `backend/test_nginx_hardening.py` now checks the header on normal/error responses.
-- [ ] Confirm the next ZAP report no longer reports “Permissions Policy Header Not Set”.
+- [x] The PR #7 ZAP report no longer reports “Permissions Policy Header Not Set”.
 
 ---
 
@@ -217,14 +225,14 @@ The application container already runs as UID/GID 10001, drops Linux capabilitie
 - [x] Record the CVE and package groups from Trivy's report.
 - [x] Check Debian's official tracker status.
 - [ ] Recheck when the next approved Debian/Python base-image update is available.
-- [ ] Rebuild with the updated base image and compare reports.
+- [x] Rebuilt/scanned the current image in CI and compared the report: the same 44 High package records across 8 CVEs remain. No safe stable-base fix was available for all reported issues at review time; changing to a development distribution was not attempted.
 - [ ] For each residual finding, document reachability/applicability and any approved risk decision; do not suppress it just to obtain a green scan.
 
 ---
 
-## 6. Other initial ZAP findings reviewed
+## 6. Other ZAP findings reviewed
 
-The first passive baseline reported other items beyond the sections above. These were not automatically changed in this pass:
+The [PR #7 retest report](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383) contains **0 High, 0 Medium, 3 Low, and 6 Informational alert types**, with 62 checks reported as PASS. The three target alerts addressed above are absent. Remaining findings are reviewed below and were not automatically changed in this pass:
 
 - **COEP / COOP / CORP missing:** defer until the app's browser, attachment-preview, and desktop WebView2 behavior has been checked. These policies can affect loading and opener behavior; choose each deliberately and regression-test before enforcing.
 - **“Information Disclosure — Sensitive Information in URL”:** the report showed ZAP's generated test URL `/?password=ZAP&username=ZAP`. This appears to be scanner-generated probe data, not evidence that the application redirects real login credentials into the URL. Recheck the next report.
@@ -236,6 +244,18 @@ These classifications are observations, not blanket false-positive dismissals. R
 ---
 
 ## 7. Scan workflow and evidence
+
+### Remediation verification run — 26 October 2026
+
+[PR #7 workflow run](https://github.com/mhh00/CLP-Project/actions/runs/40277734001) completed successfully.
+
+- [Python report artifact](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12631070251): Bandit **0 High / 3 Medium / 24 Low**; pip-audit found no known vulnerable dependencies across 28 dependencies.
+- [Trivy report artifact](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630728511): still **44 High package records across 8 CVEs**, no Critical package findings; these remain open for applicability review and safe base-image updates.
+- [ZAP report artifact](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383): **0 High / 0 Medium / 3 Low / 6 Informational**. CSP `unsafe-inline`, Google Fonts SRI, and missing Permissions Policy findings are gone. Remaining Low alerts are COEP, COOP, and CORP headers; the remaining informational findings need periodic review.
+- Application security/CSRF smoke test: passed.
+- Importer regression tests: passed.
+- Local-only Nginx hardening regression test: passed rate-limit/recovery, request-size limit, slow-client timeouts, and connection-limit checks. It also verified strict CSP and Permissions Policy on Nginx-generated 429 and 413 responses.
+
 
 The scanning workflow is `.github/workflows/security-scanning.yml`. It runs Bandit, pip-audit, Trivy filesystem/image scans, the application security/CSRF smoke test, and OWASP ZAP Baseline against a temporary local Docker Compose instance.
 
