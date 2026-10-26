@@ -323,6 +323,23 @@ Required evidence before any production decision:
 - [ ] Capture a fresh Trivy image report and compare High/Critical findings, package inventory, and image size with the Debian baseline.
 - [ ] Confirm the runtime identity remains UID/GID 10001 and the database initialization/migration and Gunicorn startup continue to work.
 
+
+**Results from manual run [40287997161](https://github.com/mhh00/CLP-Project/actions/runs/40287997161) on commit `9471ecc`** (also the automatic PR run [40286544537](https://github.com/mhh00/CLP-Project/actions/runs/40286544537), both successful):
+
+- Image build: succeeded. The Alpine image `secure-it-helpdesk:ci` reports OS `alpine 3.24.3`; the build ran `train_severity_model.py --fast` and completed.
+- Application tests (ZAP job): application security/CSRF smoke tests, importer regression tests and local-only Nginx hardening tests all passed.
+- Bandit and pip-audit: passed.
+- Trivy image scan (`vuln` scanner, `os,library`, severity HIGH,CRITICAL): **0 High and 0 Critical records**. The image contains 44 OS packages and 30 Python packages. Image size reported by Trivy is 567,344,640 bytes (about 541 MiB).
+- ZAP baseline: **0 High, 0 Medium**. Three Low alerts remain: COEP, COOP and CORP headers (the same three as on `main`). Informational: 1 Low-risk and 5 Medium-risk informational types.
+
+**Limitations:**
+- The Debian baseline image size is not recorded in this log, so the size comparison is not yet possible.
+- The Trivy finding counts apply to the scanner database at scan time (2026-10-26). A later database update could change them.
+- Runtime model loading, the runtime UID/GID for this image, volume permissions and Compose networking have not yet been verified for this candidate.
+- The Trivy package inventory was not compared package-by-package with the Debian baseline in this pass.
+
+**Decision status:** still pending. The candidate is not merged. The remaining required checks are runtime model loading, UID/GID 10001 verification, volume and Compose checks, and the Debian image-size comparison.
+
 No base-image candidate is to be merged or deployed until the evidence is reviewed. If the build fails, tests regress, or the reduction in relevant findings is not material, retain the current image and record the experiment as unsuccessful rather than suppressing Trivy findings.
 
 ---
