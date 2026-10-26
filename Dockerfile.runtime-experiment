@@ -1,6 +1,6 @@
 # EXPERIMENT ONLY: do not replace the production Dockerfile until compatibility and scan results are reviewed.
 # Build with: docker build -f Dockerfile.runtime-experiment -t helpdesk-runtime-experiment .
-FROM chainguard/python:3.12-dev AS builder
+FROM python:3.13-slim-trixie AS builder
 
 USER 0
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -20,7 +20,7 @@ RUN mkdir -p /app/backend/instance /app/backend/ai/models \
     && PYTHONPATH=/tmp/python-deps python -c \
        "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy; print('Build-stage imports passed')"
 
-FROM chainguard/python:3.12 AS runtime
+FROM gcr.io/distroless/python3-debian13:nonroot AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -37,4 +37,4 @@ USER 10001:10001
 EXPOSE 5000
 # Clear the base image's inherited Python ENTRYPOINT; startup is a Python script.
 ENTRYPOINT []
-CMD ["python", "/app/runtime-experiment-entrypoint.py"]
+CMD ["/usr/bin/python", "/app/runtime-experiment-entrypoint.py"]
