@@ -1,0 +1,170 @@
+name: Runtime Image Experiment
+
+on:
+  push:
+    branches: [experiment/minimal-runtime-image]
+  pull_request:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "Dockerfile.runtime-experiment"
+      - "deploy/runtime-experiment-entrypoint.py"
+      - ".github/workflows/runtime-image-experiment.yml"
+      - "backend/**"
+      - "frontend/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-image-experiment-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare-runtime-images:
+    name: Build, test, and scan baseline versus minimal runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Create report directory
+        run: mkdir -p reports
+
+      - name: Build production image as comparison baseline
+        run: docker build --pull --tag helpdesk:baseline .
+
+      - name: Scan baseline image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: helpdesk:baseline
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          format: json
+          output: reports/trivy-baseline.json
+          exit-code: "0"
+          version: v0.76.1
+          timeout: 15m
+
+      - name: Build experimental minimal runtime image
+        run: docker build --pull --file Dockerfile.runtime-experiment --tag helpdesk:minimal-experiment .
+
+      - name: Test required Python imports in candidate runtime
+        run: |
+          docker run --rm --network none --cap-drop=ALL --security-opt=no-new-privileges:true \
+            --user 10001:10001 --entrypoint python helpdesk:minimal-experiment -c \
+            "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy; import os; print('Runtime imports passed; UID=', os.getuid())"
+
+      - name: Start candidate with non-root and read-only filesystem
+        run: |
+          docker run -d --name helpdesk-minimal-experiment \
+            --network bridge \
+            -p 127.0.0.1:5001:5000 \
+            --read-only --cap-drop=ALL --security-opt=no-new-privileges:true \
+            --user 10001:10001 \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
+            --tmpfs /app/backend/instance:rw,nosuid,nodev,uid=10001,gid=10001,mode=0750 \
+            -e SECRET_KEY=ci-only-experiment-key-do-not-use-in-production \
+            helpdesk:minimal-experiment
+
+          for attempt in $(seq 1 36); do
+            status=$(curl --silent --show-error --output /tmp/experiment-home.html --write-out '%{http_code}' http://127.0.0.1:5001/ || true)
+            if [ "$status" = "200" ]; then
+              echo "PASS: experimental image homepage returned HTTP 200."
+              break
+            fi
+            echo "Waiting for candidate startup ($attempt/36; current HTTP $status)..."
+            if [ "$attempt" = "36" ]; then
+              docker logs --tail=200 helpdesk-minimal-experiment
+              exit 1
+            fi
+            sleep 5
+          done
+
+          status=$(curl --silent --output /tmp/experiment-login.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            --data '{"username":"","password":""}' \
+            http://127.0.0.1:5001/api/auth/login)
+          if [ "$status" != "400" ]; then
+            echo "FAIL: empty login validation returned HTTP $status, expected 400."
+            cat /tmp/experiment-login.json
+            exit 1
+          fi
+          echo "PASS: experimental login endpoint validates empty credentials with HTTP 400."
+
+      - name: Run importer regression tests against candidate
+        run: docker exec helpdesk-minimal-experiment python -m unittest ai.test_import_labeled -v
+
+      - name: Record candidate user and image sizes
+        run: |
+          {
+            echo "Baseline image size (bytes): $(docker image inspect helpdesk:baseline --format='{{.Size}}')"
+            echo "Candidate image size (bytes): $(docker image inspect helpdesk:minimal-experiment --format='{{.Size}}')"
+            echo "Candidate container UID/GID:"
+            docker exec helpdesk-minimal-experiment python -c "import os; print(os.getuid(), os.getgid())"
+            echo "Candidate runtime Python:"
+            docker exec helpdesk-minimal-experiment python --version
+          } | tee reports/runtime-comparison.txt
+
+      - name: Scan experimental minimal runtime image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: helpdesk:minimal-experiment
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          format: json
+          output: reports/trivy-minimal-runtime.json
+          exit-code: "0"
+          version: v0.76.1
+          timeout: 15m
+
+      - name: Summarize baseline and candidate vulnerability counts
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for name in ("trivy-baseline.json", "trivy-minimal-runtime.json"):
+              path = Path("reports") / name
+              if not path.exists():
+                  print(f"{name}: report not produced")
+                  continue
+              report = json.loads(path.read_text(encoding="utf-8"))
+              counts = {"HIGH": 0, "CRITICAL": 0}
+              cves = {"HIGH": set(), "CRITICAL": set()}
+              for result in report.get("Results") or []:
+                  for vuln in result.get("Vulnerabilities") or []:
+                      severity = vuln.get("Severity", "UNKNOWN").upper()
+                      if severity in counts:
+                          counts[severity] += 1
+                          cves[severity].add(vuln.get("VulnerabilityID", "UNKNOWN"))
+              print(
+                  f"{name}: package records HIGH={counts['HIGH']} "
+                  f"CRITICAL={counts['CRITICAL']}; distinct CVEs "
+                  f"HIGH={len(cves['HIGH'])} CRITICAL={len(cves['CRITICAL'])}"
+              )
+          PY
+
+      - name: Show candidate logs if a prior step failed
+        if: failure()
+        run: docker logs --tail=200 helpdesk-minimal-experiment || true
+
+      - name: Upload image experiment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-image-experiment-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop candidate container
+        if: always()
+        run: docker rm --force helpdesk-minimal-experiment || true
