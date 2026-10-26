@@ -13,8 +13,7 @@ import collections
 import getpass
 import json
 import time
-import urllib.error
-import urllib.request
+from local_http_test_client import local_http_request, validate_local_http_url
 
 
 def send_login(base_url, username, password):
@@ -23,22 +22,15 @@ def send_login(base_url, username, password):
         "username": username,
         "password": password
     }).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
 
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
-            status = response.status
-            headers = response.headers
-            body = response.read()
-    except urllib.error.HTTPError as error:
-        status = error.code
-        headers = error.headers
-        body = error.read()
+        status, headers, body = local_http_request(
+            url,
+            method="POST",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            timeout=5,
+        )
     except Exception as error:
         return None, {}, str(error)
 
@@ -60,20 +52,17 @@ def check_login_route(base_url):
         "username": "",
         "password": ""
     }).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
 
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
-            status = response.status
-            body = response.read()
-    except urllib.error.HTTPError as error:
-        status = error.code
-        body = error.read()
+        status, _, body = local_http_request(
+            url,
+            method="POST",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            timeout=5,
+        )
+    except Exception as error:
+        raise SystemExit(f"Preflight failed: could not contact the local login route: {error}") from error
 
     try:
         response_body = json.loads(body.decode("utf-8"))
@@ -99,6 +88,7 @@ def check_login_route(base_url):
     )
 
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -119,6 +109,11 @@ def main():
         help="Seconds between requests (default: 0.4)"
     )
     args = parser.parse_args()
+
+    try:
+        validate_local_http_url(args.base_url)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
     if args.attempts < 10 or args.attempts > 30:
         raise SystemExit("--attempts must be between 10 and 30.")
