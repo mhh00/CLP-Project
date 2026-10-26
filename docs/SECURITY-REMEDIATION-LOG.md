@@ -4,7 +4,7 @@
 **Purpose:** Keep an auditable record of security-scanner findings, the code changed, why it was flagged, the replacement, and the retest results. Update this document with every remediation.  
 **Started:** 26 October 2026  
 **Working branch:** `feature/security-scanning`  
-**Status:** Bandit B324 and the targeted ZAP remediations are merged into `main` via PR #7. PR #9 also added and verified the Trivy runtime inventory. This working branch includes a follow-up fix for the three remaining Medium Bandit B310 warnings; that change remains pending CI/PR verification. OS package findings remain visible until fixed versions or an approved applicability decision is recorded.
+**Status:** Bandit B324 and the targeted ZAP remediations were merged via PR #7; the Trivy runtime inventory via PR #9; and the loopback-only test-client remediation for Bandit B310 via PR #10. The PR #10 Python, Trivy, and ZAP CI jobs passed. The eight OS-package CVEs remain open; image alternatives are for evaluation only and have not been adopted for production.
 
 ## 1. Bandit B324 — SHA-1 used for a deterministic dataset split
 
@@ -100,7 +100,7 @@ The shared helper sends the method, path, body, and headers, then returns the HT
 
 #### Retest status
 
-**Pending CI for this follow-up change.** The next Bandit report must show no B310 findings in the two guarded scripts, and `backend/test_local_http_test_client.py` must pass before this item is marked complete.
+**Verified by [PR #10 workflow run 40281473245](https://github.com/mhh00/CLP-Project/actions/runs/40281473245), merged into `main` at commit `3474a30a0a3b`.** The Bandit/pip-audit job passed: the report contains 0 High, 0 Medium, and 24 Low findings overall; B310 is absent from both guarded scripts; `backend/test_local_http_test_client.py` passed; and pip-audit found no known vulnerabilities across 28 dependencies. The Trivy and ZAP jobs also completed successfully. The image findings and remaining ZAP Low alerts are still open as documented below.
 
 ---
 
@@ -339,6 +339,17 @@ These classifications are observations, not blanket false-positive dismissals. R
 - Latest main-branch scan artifacts: [Python reports](https://github.com/mhh00/CLP-Project/actions/runs/40278340952/artifacts/12630659567), [Trivy reports](https://github.com/mhh00/CLP-Project/actions/runs/40278340952/artifacts/12631041390), and [ZAP report](https://github.com/mhh00/CLP-Project/actions/runs/40278340952/artifacts/12630799476).
 
 The scanning workflow is `.github/workflows/security-scanning.yml`. It runs Bandit, pip-audit, Trivy filesystem/image scans, the application security/CSRF smoke test, and OWASP ZAP Baseline against a temporary local Docker Compose instance.
+
+### Follow-up verification — PR #10 (26 October 2026)
+
+[PR #10 workflow run](https://github.com/mhh00/CLP-Project/actions/runs/40281473245) completed successfully, and [PR #10](https://github.com/mhh00/CLP-Project/pull/10) was merged into `main` at commit `3474a30a0a3b0a8b3842db5fe6b11ad433e1aedf`.
+
+- **Bandit:** 0 High, 0 Medium, 24 Low findings overall. The targeted B310 regression assertion passed for both `backend/test_login_rate_limit.py` and `backend/test_nginx_hardening.py`; the loopback-only HTTP client unit test passed.
+- **pip-audit:** no known vulnerabilities across 28 Python dependencies.
+- **Trivy:** image scan still reports 44 High-severity installed-package records across 8 distinct CVEs and no Critical package findings. This is not a fix; the findings remain open.
+- **ZAP:** 0 High, 0 Medium, 3 Low, and 6 Informational alert types. The remaining Low alerts are COEP, COOP, and CORP headers.
+- **Application regression:** the security/CSRF smoke tests, importer regression tests, and local-only Nginx hardening tests passed.
+
 
 Initial scan results (26 October 2026):
 
