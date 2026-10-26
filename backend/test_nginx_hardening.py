@@ -57,24 +57,31 @@ def check_security_headers(headers, context):
         ok = False
 
     csp = headers.get("Content-Security-Policy", "")
-    script_directive = ""
-    for directive in csp.split(";"):
-        directive = directive.strip()
-        if directive.startswith("script-src "):
-            script_directive = directive
-            break
+    directives = [part.strip() for part in csp.split(";") if part.strip()]
+    script_directive = next((item for item in directives if item.startswith("script-src ")), "")
+    style_directive = next((item for item in directives if item.startswith("style-src ")), "")
+    permissions_policy = headers.get("Permissions-Policy", "")
 
     if (
         "default-src 'self'" not in csp
         or "frame-ancestors 'none'" not in csp
-        or not script_directive
-        or "'unsafe-inline'" in script_directive
+        or script_directive != "script-src 'self'"
+        or style_directive != "style-src 'self'"
+        or "style-src-attr 'none'" not in csp
     ):
         print(f"FAIL: {context} has a missing or weak Content-Security-Policy.")
         ok = False
 
+    if any(token in script_directive or token in style_directive for token in ("'unsafe-inline'", "'unsafe-eval'")):
+        print(f"FAIL: {context} permits unsafe inline/eval content in CSP.")
+        ok = False
+
+    if not all(token in permissions_policy for token in ("camera=()", "microphone=()", "geolocation=()")):
+        print(f"FAIL: {context} missing restrictive Permissions-Policy.")
+        ok = False
+
     if ok:
-        print(f"PASS: {context} includes X-Frame-Options, nosniff, and CSP.")
+        print(f"PASS: {context} includes X-Frame-Options, nosniff, strict CSP, and Permissions-Policy.")
     return ok
 
 

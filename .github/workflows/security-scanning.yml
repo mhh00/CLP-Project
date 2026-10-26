@@ -43,6 +43,25 @@ jobs:
           bandit -r backend --format json --output reports/bandit.json --exit-zero
           bandit -r backend --exit-zero
 
+      - name: Verify the dataset hash finding stays resolved
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          with open("reports/bandit.json", encoding="utf-8") as handle:
+              report = json.load(handle)
+          matches = [
+              issue for issue in report.get("results", [])
+              if issue.get("test_id") == "B324"
+              and issue.get("filename", "").endswith("backend/ai/import_labeled_tickets.py")
+          ]
+          if matches:
+              for issue in matches:
+                  print(f"Unresolved B324: {issue.get('filename')}:{issue.get('line_number')} - {issue.get('issue_text')}")
+              sys.exit(1)
+          print("PASS: Bandit no longer flags the non-security dataset split hash as B324.")
+          PY
+
       - name: Audit Python dependencies with pip-audit
         id: pip_audit
         continue-on-error: true
@@ -144,6 +163,12 @@ jobs:
           docker compose logs --no-color --tail=200 app nginx
           exit 1
 
+      - name: Run application security and CSRF smoke tests
+        run: python backend/test_security_controls.py --base-url http://127.0.0.1:8080
+
+      - name: Run importer regression tests
+        run: docker compose exec -T app python -m unittest ai.test_import_labeled -v
+
       - name: Run OWASP ZAP passive baseline scan
         uses: zaproxy/action-baseline@v0.15.0
         with:
@@ -151,6 +176,10 @@ jobs:
           artifact_name: zap-baseline-reports
           allow_issue_writing: false
           fail_action: false
+
+      - name: Run local-only Nginx hardening regression tests
+        if: success()
+        run: python backend/test_nginx_hardening.py --base-url http://127.0.0.1:8080
 
       - name: Show application logs if a prior step failed
         if: failure()

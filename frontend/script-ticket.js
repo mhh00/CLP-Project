@@ -1849,10 +1849,6 @@ function renderAttachment(
                 "Click to view image";
 
 
-            imagePreview.style.cursor =
-                "pointer";
-
-
             imagePreview.addEventListener(
                 "click",
                 () => {
