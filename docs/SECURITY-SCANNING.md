@@ -33,7 +33,7 @@ The live change log is maintained in [`docs/SECURITY-REMEDIATION-LOG.md`](SECURI
 3. Review each job's log, then download `python-security-reports` and `trivy-security-reports`.
 4. Download and inspect the ZAP baseline report. Record each relevant finding, severity, evidence, remediation, and retest result.
 
-The current workflow is deliberately **report-first**: the purpose is to establish a baseline and help review existing findings before making all scanner alerts merge-blocking. Bandit and Trivy are configured to emit reports without failing on findings; pip-audit preserves the command result as a warning; the ZAP baseline does not fail the action merely because it discovers alerts. A successful workflow therefore means the scanners ran, **not** that the application has no vulnerabilities. Revisit this policy after reviewing the initial reports and deciding how to handle false positives and accepted risks.
+The workflow is deliberately **report-first** for scanner findings: Bandit and Trivy emit reports without failing only because a finding is present; pip-audit preserves its result as a warning; and ZAP does not fail just because it discovers alerts. Separate regression checks can fail the job: the specific Bandit B324 dataset-hash finding must stay resolved, the application security/CSRF smoke test must pass, importer tests must pass, and the local-only Nginx hardening tests must pass. A successful workflow therefore means these checks ran and passed, **not** that the application has no vulnerabilities. Record the actual results and residual risks in [`SECURITY-REMEDIATION-LOG.md`](SECURITY-REMEDIATION-LOG.md).
 
 ## Important scope and limitations
 
