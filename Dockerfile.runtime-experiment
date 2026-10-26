@@ -8,8 +8,11 @@ ENV PYTHONUNBUFFERED=1
 WORKDIR /app/backend
 
 COPY backend/requirements.txt /tmp/requirements.txt
+# The Debian 12 Distroless runtime currently ships Python 3.11.2, while the
+# builder may have a later 3.11 patch version. redis-py conditionally requires
+# async-timeout on Python <3.11.3, so include it explicitly for runtime safety.
 RUN python -m pip install --disable-pip-version-check --no-cache-dir \
-    --target=/tmp/python-deps -r /tmp/requirements.txt
+    --target=/tmp/python-deps -r /tmp/requirements.txt "async-timeout>=4.0.3"
 
 COPY backend/ /app/backend/
 COPY frontend/ /app/frontend/
@@ -18,7 +21,7 @@ COPY frontend/ /app/frontend/
 RUN mkdir -p /app/backend/instance /app/backend/ai/models \
     && PYTHONPATH=/tmp/python-deps python ai/train_severity_model.py --fast \
     && PYTHONPATH=/tmp/python-deps python -c \
-       "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy; print('Build-stage imports passed')"
+       "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy, redis, async_timeout; print('Build-stage imports passed')"
 
 FROM gcr.io/distroless/python3-debian12:nonroot AS runtime
 
