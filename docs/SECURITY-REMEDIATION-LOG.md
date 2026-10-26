@@ -356,6 +356,14 @@ No base-image candidate is to be merged or deployed until the evidence is review
 
 ---
 
+### Verification of the COEP, COOP and CORP change (run [40292524126](https://github.com/mhh00/CLP-Project/actions/runs/40292524126), commit `f2e98b5`)
+
+**Change:** `deploy/nginx.conf` sends `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Resource-Policy: same-origin` on proxied responses and on the Nginx-generated 429 and 413 responses. The app loads no cross-origin resources (CSP restricts all content to `'self'`, and attachments are same-origin). `backend/test_nginx_hardening.py` now asserts the three headers on the error responses.
+
+**Result:** the ZAP baseline on this commit reports **0 High, 0 Medium and 0 Low** alert types. The COEP, COOP and CORP alerts are gone. The remaining six entries are Informational only (1 Low-risk and 5 Medium-risk informational types), the same informational set reviewed above. All jobs in run 40292524126 passed, including the Nginx hardening tests.
+
+**Still to do:** a manual check that a ticket attachment preview loads in a real browser, since CI does not exercise that path.
+
 ## 6. Other ZAP findings reviewed
 
 The [PR #7 retest report](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383) contains **0 High, 0 Medium, 3 Low, and 6 Informational alert types**, with 62 checks reported as PASS. The three target alerts addressed above are absent. Remaining findings are reviewed below and were not automatically changed in this pass:
