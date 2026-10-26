@@ -306,6 +306,25 @@ No package was forcibly removed, no vulnerable package was manually overwritten,
 
 The non-root UID, `cap_drop: ALL`, and `no-new-privileges:true` reduce some exploitation paths but do not remediate or erase the OS vulnerability findings. Until a package update, applicability confirmation, or approved risk decision is recorded, the remaining Trivy CVEs must be shown as open in the university report.
 
+
+### Experimental candidate — Alpine-based Python 3.12 (PR #13; not production)
+
+**Status: pending validation.** This is an experiment only; the current production image on `main` remains unchanged.
+
+A simple switch to `python:3.12-slim-bookworm` was not selected because Debian's official trackers still mark the reported util-linux, ncurses, ACL, systemd and Perl issues as vulnerable in Bookworm. The candidate in [PR #13](https://github.com/mhh00/CLP-Project/pull/13) instead uses the official `python:3.12-alpine3.24` image variant.
+
+Alpine uses musl rather than glibc. PyPI lists musllinux wheels for pandas and SciPy, but the current scikit-learn CPython 3.12 wheel listing does not show a musllinux wheel, so a source build may be necessary. The candidate Dockerfile temporarily installs compiler/build dependencies, explicitly retains native runtime libraries, then removes the build toolchain. This approach is not considered successful until CI confirms the resulting image builds and runs correctly.
+
+Required evidence before any production decision:
+
+- [ ] Build the image and verify Python dependencies install successfully under musl.
+- [ ] Confirm the severity model trains during the image build, loads at runtime, and makes a prediction.
+- [ ] Pass the application security/CSRF smoke test, importer regression test, and local-only Nginx hardening test.
+- [ ] Capture a fresh Trivy image report and compare High/Critical findings, package inventory, and image size with the Debian baseline.
+- [ ] Confirm the runtime identity remains UID/GID 10001 and the database initialization/migration and Gunicorn startup continue to work.
+
+No base-image candidate is to be merged or deployed until the evidence is reviewed. If the build fails, tests regress, or the reduction in relevant findings is not material, retain the current image and record the experiment as unsuccessful rather than suppressing Trivy findings.
+
 ---
 
 ## 6. Other ZAP findings reviewed
