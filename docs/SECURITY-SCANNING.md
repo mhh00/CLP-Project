@@ -22,6 +22,10 @@ The workflow runs on:
 
 Python and Trivy reports are uploaded as GitHub Actions artifacts for 30 days. Download them from the relevant workflow run. The ZAP action attaches its own report artifact.
 
+## Remediation record
+
+The live change log is maintained in [`docs/SECURITY-REMEDIATION-LOG.md`](SECURITY-REMEDIATION-LOG.md). It records each original finding, the code before and after, why it was flagged, the reason for the replacement, and retest status. Update it whenever scanner output leads to a code or configuration change.
+
 ## How to review results
 
 1. Open the repository's **Actions** tab.
