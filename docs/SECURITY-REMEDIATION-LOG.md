@@ -352,36 +352,42 @@ The first baseline result was: Bandit 1 High / 3 Medium / 24 Low; pip-audit foun
 **Important:** a successful workflow means the scanner and smoke-test commands completed. It does not mean the system is vulnerability-free. Update this log with actual retest outcomes after the next workflow run.
 
 
-## 8. Runtime image experiment — Distroless Python candidate
+## 8. Runtime image experiment — minimal non-Debian Python runtime
 
 **Status: experimental; no production image or Compose service changed.**
 
-### Reason for the experiment
+### Why the experiment was necessary
 
-The production build uses `python:3.12-slim`, resolving to Debian 13 Trixie at the latest scan. Trivy continues to report 44 High-severity package records across eight distinct OS CVEs. Debian's current tracker lists the affected Trixie versions for util-linux, ACL, ncurses, systemd, and Perl as vulnerable, no-DSA, or postponed for several of these issues. Switching only to `python:3.12-slim-bookworm` is not a promising fix: Debian's current tracker also lists Bookworm vulnerable for the util-linux, ACL, ncurses, and Perl CVEs documented above. See the live [util-linux tracker](https://security-tracker.debian.org/tracker/source-package/util-linux), [ACL CVE record](https://security-tracker.debian.org/tracker/CVE-2026-54369), [ncurses CVE record](https://security-tracker.debian.org/tracker/CVE-2025-69720), and [Perl CVE record](https://security-tracker.debian.org/tracker/CVE-2026-9538).
+The production build uses `python:3.12-slim`, resolving to Debian 13 Trixie in the last scan. Trivy reported 44 High-severity package records across 8 distinct CVEs. Debian's official tracker lists the affected stable Trixie package versions as vulnerable, no-DSA, or postponed for several of these advisories. Switching only to `python:3.12-slim-bookworm` is not a reliable answer because the official tracker also lists Bookworm vulnerable/postponed for the documented util-linux, ACL, ncurses, and Perl issues. See the [util-linux tracker](https://security-tracker.debian.org/tracker/source-package/util-linux), [ACL CVE record](https://security-tracker.debian.org/tracker/CVE-2026-54369), [ncurses CVE record](https://security-tracker.debian.org/tracker/CVE-2025-69720), and [Perl CVE record](https://security-tracker.debian.org/tracker/CVE-2026-9538).
 
-The first experiment attempt used `chainguard/python:3.12-dev`, but CI confirmed that tag is **not found on Docker Hub**. The baseline Trivy scan completed and reproduced 44 High package records / 8 distinct CVEs; the candidate image was not built or scanned. This was a registry/tag availability failure before app code ran, not an application compatibility failure. That candidate was abandoned.
+### Candidate A — Google Distroless Python 3.13 (tested; not selected)
 
-The current experiment uses the public [Google Distroless Python 3 image for Debian 13](https://github.com/GoogleContainerTools/distroless/blob/main/python3/README.md). Its documented Debian 13 runtime includes Python 3.13, and the project documentation recommends matching the builder ABI with `python:3.13-slim-trixie`. This means the experiment also changes the Python minor version from **3.12 to 3.13**. That is a deliberate test trade-off, not a drop-in version-preserving change. The candidate must pass imports, model training, DB startup/migrations, endpoint checks, and importer tests before it can be considered compatible. The Distroless runtime is intended to exclude general-purpose package managers, shells, and command-line utilities not needed by the application; Trivy must confirm what vulnerability reduction that yields.
+The initial container-registry attempt used `chainguard/python:3.12-dev` on Docker Hub, and CI correctly failed because that tag was not found there. This was a registry path error, not an application failure. The baseline scan still completed and reproduced the 44 High records / 8 distinct CVEs.
 
-### Files added on the experiment branch
+A second candidate used Google's public `gcr.io/distroless/python3-debian13:nonroot` runtime with a compatible `python:3.13-slim-trixie` builder. Per [Distroless' official Python README](https://github.com/GoogleContainerTools/distroless/blob/main/python3/README.md), the runtime contains Python 3.13 and has no shell, so the builder uses the corresponding Python 3.13 ABI.
 
-- `Dockerfile.runtime-experiment`: two-stage candidate. It builds under `python:3.13-slim-trixie`, installs the same `backend/requirements.txt`, trains the severity model, then copies the app and dependencies into `gcr.io/distroless/python3-debian13:nonroot`.
-- `deploy/runtime-experiment-entrypoint.py`: replaces the production shell startup command with Python code that initializes the database, runs migrations, and execs Gunicorn; the candidate runtime does not assume a shell is present.
-- `.github/workflows/runtime-image-experiment.yml`: builds and scans both the unchanged production Dockerfile and the candidate with Trivy 0.76.1. It records package-record counts and distinct CVEs.
-- Runtime tests exercise Python imports, non-root UID 10001, a read-only root filesystem, homepage availability, empty-login validation, and the AI importer regression tests.
+**Runtime tests passed:** the image built, the required Flask/SQLAlchemy/scikit-learn/pandas/NumPy/SciPy imports passed under UID 10001, the app started with a read-only root filesystem and a temporary Redis service, the homepage returned HTTP 200, empty login validation returned HTTP 400, and the AI importer regression tests passed.
+
+**Scan trade-off: do not adopt this candidate yet.** In [experiment run 40283850332](https://github.com/mhh00/CLP-Project/actions/runs/40283850332), Trivy reported:
+- Production baseline: **44 High package records / 8 distinct High CVEs / 0 Critical**.
+- Distroless Python 3.13 candidate: **26 High package records / 10 distinct High CVEs / 0 Critical**.
+- Image size: baseline **502,239,473 bytes**; candidate **439,471,649 bytes** (62,767,824 bytes smaller, about 12.5%).
+
+The lower package-record count is not sufficient to declare a security win: the candidate kept the ncurses and util-linux CVEs and introduced five Python 3.13 CVEs in the Debian Trixie runtime. The Debian tracker currently lists, for example, CVE-2026-15308 as vulnerable in Trixie Python 3.13 while fixed in newer development releases ([official tracker](https://security-tracker.debian.org/tracker/CVE-2026-15308)). Thus, this candidate passed functional testing but did not reduce the number of distinct High CVEs. It remains an experiment only.
+
+### Candidate B — Chainguard Python 3.12 (current experiment)
+
+A registry check found that Chainguard publishes its Python images under **`cgr.dev/chainguard/python`**, not Docker Hub. The [official image version page](https://images.chainguard.dev/directory/image/python/versions) lists Python 3.12 tags, and the [official image documentation](https://images.chainguard.dev/directory/image/python/overview) describes `3.12-dev` as the build image with package managers/shells and `3.12` as the minimal runtime. This candidate preserves Python minor version **3.12**, instead of changing the project from Python 3.12 to 3.13.
+
+Files on this experiment branch:
+- `Dockerfile.runtime-experiment`: builds dependencies and trains the existing AI severity model in `cgr.dev/chainguard/python:3.12-dev`, then copies the app/dependencies into `cgr.dev/chainguard/python:3.12`.
+- `deploy/runtime-experiment-entrypoint.py`: runs DB initialization, migrations, and Gunicorn through the runtime Python interpreter. It does not rely on a shell or a builder-generated Gunicorn shebang.
+- `.github/workflows/runtime-image-experiment.yml`: builds/scans the unchanged production baseline and candidate, runs import/startup/login/importer tests under UID 10001, mounts only ephemeral test database storage, starts temporary Redis on a private test network, and uploads the comparison reports.
 
 ### Safety boundaries
 
-The candidate is built under a separate filename and is started directly on loopback port 5001 in disposable CI. The production `Dockerfile`, `compose.yaml`, Nginx port bindings, database volume definitions, and deployment image remain unchanged. No production database or ticket data are mounted in the experiment.
-
-The report compares:
-1. whether the candidate builds;
-2. whether Python/scikit-learn/pandas/SciPy imports work in the runtime image;
-3. whether startup, DB initialization/migration, and basic request handling pass as non-root on a read-only root filesystem;
-4. whether the importer regression test passes; and
-5. baseline versus candidate High/Critical Trivy package records and distinct CVEs, plus image size.
+This is an isolated experiment. The production `Dockerfile`, `compose.yaml`, Nginx port bindings, database volume definitions, and deployable image have not been changed. CI binds only to loopback port 5001 and uses an ephemeral test database; it does not mount project or production ticket data.
 
 ### Current result
 
-The first Chainguard candidate failed at registry tag resolution; it did not produce a candidate image or vulnerability comparison. **The Distroless candidate's CI result is pending.** Do not adopt the candidate unless all runtime tests pass and the Trivy comparison demonstrates a meaningful improvement without introducing Critical findings or breaking compatibility. If the Python 3.13 candidate fails compatibility or does not reduce findings materially, keep the production image unchanged and pursue stable package updates or a documented risk decision.
+**Chainguard Candidate B CI is pending.** Only consider this image if it builds, all runtime/importer tests pass, and the Trivy comparison shows a material reduction in High/Critical findings without introducing new Critical findings or other unreviewed risks. If the result is not clearly better, keep the production image unchanged and continue with stable package updates or a documented risk decision.
