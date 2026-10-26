@@ -59,39 +59,61 @@ jobs:
             --user 10001:10001 --entrypoint /usr/bin/python helpdesk:minimal-experiment -c \
             "import flask, flask_limiter, flask_sqlalchemy, sklearn, pandas, joblib, numpy, scipy; import os; print('Runtime imports passed; UID=', os.getuid())"
 
+      - name: Start temporary Redis dependency
+        run: |
+          docker network create helpdesk-experiment-network
+          docker run -d --name helpdesk-experiment-redis \
+            --network helpdesk-experiment-network --network-alias redis \
+            redis:7-alpine redis-server --save "" --appendonly no
+          for attempt in $(seq 1 20); do
+            if docker exec helpdesk-experiment-redis redis-cli ping | grep -q PONG; then
+              echo "PASS: temporary Redis is healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs --tail=100 helpdesk-experiment-redis
+          exit 1
+
       - name: Start candidate with non-root and read-only filesystem
         run: |
           docker run -d --name helpdesk-minimal-experiment \
-            --network bridge \
+            --network helpdesk-experiment-network \
             -p 127.0.0.1:5001:5000 \
             --read-only --cap-drop=ALL --security-opt=no-new-privileges:true \
             --user 10001:10001 \
             --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
             --tmpfs /app/backend/instance:rw,nosuid,nodev,uid=10001,gid=10001,mode=0750 \
             -e SECRET_KEY=ci-only-experiment-key-do-not-use-in-production \
+            -e RATELIMIT_STORAGE_URI=redis://redis:6379/0 \
+            -e SKIP_APP_DATABASE_INIT=1 \
             helpdesk:minimal-experiment
 
-          for attempt in $(seq 1 36); do
-            status=$(curl --silent --show-error --output /tmp/experiment-home.html --write-out '%{http_code}' http://127.0.0.1:5001/ || true)
+          for attempt in $(seq 1 24); do
+            status=$(curl --silent --show-error --connect-timeout 2 --max-time 5 \
+              --output /tmp/experiment-home.html --write-out '%{http_code}' \
+              http://127.0.0.1:5001/ || true)
             if [ "$status" = "200" ]; then
               echo "PASS: experimental image homepage returned HTTP 200."
               break
             fi
-            echo "Waiting for candidate startup ($attempt/36; current HTTP $status)..."
-            if [ "$attempt" = "36" ]; then
+            echo "Waiting for candidate startup ($attempt/24; current HTTP $status)..."
+            if [ "$attempt" = "24" ]; then
               docker logs --tail=200 helpdesk-minimal-experiment
               exit 1
             fi
-            sleep 5
+            sleep 3
           done
 
-          status=$(curl --silent --output /tmp/experiment-login.json --write-out '%{http_code}' \
+          status=$(curl --silent --connect-timeout 2 --max-time 5 \
+            --output /tmp/experiment-login.json --write-out '%{http_code}' \
             -H 'Content-Type: application/json' \
             --data '{"username":"","password":""}' \
             http://127.0.0.1:5001/api/auth/login)
           if [ "$status" != "400" ]; then
             echo "FAIL: empty login validation returned HTTP $status, expected 400."
             cat /tmp/experiment-login.json
+            docker logs --tail=200 helpdesk-minimal-experiment
             exit 1
           fi
           echo "PASS: experimental login endpoint validates empty credentials with HTTP 400."
@@ -165,6 +187,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Stop candidate container
+      - name: Stop experimental containers and network
         if: always()
-        run: docker rm --force helpdesk-minimal-experiment || true
+        run: |
+          docker rm --force helpdesk-minimal-experiment helpdesk-experiment-redis || true
+          docker network rm helpdesk-experiment-network || true
