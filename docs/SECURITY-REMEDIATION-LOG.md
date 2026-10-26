@@ -389,6 +389,12 @@ This trial uses `python:3.11-slim-bookworm` as the builder and `gcr.io/distroles
 
 The experiment does not change the production `Dockerfile`, `compose.yaml`, Nginx ports, named database volume, or deployed image. CI binds only to loopback port 5001 and uses an ephemeral database; it does not mount production ticket data. No vulnerability finding is suppressed.
 
+### Candidate C first runtime test failure — Redis dependency diagnostic
+
+The initial Candidate C build and required generic Python imports passed. The start-up check then failed while the app's rate limiter initialized: `limits` reported `'redis' prerequisite not available` when `init_db.py` imported the Flask application. The build logs show that pip selected and installed `redis-7.4.1` from the existing `Flask-Limiter[redis]` extra, so the evidence does **not** support concluding that the dependency was absent from the build environment. The candidate image was not scanned and should not be adopted in this state.
+
+The experiment workflow has been updated to explicitly import `redis` inside the actual Distroless runtime and print the module path plus `limits.util.get_dependency("redis")` result before the startup test. This should expose an underlying import/runtime issue that `limits` otherwise hides behind its generic prerequisite error. Candidate C remains experimental until the next run confirms Redis import and app startup.
+
 ### Current result
 
-**Candidate C's CI is pending.** Do not adopt a candidate unless its runtime and regression tests pass and the Trivy comparison shows a material improvement without introducing Critical findings or a worse overall CVE profile. If Candidate C fails compatibility or has an unhelpful scan result, leave production untouched and revisit supported security updates or a formally documented risk decision.
+**Candidate C's follow-up CI is pending.** Do not adopt any candidate unless its runtime and regression tests pass and the Trivy comparison shows a material improvement without introducing Critical findings or a worse overall CVE profile. If Candidate C fails compatibility or has an unhelpful scan result, leave production untouched and revisit supported security updates or a formally documented risk decision.
