@@ -9,7 +9,6 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from shutil import which
 
 APP_DIR = Path("/app/backend")
 
@@ -18,12 +17,12 @@ def main():
     for script in ("init_db.py", "migrate_db.py"):
         subprocess.run([sys.executable, script], cwd=APP_DIR, check=True)
 
-    gunicorn = which("gunicorn")
-    if not gunicorn:
-        raise RuntimeError("Gunicorn executable was not installed in the experimental image.")
-
+    # Launch the module with the runtime interpreter instead of executing the
+    # generated gunicorn script, whose builder-stage shebang may not exist in
+    # the Distroless runtime's filesystem.
     command = [
-        gunicorn,
+        sys.executable,
+        "-m", "gunicorn",
         "--bind", "0.0.0.0:5000",
         "--workers", os.environ.get("WEB_CONCURRENCY", "2"),
         "--worker-class", "gthread",
@@ -38,7 +37,7 @@ def main():
         "--max-requests-jitter", "200",
         "app:app",
     ]
-    os.execvpe(gunicorn, command, os.environ)
+    os.execvpe(sys.executable, command, os.environ)
 
 
 if __name__ == "__main__":
