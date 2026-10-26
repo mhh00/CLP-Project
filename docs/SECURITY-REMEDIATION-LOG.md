@@ -4,7 +4,7 @@
 **Purpose:** Keep an auditable record of security-scanner findings, the code changed, why it was flagged, the replacement, and the retest results. Update this document with every remediation.  
 **Started:** 26 October 2026  
 **Working branch:** `feature/security-scanning`  
-**Status:** Bandit and ZAP remediations are merged into `main` via PR #7. The Trivy applicability assessment below is a follow-up documentation update; the listed OS findings remain open unless specifically marked likely not applicable pending confirmation.
+**Status:** Bandit and ZAP remediations are merged into `main` via PR #7. The Trivy applicability assessment now includes a CI runtime inventory: `mount`, `nsenter`, and `infocmp` are present; Perl `Archive/Tar.pm` and the `systemd-homed` executable are absent. Related Trivy source-package findings remain visible until fixed versions or an approved applicability decision is recorded.
 
 ## 1. Bandit B324 — SHA-1 used for a deterministic dataset split
 
@@ -221,8 +221,8 @@ This is an applicability assessment, **not a claim that Trivy's findings have be
 - **util-linux (36 package records / four CVEs):** the image inventory includes `/usr/bin/mount`, `/usr/bin/nsenter`, `libmount1`, `libblkid1`, and related util-linux packages. The container startup command invokes database initialization/migrations and Gunicorn; no `mount` or `nsenter` command is part of the normal application startup path. The Compose app service runs as UID/GID 10001, drops all Linux capabilities, and sets `no-new-privileges:true`. Those controls reduce the practical privilege-escalation path for the normal app process, but the affected binaries/libraries remain installed, so these findings remain open.
 - **ACL (`libacl1`):** Trivy identifies the vulnerable library package. The advisory involves pathname-based ACL functions called by a privileged process with an attacker-controlled path. The helpdesk does not call the affected native ACL functions as part of its normal ticket-handling path, and the application process runs unprivileged with no Linux capabilities. This reduces exposure but is not a patch to the library.
 - **ncurses:** the image contains `/usr/bin/infocmp`, the command named in the advisory, as well as ncurses libraries. The helpdesk startup path does not invoke `infocmp` or parse untrusted terminal descriptions. The command/package is still present in the image, so the Trivy finding remains open until an approved package fix or image change removes the affected component.
-- **systemd-homed:** Trivy reports two records for `libsystemd0` and `libudev1`. The vulnerability description concerns the `systemd-homed` service, but that service/package does not appear in the image's installed-package inventory; only the two libraries are listed. This is a likely source-package attribution/applicability issue, not a verified exploitable path in the helpdesk. Keep it recorded until the package mapping and runtime inventory are confirmed; do not simply suppress it.
-- **Perl `Archive::Tar`:** the report maps this CVE to `perl-base`, but the installed-file inventory does not list `Archive/Tar.pm`, and a separate `perl-modules` package is not listed. The vulnerable module therefore appears absent from the scanned package inventory. Treat this as likely not applicable pending a direct filesystem check, rather than describing it as fixed.
+- **systemd-homed:** Trivy reports two records for `libsystemd0` and `libudev1`. The vulnerability description concerns the `systemd-homed` service, but that service/package does not appear in the image's installed-package inventory; only the two libraries are listed. The PR #9 runtime inventory also searched the built image and confirmed that no `systemd-homed` executable exists. This supports a likely source-package attribution/applicability issue, not a verified exploitable path in the helpdesk. Keep the Trivy rows visible and treat applicability as likely-not-applicable pending review; do not suppress them silently.
+- **Perl `Archive::Tar`:** the report maps this CVE to `perl-base`, but the installed-file inventory does not list `Archive/Tar.pm`, and a separate `perl-modules` package is not listed. The PR #9 runtime inventory searched the built image and confirmed that `Archive/Tar.pm` is absent. The vulnerable module therefore appears absent from this image. Treat the finding as likely not applicable pending review of the advisory/package mapping, rather than describing it as fixed.
 
 ### Why the Dockerfile was not changed
 
@@ -243,7 +243,7 @@ No package was forcibly removed, no vulnerable package was manually overwritten,
 - [x] Confirmed the same eight CVEs are present in the latest main-branch image scan.
 - [x] Checked official Debian tracker status for the affected source packages.
 - [x] Recorded how the findings map to the components installed in the image and the current non-root/capability restrictions.
-- [ ] Directly verify whether `Archive::Tar` and `systemd-homed` are absent from the built image before closing their individual applicability reviews.
+- [x] Directly checked the built image in [PR #9 workflow run](https://github.com/mhh00/CLP-Project/actions/runs/40279421479): UID/GID 10001 was confirmed; `/usr/bin/mount`, `/usr/bin/nsenter`, and `/usr/bin/infocmp` were present; `Archive/Tar.pm` and `systemd-homed` were absent. Evidence is in the [Trivy artifact](https://github.com/mhh00/CLP-Project/actions/runs/40279421479/artifacts/12631751838).
 - [ ] Monitor the Debian Trixie security tracker and rebuild with supported fixed packages when published.
 - [ ] If a future runtime-minimization project is considered, build and regression-test a minimal runtime image in a separate change rather than deleting essential packages from this production image.
 - [ ] For residual CVEs, record a manager/supervisor-approved risk decision if the system must be demonstrated before stable fixes are available.
@@ -279,6 +279,7 @@ These classifications are observations, not blanket false-positive dismissals. R
 - Local-only Nginx hardening regression test: passed rate-limit/recovery, request-size limit, slow-client timeouts, and connection-limit checks. It also verified strict CSP and Permissions Policy on Nginx-generated 429 and 413 responses.
 
 
+- PR #9 runtime inventory artifact: [Trivy runtime applicability output](https://github.com/mhh00/CLP-Project/actions/runs/40279421479/artifacts/12631751838) confirms `mount`, `nsenter`, and `infocmp` are present while `Archive/Tar.pm` and `systemd-homed` are absent.
 - Latest main-branch scan artifacts: [Python reports](https://github.com/mhh00/CLP-Project/actions/runs/40278340952/artifacts/12630659567), [Trivy reports](https://github.com/mhh00/CLP-Project/actions/runs/40278340952/artifacts/12631041390), and [ZAP report](https://github.com/mhh00/CLP-Project/actions/runs/40278340952/artifacts/12630799476).
 
 The scanning workflow is `.github/workflows/security-scanning.yml`. It runs Bandit, pip-audit, Trivy filesystem/image scans, the application security/CSRF smoke test, and OWASP ZAP Baseline against a temporary local Docker Compose instance.

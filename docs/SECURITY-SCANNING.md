@@ -10,6 +10,7 @@ The `Security Scanning` GitHub Actions workflow provides repeatable security che
 | pip-audit | Known vulnerabilities in the Python packages listed in `backend/requirements.txt` | `pip-audit.json` |
 | Trivy filesystem/config scan | Dependency vulnerabilities, supported configuration misconfigurations, and detectable secret patterns in repository files | `trivy-filesystem.json` |
 | Trivy image scan | High and critical OS/library vulnerabilities in the built Docker image | `trivy-image.json` |
+| Trivy runtime applicability check | Presence of the flagged mount/namespace/terminal commands, Perl `Archive::Tar` module, and `systemd-homed` executable in the built image | `trivy-runtime-applicability.txt` |
 | OWASP ZAP Baseline | Passive checks of the running web application, including public pages and common web security indicators | ZAP HTML/JSON reports in the workflow artifact |
 
 ## When scans run

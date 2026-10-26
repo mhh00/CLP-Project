@@ -122,6 +122,32 @@ jobs:
           version: v0.76.1
           timeout: 15m
 
+      - name: Capture runtime applicability evidence for selected CVEs
+        run: |
+          docker run --rm --network none --cap-drop=ALL --security-opt=no-new-privileges:true \
+            --entrypoint sh secure-it-helpdesk:ci -c '
+              set -eu
+              echo "Runtime inventory for the CVE applicability review"
+              id
+              for executable in /usr/bin/mount /usr/bin/nsenter /usr/bin/infocmp; do
+                if [ -x "$executable" ]; then
+                  echo "PRESENT: $executable"
+                else
+                  echo "ABSENT: $executable"
+                fi
+              done
+              if find /usr -type f -path "*/Archive/Tar.pm" -print -quit 2>/dev/null | grep -q .; then
+                echo "PRESENT: Perl Archive::Tar module (Archive/Tar.pm)"
+              else
+                echo "ABSENT: Perl Archive::Tar module (Archive/Tar.pm)"
+              fi
+              if find /usr -type f -name systemd-homed -print -quit 2>/dev/null | grep -q .; then
+                echo "PRESENT: systemd-homed executable"
+              else
+                echo "ABSENT: systemd-homed executable"
+              fi
+            ' | tee reports/trivy-runtime-applicability.txt
+
       - name: Upload Trivy reports
         if: always()
         uses: actions/upload-artifact@v4
