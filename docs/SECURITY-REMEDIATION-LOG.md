@@ -389,11 +389,13 @@ This trial uses `python:3.11-slim-bookworm` as the builder and `gcr.io/distroles
 
 The experiment does not change the production `Dockerfile`, `compose.yaml`, Nginx ports, named database volume, or deployed image. CI binds only to loopback port 5001 and uses an ephemeral database; it does not mount production ticket data. No vulnerability finding is suppressed.
 
-### Candidate C first runtime test failure — Redis dependency diagnostic
+### Candidate C first runtime test failure — Python patch-version dependency marker
 
-The initial Candidate C build and required generic Python imports passed. The start-up check then failed while the app's rate limiter initialized: `limits` reported `'redis' prerequisite not available` when `init_db.py` imported the Flask application. The build logs show that pip selected and installed `redis-7.4.1` from the existing `Flask-Limiter[redis]` extra, so the evidence does **not** support concluding that the dependency was absent from the build environment. The candidate image was not scanned and should not be adopted in this state.
+The first startup run failed while the rate limiter initialized. The follow-up runtime diagnostic narrowed this to an actual import error: `redis/__init__.py` imported `redis.asyncio`, which attempted to import `async_timeout`, resulting in `ModuleNotFoundError: No module named 'async_timeout'`. The pip build log confirms `redis-7.4.1` had been installed through the existing `Flask-Limiter[redis]` extra; the Redis package itself was present.
 
-The experiment workflow has been updated to explicitly import `redis` inside the actual Distroless runtime and print the module path plus `limits.util.get_dependency("redis")` result before the startup test. This should expose an underlying import/runtime issue that `limits` otherwise hides behind its generic prerequisite error. Candidate C remains experimental until the next run confirms Redis import and app startup.
+The cause is the experiment's split Python environment: its builder uses `python:3.11-slim-bookworm`, which has a newer Python 3.11 patch level, while `gcr.io/distroless/python3-debian12:nonroot` currently ships Python 3.11.2. The redis-py package metadata conditionally requires `async-timeout>=4.0.3` only when `python_full_version < 3.11.3`. The newer builder therefore skipped this dependency, but the older Distroless runtime needs it. This is a compatibility issue in the experimental image's builder/runtime pairing, not evidence that the app's production dependency declaration has no Redis extra.
+
+**Fix in the experimental Dockerfile only:** explicitly include `async-timeout>=4.0.3` in the candidate's `pip install --target=/tmp/python-deps` command and include `redis` and `async_timeout` in build-stage import checks. The runtime smoke test also imports `redis` directly and prints the module path/dependency mapping. This resolves the patch-level dependency mismatch without changing production `backend/requirements.txt`. Candidate C still must pass app startup, importer tests, and the Trivy comparison before consideration.
 
 ### Current result
 
