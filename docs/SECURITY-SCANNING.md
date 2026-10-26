@@ -1,12 +1,13 @@
 # Automated security scanning
 
-The `Security Scanning` GitHub Actions workflow provides repeatable security checks for the Secure IT Helpdesk project.
+The `Security Scanning` GitHub Actions workflow provides repeatable security checks for the Secure IT Helpdesk project. It also runs `backend/test_local_http_test_client.py` and asserts that Bandit B310 does not return in the local login-lockout and Nginx-hardening test helpers.
 
 ## Scanners
 
 | Tool | What it checks | Report |
 |---|---|---|
 | Bandit | Common security issues in Python source code | `bandit.json` |
+| Local HTTP helper regression test | Ensures security test clients reject non-loopback/non-HTTP targets and still handle HTTP error statuses | CI test output; Bandit B310 guard |
 | pip-audit | Known vulnerabilities in the Python packages listed in `backend/requirements.txt` | `pip-audit.json` |
 | Trivy filesystem/config scan | Dependency vulnerabilities, supported configuration misconfigurations, and detectable secret patterns in repository files | `trivy-filesystem.json` |
 | Trivy image scan | High and critical OS/library vulnerabilities in the built Docker image | `trivy-image.json` |
