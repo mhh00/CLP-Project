@@ -49,3 +49,8 @@ The workflow is deliberately **report-first** for scanner findings: Bandit and T
 ## Suggested evidence for the university report
 
 For each tool, retain the workflow run date, tool and scanner versions, findings by severity, selected examples, remediation decisions, and the post-remediation scan result. Distinguish **scan completed**, **finding confirmed**, **finding fixed**, and **risk accepted**. Do not claim the system is vulnerability-free based only on a clean scan.
+
+
+## Separate runtime-image experiment
+
+The workflow `.github/workflows/runtime-image-experiment.yml` is experimental and runs only for its branch, relevant pull requests, or manual dispatch. It builds the unchanged production image as a baseline and a separate `Dockerfile.runtime-experiment` based on Chainguard Python, then runs basic runtime/importer checks and compares Trivy reports. It does **not** change the normal production build or Compose image. Do not switch deployment to the candidate unless the full regression test passes and the scan comparison is reviewed.
