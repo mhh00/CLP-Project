@@ -78,15 +78,37 @@ def main():
             headers.get("X-Content-Type-Options", "").lower() == "nosniff",
             headers.get("X-Content-Type-Options", "(missing)")
         )
+        script_src = next(
+            (directive.strip() for directive in csp.split(";")
+             if directive.strip().startswith("script-src ")),
+            ""
+        )
+        style_src = next(
+            (directive.strip() for directive in csp.split(";")
+             if directive.strip().startswith("style-src ")),
+            ""
+        )
         check(
-            "CSP restricts content and blocks inline scripts",
+            "CSP restricts content and blocks inline scripts and styles",
             (
                 "default-src 'self'" in csp
-                and "script-src 'self'" in csp
                 and "frame-ancestors 'none'" in csp
-                and "'unsafe-inline'" not in csp.split("script-src", 1)[-1].split(";", 1)[0]
+                and script_src == "script-src 'self'"
+                and style_src == "style-src 'self'"
+                and "style-src-attr 'none'" in csp
+                and "'unsafe-inline'" not in script_src
+                and "'unsafe-inline'" not in style_src
             ),
             csp or "Content-Security-Policy header is missing"
+        )
+        permissions_policy = headers.get("Permissions-Policy", "")
+        check(
+            "Browser camera, microphone, and geolocation features are disabled",
+            all(
+                directive in permissions_policy
+                for directive in ("camera=()", "microphone=()", "geolocation=()")
+            ),
+            permissions_policy or "Permissions-Policy header is missing"
         )
 
         status, _, page_body = client.request("GET", "/login.html")
