@@ -242,3 +242,112 @@ jobs:
       - name: Stop the CI application stack
         if: always()
         run: docker compose down
+
+  runtime-validation:
+    name: Alpine candidate runtime and image-size checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Disposable CI-only key. Never use this value for a real deployment.
+      SECRET_KEY: ci-only-key-do-not-use-outside-automated-tests
+    steps:
+      - name: Check out candidate repository
+        uses: actions/checkout@v5
+
+      - name: Check out main as the size baseline
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: baseline-main
+
+      - name: Build the candidate image and the main baseline image
+        run: |
+          mkdir -p reports
+          docker build --pull --tag secure-it-helpdesk:ci .
+          docker build --pull --tag secure-it-helpdesk:baseline baseline-main
+          {
+            echo "candidate (secure-it-helpdesk:ci) bytes: $(docker image inspect --format '{{.Size}}' secure-it-helpdesk:ci)"
+            echo "baseline main (secure-it-helpdesk:baseline) bytes: $(docker image inspect --format '{{.Size}}' secure-it-helpdesk:baseline)"
+          } | tee reports/image-sizes.txt
+
+      - name: Check the model integrity and prediction in the candidate image
+        run: |
+          docker run --rm --network none --cap-drop=ALL --security-opt=no-new-privileges:true \
+            --user 10001:10001 --entrypoint python secure-it-helpdesk:ci -c '
+          import sys
+          from ai.severity_model import MODEL_PATH, HASH_PATH, file_sha256, predict_severity
+          print("uid/gid check:", __import__("os").getuid(), __import__("os").getgid())
+          assert __import__("os").getuid() == 10001 and __import__("os").getgid() == 10001
+          expected = HASH_PATH.read_text(encoding="utf-8").strip()
+          actual = file_sha256(MODEL_PATH)
+          print("model sha256 matches .sha256 file:", actual == expected)
+          assert actual == expected
+          result = predict_severity(
+              "Laptop cannot reach the internal file share",
+              "Users in the finance team cannot open shared drives since this morning.",
+          )
+          print("prediction:", {k: result[k] for k in ("severity", "confidence", "needsReview", "modelVersion")})
+          assert result["severity"] in {"Critical", "High", "Medium", "Low"}
+          assert 0.0 <= result["confidence"] <= 1.0
+          ' | tee reports/model-runtime-check.txt
+
+      - name: Verify Compose does not publish the Flask port
+        run: |
+          docker compose config --format json > reports/compose-config.json
+          python - <<'PY'
+          import json
+          with open("reports/compose-config.json", encoding="utf-8") as handle:
+              cfg = json.load(handle)
+          app = cfg["services"]["app"]
+          print("app user:", app.get("user"))
+          print("app published ports:", app.get("ports", []))
+          assert app.get("user") == "10001:10001"
+          assert not app.get("ports"), "The Flask app must not publish a host port."
+          PY
+
+      - name: Start the candidate stack and check the running process
+        run: docker compose up --build -d
+
+      - name: Wait for the web application
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null; then
+              echo "The helpdesk responded over HTTP."
+              break
+            fi
+            sleep 5
+          done
+          curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
+
+      - name: Check runtime user, writable data volume and model prediction in the running app
+        run: |
+          set -eu
+          echo "running app uid/gid:"
+          docker compose exec -T app id
+          docker compose exec -T app sh -c 'test "$(id -u)" = 10001 && test "$(id -g)" = 10001'
+          echo "instance directory:"
+          docker compose exec -T app ls -ld /app/backend/instance
+          docker compose exec -T app sh -c 'test -w /app/backend/instance'
+          docker compose exec -T app python -c '
+          from ai.severity_model import predict_severity
+          r = predict_severity("Printer offline", "The office printer on floor 2 is not responding.")
+          print("runtime prediction:", r["severity"], round(r["confidence"], 3))
+          assert "severity" in r
+          ' | tee reports/app-runtime-check.txt
+
+      - name: Show application logs if a prior step failed
+        if: failure()
+        run: docker compose logs --no-color --tail=200 app nginx
+
+      - name: Stop the candidate stack
+        if: always()
+        run: docker compose down
+
+      - name: Upload runtime validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-validation-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 30
