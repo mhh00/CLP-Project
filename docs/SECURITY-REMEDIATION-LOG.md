@@ -364,6 +364,8 @@ No base-image candidate is to be merged or deployed until the evidence is review
 
 **Manual browser check (candidate stack, Windows, local Docker Compose):** a PNG attachment (`image/png`, 50.6 KB) uploaded to a ticket rendered correctly in the ticket view after the change. The browser console on the ticket page showed no `Cross-Origin-Embedder-Policy`, `Cross-Origin-Resource-Policy` or blocked-resource errors during the same check. The PDF attachment preview also displayed correctly, and the admin page and the login and ticket-list pages showed no console alerts or blocked resources during the same session.
 
+**End-to-end walkthrough on the Alpine candidate stack (Docker Compose, 127.0.0.1:8080):** the default administrator logged in and changed the password; an Employee account was created; the Employee logged in from a separate window and submitted two tickets, one with a PNG and one with a PDF attachment; both received an AI assessment; the administrator logged back in, verified the AI assessment, and resolved the ticket. No alerts or blocked-resource errors were observed during the walkthrough.
+
 ## 6. Other ZAP findings reviewed
 
 The [PR #7 retest report](https://github.com/mhh00/CLP-Project/actions/runs/40277734001/artifacts/12630399383) contains **0 High, 0 Medium, 3 Low, and 6 Informational alert types**, with 62 checks reported as PASS. The three target alerts addressed above are absent. Remaining findings are reviewed below and were not automatically changed in this pass:
