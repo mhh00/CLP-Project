@@ -16,11 +16,7 @@ The `Security Scanning` GitHub Actions workflow provides repeatable security che
 
 ## When scans run
 
-The workflow runs on:
-- Pull requests targeting `main`
-- Pushes to `main`
-- A weekly schedule
-- Manual execution from the GitHub Actions tab using **Run workflow**
+The workflow is manual only. It does not run on pull requests, on pushes, or on a schedule. To run it, open the **Actions** tab, select **Security Scanning**, choose **Run workflow**, and pick the branch to scan.
 
 Python and Trivy reports are uploaded as GitHub Actions artifacts for 30 days. Download them from the relevant workflow run. The ZAP action attaches its own report artifact.
 

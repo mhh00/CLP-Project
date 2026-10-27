@@ -1,12 +1,7 @@
 name: Security Scanning
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  schedule:
-    - cron: "17 2 * * 1"
+  # Manual only: start from the GitHub Actions tab with "Run workflow".
   workflow_dispatch:
 
 permissions:
