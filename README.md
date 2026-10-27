@@ -16,6 +16,22 @@ The installer installs the application under the current Windows user's LocalApp
 
 The installer includes Microsoft's small WebView2 Evergreen Bootstrapper. If the WebView2 Runtime is missing, setup runs the bootstrapper to download and install the runtime from Microsoft; this step requires internet access. The bootstrapper is downloaded and signature-checked during the GitHub Actions build. See [Microsoft's WebView2 deployment guidance](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution).
 
+### Offline installation
+
+On a PC without internet access, install the runtime first, then run the desktop setup. Setup detects an installed runtime and skips its internet download.
+
+1. On a computer with internet access, download the **Evergreen Standalone Installer (x64)** from [Download the WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2#download-the-webview2-runtime). The file is usually named `MicrosoftEdgeWebView2RuntimeInstallerX64.exe`.
+2. Keep a copy on a USB drive or other approved removable media.
+3. On the offline PC, run the installer. It can run without administrator rights, which installs the runtime for the current user only. Elevated installation installs it for the whole machine.
+
+To confirm the runtime is installed, run in PowerShell:
+
+```powershell
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue | Select-Object pv
+```
+
+A version number such as `130.0.x.x` means the runtime is installed. If nothing is printed, check the per-user location as well: `HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}`.
+
 ## Uninstall and saved data
 
 Uninstalling removes the installed application and shortcuts. It deliberately keeps the current Windows user's settings and WebView2 profile under `%LOCALAPPDATA%\\SecureITHelpdeskDesktop`, so reinstallation does not automatically delete the saved browser profile. The next installation asks for the server URL again and updates the saved URL. To completely reset the profile, close the app and remove that folder manually.
