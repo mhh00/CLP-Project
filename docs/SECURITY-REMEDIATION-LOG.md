@@ -356,6 +356,16 @@ No base-image candidate is to be merged or deployed until the evidence is review
 
 ---
 
+### Alternative runtime images evaluated (PR #11, not adopted)
+
+Branch `experiment/minimal-runtime-image` tested minimal, shell-less base images as alternatives to Debian and Alpine. None was adopted; the Alpine candidate in PR #13 is the production image on `main`. The branch is retained only as evidence and was not merged.
+
+- **Candidate A, Distroless Python 3.13 / Debian 13** ([run 40283850332](https://github.com/mhh00/CLP-Project/actions/runs/40283850332)): the image passed the functional checks (imports, non-root UID 10001, read-only root filesystem with Redis, homepage HTTP 200, empty-login HTTP 400, importer tests). The Trivy comparison against the Debian baseline was 44 High package records across 8 distinct High CVEs for the baseline, and 26 High package records across 10 distinct High CVEs for the candidate, with 0 Critical in both. The candidate had fewer package records but more distinct High CVEs, so it was **not selected**. Image size: 439,471,649 bytes against 502,239,473 bytes for the baseline.
+- **Candidate B, Chainguard Python 3.12:** CI could not retrieve `cgr.dev/chainguard/python:3.12` (reported as not found), so the image was never built or scanned. The attempt is unresolved and is not evidence of incompatibility.
+- **Candidate C, Distroless Python 3.11 / Debian 12:** the first runtime test failed because of a Python patch-version dependency mismatch (`async-timeout` missing for `redis.asyncio`). A fix was committed to the branch. The follow-up runtime experiment run on commit `fa5f6d5` ([run 40285980095](https://github.com/mhh00/CLP-Project/actions/runs/40285980095)) completed successfully. This log does not record a Trivy comparison for Candidate C, so no decision was made on it. It would also change the project from Python 3.12 to 3.11, so it was not pursued.
+
+Outcome: the Alpine image merged in PR #13 is the production candidate because it removed the High-severity Debian OS package findings without introducing High or Critical findings in the scanner output, and it passed every functional, runtime and browser check listed above.
+
 ### Verification of the COEP, COOP and CORP change (run [40292524126](https://github.com/mhh00/CLP-Project/actions/runs/40292524126), commit `f2e98b5`)
 
 **Change:** `deploy/nginx.conf` sends `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Resource-Policy: same-origin` on proxied responses and on the Nginx-generated 429 and 413 responses. The app loads no cross-origin resources (CSP restricts all content to `'self'`, and attachments are same-origin). `backend/test_nginx_hardening.py` now asserts the three headers on the error responses.
