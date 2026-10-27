@@ -1,6 +1,12 @@
 name: Desktop app installer
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create, for example desktop-v1.0.0"
+        required: true
+        type: string
   push:
     branches:
       - desktop-deployment
@@ -19,6 +25,8 @@ on:
 jobs:
   build-windows-installer:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -66,3 +74,20 @@ jobs:
           path: artifacts/SecureITHelpdesk-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like desktop-v1.0.0"
+            exit 1
+          fi
+          gh release create "$TAG" artifacts/SecureITHelpdesk-Setup-x64.exe \
+            --target "$GITHUB_SHA" \
+            --title "Secure IT Helpdesk Desktop ${TAG#desktop-v}" \
+            --notes "Windows installer for the Secure IT Helpdesk desktop app. Built from commit ${GITHUB_SHA} by workflow run ${GITHUB_RUN_ID}. Not yet code-signed, so Windows SmartScreen may show a warning."
