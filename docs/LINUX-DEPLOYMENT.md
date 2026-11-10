@@ -45,7 +45,27 @@ docker ps
 
 The output of groups should include docker. Adding a user to the docker group grants root-level privileges on the machine. If you do not want that, keep using sudo for Docker commands instead.
 
-## 2. Open the project and create the secret key
+## 2. Check the Ubuntu system clock
+
+The application stores timestamps in UTC and formats user-facing dates and times in Bahrain time (UTC+03:00). Check that the Ubuntu VM's system clock is synchronized:
+
+~~~bash
+timedatectl status
+date
+date -u
+~~~
+
+For Bahrain-local time in the Ubuntu terminal and system logs, set the host timezone and enable network time synchronization:
+
+~~~bash
+sudo timedatectl set-timezone Asia/Bahrain
+sudo timedatectl set-ntp true
+timedatectl status
+~~~
+
+Confirm that the timezone is Asia/Bahrain and that the system clock is synchronized. Docker containers share the host's system clock, so an incorrect VM clock would affect recorded timestamps even though application display formatting is timezone-aware. The application's Bahrain display formatting does not depend on the Ubuntu host timezone setting.
+
+## 3. Open the project and create the secret key
 
 Open a terminal in the cloned repository's root directory (the directory containing compose.yaml). For example:
 
@@ -76,7 +96,7 @@ fi
 
 Compose automatically reads .env from the project root when it processes compose.yaml. The repository's .gitignore already excludes .env and .env.*. Do not commit this file or share its contents. Keep the same secret key when restarting or updating the deployment; generating a new one can invalidate existing sessions.
 
-## 3. Build and start the helpdesk
+## 4. Build and start the helpdesk
 
 From the project root, run:
 
@@ -109,7 +129,7 @@ docker compose logs --tail=200 app
 docker compose logs --tail=200 nginx
 ~~~
 
-## 4. Open the helpdesk
+## 5. Open the helpdesk
 
 ### From the Ubuntu VM
 
@@ -160,7 +180,7 @@ sudo ufw status verbose
 
 Until the firewall restriction has been configured and tested, keep the VM on a trusted private network and do not configure public Internet port forwarding.
 
-## 5. Log in and create test accounts
+## 6. Log in and create test accounts
 
 A **fresh database** is initialized with this default administrator account:
 
@@ -179,7 +199,7 @@ The script is located in backend/seed_users.py inside the container. It prompts 
 
 Use strong, unique passwords for all accounts. These are sample accounts for testing, not accounts to share between staff.
 
-## 6. Run the security checks
+## 7. Run the security checks
 
 Run the Nginx configuration test:
 

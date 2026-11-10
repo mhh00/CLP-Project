@@ -215,6 +215,9 @@ jobs:
       - name: Run application security and CSRF smoke tests
         run: python backend/test_security_controls.py --base-url http://127.0.0.1:8080
 
+      - name: Run UTC and Bahrain timezone regression tests
+        run: docker compose exec -T app python -m unittest test_time_utils -v
+
       - name: Run importer regression tests
         run: docker compose exec -T app python -m unittest ai.test_import_labeled -v
 

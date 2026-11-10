@@ -6,8 +6,7 @@ import re
 
 from datetime import (
     datetime,
-    timezone,
-    timedelta
+    timezone
 )
 
 from flask import (
@@ -27,6 +26,11 @@ from extensions import db, limiter
 
 from auth import get_user_from_session
 from audit_utils import create_audit_log
+from time_utils import (
+    as_utc_datetime as _as_utc,
+    format_bahrain_datetime,
+    serialize_utc_datetime
+)
 
 from models import (
     User,
@@ -43,18 +47,6 @@ try:
     from ai.severity_model import REVIEW_CONFIDENCE_THRESHOLD
 except Exception:  # AI package unavailable: the helpdesk must still work
     REVIEW_CONFIDENCE_THRESHOLD = 0.65
-
-
-def _as_utc(value):
-    """SQLite returns naive datetimes; treat them as UTC so they can be compared."""
-    if value is None:
-        return None
-
-    return (
-        value
-        if value.tzinfo is not None
-        else value.replace(tzinfo=timezone.utc)
-    )
 
 
 LATE_AI_ASSESSMENT_ACTION = "AI Assessment Added Later"
@@ -220,61 +212,6 @@ ALLOWED_CATEGORIES = {
     "security": "Security",
     "other": "Other"
 }
-
-
-# =========================================================
-# DISPLAY TIMEZONE
-# =========================================================
-
-BAHRAIN_TIMEZONE = timezone(
-    timedelta(hours=3)
-)
-
-
-def to_bahrain_time(value):
-
-    if value is None:
-        return None
-
-    # SQLite may return timezone-aware values as naive
-    # datetimes. Our application stores these timestamps as UTC.
-    if value.tzinfo is None:
-        value = value.replace(
-            tzinfo=timezone.utc
-        )
-
-    return value.astimezone(
-        BAHRAIN_TIMEZONE
-    )
-
-
-def format_bahrain_datetime(
-    value,
-    format_string="%d %b %Y, %H:%M"
-):
-
-    local_value = to_bahrain_time(
-        value
-    )
-
-    if local_value is None:
-        return None
-
-    return local_value.strftime(
-        format_string
-    )
-
-
-def serialize_datetime(value):
-
-    local_value = to_bahrain_time(
-        value
-    )
-
-    if local_value is None:
-        return None
-
-    return local_value.isoformat()
 
 
 def normalize_category(value):
@@ -682,8 +619,8 @@ def serialize_ticket(ticket, viewer=None):
                 comment.user.username,
 
             "time":
-                comment.created_at.strftime(
-                    "%d %b %Y, %H:%M"
+                format_bahrain_datetime(
+                    comment.created_at
                 ),
 
             "message":
@@ -816,12 +753,12 @@ def serialize_ticket(ticket, viewer=None):
             ),
 
         "createdAt":
-            serialize_datetime(
+            serialize_utc_datetime(
                 ticket.created_at
             ),
 
         "updatedAt":
-            serialize_datetime(
+            serialize_utc_datetime(
                 ticket.updated_at
             ),
 
@@ -873,17 +810,17 @@ def serialize_ticket(ticket, viewer=None):
             ticket.assigned_agent_id,
 
         "slaDeadline":
-            serialize_datetime(
+            serialize_utc_datetime(
                 ticket.sla_deadline
             ),
 
         "firstResponseAt":
-            serialize_datetime(
+            serialize_utc_datetime(
                 ticket.first_response_at
             ),
 
         "resolvedAt":
-            serialize_datetime(
+            serialize_utc_datetime(
                 ticket.resolved_at
             ),
 
