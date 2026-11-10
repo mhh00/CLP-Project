@@ -96,7 +96,7 @@ fi
 
 Compose automatically reads .env from the project root when it processes compose.yaml. The repository's .gitignore already excludes .env and .env.*. Do not commit this file or share its contents. Keep the same secret key when restarting or updating the deployment; generating a new one can invalidate existing sessions.
 
-## 3. Build and start the helpdesk
+## 4. Build and start the helpdesk
 
 From the project root, run:
 
@@ -129,7 +129,7 @@ docker compose logs --tail=200 app
 docker compose logs --tail=200 nginx
 ~~~
 
-## 4. Open the helpdesk
+## 5. Open the helpdesk
 
 ### From the Ubuntu VM
 
@@ -180,7 +180,7 @@ sudo ufw status verbose
 
 Until the firewall restriction has been configured and tested, keep the VM on a trusted private network and do not configure public Internet port forwarding.
 
-## 5. Log in and create test accounts
+## 6. Log in and create test accounts
 
 A **fresh database** is initialized with this default administrator account:
 
@@ -199,7 +199,7 @@ The script is located in backend/seed_users.py inside the container. It prompts 
 
 Use strong, unique passwords for all accounts. These are sample accounts for testing, not accounts to share between staff.
 
-## 6. Run the security checks
+## 7. Run the security checks
 
 Run the Nginx configuration test:
 
