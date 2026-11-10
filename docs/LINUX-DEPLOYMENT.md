@@ -45,7 +45,27 @@ docker ps
 
 The output of groups should include docker. Adding a user to the docker group grants root-level privileges on the machine. If you do not want that, keep using sudo for Docker commands instead.
 
-## 2. Open the project and create the secret key
+## 2. Check the Ubuntu system clock
+
+The application stores timestamps in UTC and formats user-facing dates and times in Bahrain time (UTC+03:00). Check that the Ubuntu VM's system clock is synchronized:
+
+~~~bash
+timedatectl status
+date
+date -u
+~~~
+
+For Bahrain-local time in the Ubuntu terminal and system logs, set the host timezone and enable network time synchronization:
+
+~~~bash
+sudo timedatectl set-timezone Asia/Bahrain
+sudo timedatectl set-ntp true
+timedatectl status
+~~~
+
+Confirm that the timezone is Asia/Bahrain and that the system clock is synchronized. Docker containers share the host's system clock, so an incorrect VM clock would affect recorded timestamps even though application display formatting is timezone-aware. The application's Bahrain display formatting does not depend on the Ubuntu host timezone setting.
+
+## 3. Open the project and create the secret key
 
 Open a terminal in the cloned repository's root directory (the directory containing compose.yaml). For example:
 
