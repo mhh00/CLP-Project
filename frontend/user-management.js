@@ -361,6 +361,30 @@ async function loadManagedUsers() {
    LOGIN LOCKOUT MANAGEMENT
 ========================================================= */
 
+function formatBahrainTimestamp(unixSeconds) {
+    const timestamp = Number(unixSeconds);
+
+    if (!Number.isFinite(timestamp) || timestamp <= 0) {
+        return "Unknown";
+    }
+
+    const date = new Date(timestamp * 1000);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Unknown";
+    }
+
+    return date.toLocaleString(
+        "en-GB",
+        {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: "Asia/Bahrain"
+        }
+    );
+}
+
+
 async function loadLoginLockouts() {
 
     const container =
@@ -408,20 +432,18 @@ async function loadLoginLockouts() {
                     "login-lockout-row";
 
                 const attemptedAt =
-                    Number(lockout.lastAttemptAt) > 0
-                        ? new Date(
-                            Number(lockout.lastAttemptAt) * 1000
-                        ).toLocaleString()
-                        : "Unknown";
+                    formatBahrainTimestamp(
+                        lockout.lastAttemptAt
+                    );
 
                 const lockoutStatus =
                     Number(lockout.lockedUntil) <= 0
                         ? "Indefinite legacy lock"
                         : (
                             "Blocked until: " +
-                            new Date(
-                                Number(lockout.lockedUntil) * 1000
-                            ).toLocaleString()
+                            formatBahrainTimestamp(
+                                lockout.lockedUntil
+                            )
                         );
 
                 const lockoutLevel =
