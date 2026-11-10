@@ -57,14 +57,14 @@ Expected checks:
 - Redis returns PONG.
 - Only Nginx publishes a host port; Flask/Gunicorn port 5000 and Redis port 6379 are not published.
 - The published port should show host port 8080 mapped to Nginx's container port 80.
-- On the Docker host, open http://localhost:8080/. From another device on the same trusted LAN, open http://<current-host-LAN-IPv4>:8080/, replacing the placeholder with the current IPv4 address shown by ipconfig.
+- On the Docker host, open http://localhost:8080/. From another device on the same trusted LAN, open http://VM_IP:8080/, replacing the placeholder with the current IPv4 address shown by ipconfig.
 
 ## 4. Validate application behavior
 
 Run the security smoke test from a machine that can reach the configured service:
 
 ~~~powershell
-python backend/test_security_controls.py --base-url http://<current-host-LAN-IPv4>:8080
+python backend/test_security_controls.py --base-url http://VM_IP:8080
 ~~~
 
 Replace the placeholder with the Docker host's current LAN IPv4 address. This test checks the application response, browser security headers, CSRF token behavior, and HttpOnly/SameSite cookie attributes.
