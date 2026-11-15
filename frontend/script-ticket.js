@@ -2833,7 +2833,3 @@ function updateTimeline(
     );
 
 }
-
-
-
-

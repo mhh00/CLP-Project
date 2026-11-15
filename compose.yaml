@@ -78,6 +78,7 @@ services:
         condition: service_completed_successfully
     volumes:
       - helpdesk_instance:/app/backend/instance
+      - ./backend/ai/data/generated:/app/backend/ai/data/generated
     healthcheck:
       test:
         - CMD
