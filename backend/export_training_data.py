@@ -25,7 +25,9 @@ intentionally excluded from the training dataset.
 
 import argparse
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -35,7 +37,6 @@ if str(BACKEND_DIR) not in sys.path:
 
 from sqlalchemy import select  # noqa: E402
 
-from app import create_app  # noqa: E402
 from extensions import db  # noqa: E402
 from models import Ticket, Comment, TicketHistory, AIPrediction, User  # noqa: E402
 
@@ -339,27 +340,47 @@ def export_training_data(
     written = 0
     skipped = 0
 
-    with output_path.open(
-        "w",
-        encoding="utf-8",
-        newline="\n",
-    ) as handle:
-        for ticket in tickets:
-            record = build_training_record(ticket)
+    # Write to a temporary file in the same directory, then replace the
+    # previous export atomically so readers never see a partially-written JSONL.
+    temp_path = None
 
-            if labeled_only and not record["eligible_for_training"]:
-                skipped += 1
-                continue
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=output_path.parent,
+            prefix=f".{output_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temp_path = Path(handle.name)
 
-            handle.write(
-                json.dumps(
-                    record,
-                    ensure_ascii=False,
+            for ticket in tickets:
+                record = build_training_record(ticket)
+
+                if labeled_only and not record["eligible_for_training"]:
+                    skipped += 1
+                    continue
+
+                handle.write(
+                    json.dumps(
+                        record,
+                        ensure_ascii=False,
+                    )
+                    + "\n"
                 )
-                + "\n"
-            )
 
-            written += 1
+                written += 1
+
+        # The app runs as UID/GID 10001. Keep the export private to its owner
+        # and group while allowing group read access in the generated directory.
+        os.chmod(temp_path, 0o640)
+        os.replace(temp_path, output_path)
+        temp_path = None
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
     return written, skipped
 
@@ -390,6 +411,10 @@ def main() -> None:
     )
 
     args = parser.parse_args()
+
+    # Import the Flask application only for the command-line entry point.
+    # This keeps export_training_data safe to import from request handlers.
+    from app import create_app
 
     app = create_app()
 
