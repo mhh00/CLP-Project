@@ -2024,6 +2024,36 @@ def record_ai_feedback(
 
     db.session.commit()
 
+    # Refresh the labelled training export only after the feedback transaction
+    # has committed. Export errors must not undo successfully saved feedback.
+    try:
+        from export_training_data import (
+            DEFAULT_OUTPUT,
+            export_training_data,
+        )
+
+        written, skipped = export_training_data(
+            output_path=DEFAULT_OUTPUT,
+            labeled_only=True,
+        )
+
+        current_app.logger.info(
+            "Refreshed AI training export after feedback for ticket %s: "
+            "%s records written, %s unlabeled tickets skipped.",
+            ticket.ticket_number,
+            written,
+            skipped,
+        )
+    except Exception:
+        # The feedback commit above is already durable. Roll back only any
+        # failed export-read transaction and keep the feedback response successful.
+        db.session.rollback()
+        current_app.logger.exception(
+            "AI feedback was saved for ticket %s, but the training export "
+            "could not be refreshed.",
+            ticket.ticket_number,
+        )
+
 
     return jsonify({
 
