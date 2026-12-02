@@ -221,6 +221,48 @@ sudo ufw status verbose
 
 Until the firewall restriction has been configured and tested, keep the VM on a trusted private network and do not configure public Internet port forwarding.
 
+### Change the host port (optional)
+
+The default Compose configuration publishes host port **8080** to Nginx's internal container port **80**. The mapping format is:
+
+~~~yaml
+ports:
+  - "HOST_PORT:CONTAINER_PORT"
+~~~
+
+For example, to make users open the helpdesk on port 8090 instead of 8080, edit the Nginx service in the root compose.yaml file:
+
+~~~yaml
+nginx:
+  ports:
+    - "8090:80"
+~~~
+
+Change only the number before the colon. Keep the container port at 80. Do not change the Flask/Gunicorn port 5000 or the Redis port 6379; they are internal services and are not published to the host.
+
+Save compose.yaml, then apply the new mapping from the project root:
+
+~~~bash
+docker compose up -d nginx
+docker compose ps
+docker compose port nginx 80
+~~~
+
+The port command should show the host mapping using 8090. Open the application using:
+
+- On the Ubuntu machine: http://localhost:8090
+- From another LAN device: http://VM_LAN_IP:8090
+
+Replace VM_LAN_IP with the Ubuntu machine's current LAN IPv4 address. Update any firewall rule that was restricted to port 8080 so that it allows the new host port from trusted LAN devices. Docker-published ports can bypass ordinary UFW filtering, so validate the actual access restriction using the Docker forwarding firewall path described in the Firewall warning above.
+
+If you run the security smoke test, use the new port in its base URL:
+
+~~~bash
+python3 backend/test_security_controls.py --base-url http://127.0.0.1:8090
+~~~
+
+The repository's README examples, CI workflow and some local test examples use the default port 8080. If you permanently change the default port in a shared repository revision, update those references as well. For a machine-specific change, keep a note of the custom port so future updates do not accidentally restore the default mapping.
+
 ## 7. Log in and create test accounts
 
 On a fresh database, use the initial Administrator account:
