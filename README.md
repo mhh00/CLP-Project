@@ -20,7 +20,7 @@ A university cybersecurity project: an IT helpdesk web application with role-bas
 
 A separate Windows desktop client is available for users who prefer to open the helpdesk in a desktop window. It is an Electron-based wrapper around the web application; it **does not include or run the Flask server, database, or AI model locally**. A running helpdesk server must already be available on the organisation's network.
 
-- **Download:** [Secure IT Helpdesk Desktop 1.0.0](https://github.com/mhh00/CLP-Project/releases/tag/desktop-v1.0.0) (download `SecureITHelpdesk-Setup-x64.exe) from the release assets.
+- **Download:** [Secure IT Helpdesk Desktop 1.0.0](https://github.com/mhh00/CLP-Project/releases/tag/desktop-v1.0.0) (download `SecureITHelpdesk-Setup-x64.exe`) from the release assets.
 - **Setup instructions:** [Desktop application README](https://github.com/mhh00/CLP-Project/blob/desktop-deployment/README.md), including server URL configuration, WebView2 requirements, offline setup and uninstall information.
 - **Source and build workflow:** [desktop-deployment branch](https://github.com/mhh00/CLP-Project/tree/desktop-deployment).
 
