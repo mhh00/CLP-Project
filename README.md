@@ -49,6 +49,8 @@ Open the application on the Docker host:
 
 http://localhost:8080
 
+The default host port is 8080. To use a different host port, edit the Nginx `ports` mapping in `compose.yaml` (for example, `8090:80`), then run `docker compose up -d nginx`. Keep the container port at 80. See the **Change the host port** section in the [Ubuntu guide](docs/LINUX-DEPLOYMENT.md) or [Windows guide](docs/PRODUCTION-DEPLOYMENT.md) for firewall and test-URL instructions.
+
 ### What happens on the first startup
 
 The command above builds the application image and starts the Compose services. On a fresh deployment:
