@@ -4,6 +4,8 @@ This guide covers the data that must be protected when the Secure AI-Assisted IT
 
 Run the commands from the repository root (the directory containing compose.yaml). The examples use Docker Compose v2.
 
+If this deployment uses a non-default environment file such as .env.production, add --env-file .env.production immediately after docker compose in **every Compose command** in this guide. This ensures Compose uses the same deployment settings and secret each time.
+
 > **Important:** Backups contain the helpdesk database, user information, ticket details, attachments, audit records, AI feedback and/or the Flask secret key. Store them in a restricted location, encrypt them when stored or transferred, and do not commit them to GitHub.
 
 ## 1. Understand what must be backed up
