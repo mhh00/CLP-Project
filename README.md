@@ -4,7 +4,7 @@ A university cybersecurity project: an IT helpdesk web application with role-bas
 
 ## Status and deployment scope
 
-- The Dockerfile currently builds the Alpine-based experimental candidate. GitHub Actions includes image and runtime checks, but passing automated checks does not certify the image as vulnerability-free or suitable for unrestricted production use.
+- The main-branch Dockerfile uses the Alpine-based image selected in merged PR #13 after Trivy/ZAP remediation and runtime validation. The historical evidence and the Debian fallback procedure are documented in [docs/CONTAINER-IMAGE.md](docs/CONTAINER-IMAGE.md). Continue to scan and test each new build; no image scan certifies an image as vulnerability-free.
 - The documented deployment is for a **controlled LAN trial**. It serves plain HTTP, so browser traffic is not encrypted. Do not use it for sensitive employee data unless the organisation has explicitly accepted the risk and approved the deployment. See [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md).
 - The Windows Docker Desktop guide explains a known client-IP attribution limitation that can affect IP-based rate limiting, lockouts and audit records.
 
@@ -23,7 +23,7 @@ A university cybersecurity project: an IT helpdesk web application with role-bas
 | backend/ | Flask application, routes, authentication, AI code and tests |
 | frontend/ | Static pages, scripts and styles |
 | deploy/ | Nginx configuration and the production environment template |
-| docs/ | Security, deployment, backup and recovery documentation |
+| docs/ | User, architecture, AI, configuration, testing, deployment, backup and security documentation |
 | .github/workflows/ | Security scanning and runtime validation in CI |
 | Dockerfile, compose.yaml | Container image and the Compose stack |
 
@@ -68,6 +68,23 @@ The command above builds the application image and starts the Compose services. 
 
 No environment file is required for the basic quick start because the application can generate and persist its own secret key. An explicit SECRET_KEY may be supplied through a protected .env file when required. See [deploy/production.env.example](deploy/production.env.example) and the deployment guides. Never commit environment files or secret keys.
 
+## Configuration summary
+
+The standard deployment can generate and persist its own Flask SECRET_KEY. The following table lists the main runtime settings; see [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for defaults, safe-use notes and secret-key setup.
+
+| Variable | Application default | Compose deployment |
+|---|---|---|
+| SECRET_KEY | Generated and saved in the instance volume when unset | Uses a supplied environment value or the saved generated key |
+| RATELIMIT_STORAGE_URI | memory:// for local single-process development | redis://redis:6379/0 |
+| TRUSTED_PROXY_COUNT | 0 | 1 (the included Nginx proxy) |
+| SKIP_APP_DATABASE_INIT | 0 | 1 (the image command initializes/migrates before Gunicorn) |
+| FLASK_DEBUG | 0 | 0 |
+| FLASK_HOST | 0.0.0.0 for direct Flask execution only | Not used by Gunicorn in Docker |
+| WEB_CONCURRENCY | 2 | 2 |
+| GUNICORN_THREADS | 4 | 4 |
+
+The browser-facing host port is configured in compose.yaml, not through an environment variable. The default is 8080:80. Do not expose the Flask 5000 or Redis 6379 ports directly.
+
 ### Start, stop and preserve data
 
 ~~~bash
@@ -102,9 +119,23 @@ Follow [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) for step-by-step backup,
 
 - **Local-only Nginx hardening tests** send deliberate bursts of traffic. Run them only against a local stack, never a public one.
 
+The workflow is configured for manual dispatch only. It does **not** run automatically on pushes, pull requests or a weekly schedule. To run the backend unit tests locally, install backend/requirements.txt in a Python 3.12 virtual environment and run from backend:
+
+~~~bash
+python -m unittest discover -s . -p "test_*.py" -v
+~~~
+
+See [docs/TESTING.md](docs/TESTING.md) for the complete local test suite, AI evaluation, live-stack checks, and the exact GitHub Actions scope.
+
 ## Security documentation
 
 - [docs/SECURITY-REMEDIATION-LOG.md](docs/SECURITY-REMEDIATION-LOG.md): findings, changes, evidence and decisions
+- [docs/USER-GUIDE.md](docs/USER-GUIDE.md): Employee, IT Support and Administrator instructions from Appendix V
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): request flow, services, AI integration and persistent storage
+- [docs/AI-MODEL-LIFECYCLE.md](docs/AI-MODEL-LIFECYCLE.md): training data, feedback export, retraining, evaluation and limitations
+- [docs/CONFIGURATION.md](docs/CONFIGURATION.md): environment variables, secrets and internal ports
+- [docs/TESTING.md](docs/TESTING.md): local unit tests, AI evaluation and GitHub Actions scope
+- [docs/CONTAINER-IMAGE.md](docs/CONTAINER-IMAGE.md): Alpine image decision and Debian fallback
 - [docs/CSRF-CSP-SECURITY-HEADERS.md](docs/CSRF-CSP-SECURITY-HEADERS.md): CSRF protection and browser security headers
 - [docs/DOS-DDOS-PROTECTION.md](docs/DOS-DDOS-PROTECTION.md): rate limiting, lockouts and client IP handling
 - [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md): Windows/Docker Desktop LAN deployment and IP attribution notes
