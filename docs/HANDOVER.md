@@ -56,7 +56,11 @@ The current GitHub Actions workflow is manually triggered; it does not run autom
 
 A handover tag records a source-code/documentation snapshot. It does not itself mean that deployment testing, security review or organisational approval has passed. Do not mark tests as passed unless they were actually completed.
 
-## 3. Create and push an annotated handover tag
+## 3. Existing desktop release versus source handover
+
+The repository already has a tag and GitHub Release named desktop-v1.0.0. It contains the Windows desktop installer and points to the desktop-app build commit. It is not a handover snapshot of the current web application, Docker Compose deployment guides or the documentation changes on main. Keep that existing tag and release unchanged. Create a separate v1.0-handover tag for the source repository only after the validation checklist below has been completed.
+
+## 4. Create and push an annotated handover tag
 
 After the pre-handover checks are complete, run these commands from a local clone:
 
@@ -82,7 +86,7 @@ git show --no-patch --decorate v1.0-handover
 git ls-remote --tags origin v1.0-handover
 ~~~
 
-## 4. Create a GitHub Release
+## 5. Create a GitHub Release
 
 After pushing the tag:
 
@@ -96,7 +100,7 @@ After pushing the tag:
 
 Do not attach live database files, generated ticket exports, environment files, secret keys, user attachments or other confidential deployment data to the release.
 
-## 5. Current known handover limitations
+## 6. Current known handover limitations
 
 - The default deployment is HTTP-only and intended for a controlled LAN trial.
 - Windows Docker Desktop may expose a Docker gateway or proxy address instead of the original client IP. Validate final IP attribution on native Linux.
