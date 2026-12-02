@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Experimental candidate only. Do not promote until image scan and full
-# application/AI regression tests pass.
+# Selected main-branch base image from merged PR #13.
+# Continue to run security scans and application/AI regression tests when it changes.
 FROM python:3.12-alpine3.24
 
 ENV PYTHONDONTWRITEBYTECODE=1
