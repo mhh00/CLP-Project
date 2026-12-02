@@ -1,30 +1,29 @@
 # Ubuntu Linux deployment (HTTP-only)
 
-This guide explains how to run the Secure AI-Assisted IT Helpdesk Management System on an Ubuntu VM using Docker Engine and Docker Compose. It uses the repository's standard compose.yaml; TLS is not configured in this procedure.
+This guide explains how to install and deploy the Secure AI-Assisted IT Helpdesk on a fresh Ubuntu machine or VirtualBox VM using Docker Engine and Docker Compose. It uses the repository's standard compose.yaml. TLS is not configured.
 
-> **Important:** This is an HTTP-only controlled-LAN deployment. Browser traffic is not encrypted. Do not use real employee credentials, confidential ticket details, or sensitive attachments unless the organisation has explicitly accepted this risk and approved the deployment. Do not expose port 8080 through public router port forwarding.
+> **Important:** This is an HTTP-only controlled-LAN deployment. Browser traffic is not encrypted. Do not use real employee credentials, confidential ticket details or sensitive attachments unless the organisation has explicitly accepted this risk and approved the deployment. Do not expose port 8080 through public router port forwarding.
 
-## 1. Install Docker Engine and Compose
+## 1. Install Git, Docker Engine and Compose
 
-Skip this section if Docker Engine and the Compose v2 plugin are already installed.
-
-On Ubuntu versions where the packages are available in the configured repositories, install them with:
+Open a terminal on the Ubuntu machine. Update the package list and install Git, Docker Engine and the Compose v2 plugin:
 
 ~~~bash
 sudo apt update
-sudo apt install -y docker.io docker-compose-v2
+sudo apt install -y git docker.io docker-compose-v2
 sudo systemctl enable --now docker
 ~~~
 
-Check that both commands are available:
+Check that the tools are installed and the Docker service is running:
 
 ~~~bash
+git --version
 docker --version
 docker compose version
 sudo systemctl status docker --no-pager
 ~~~
 
-If Ubuntu cannot find docker-compose-v2, use Docker's official Ubuntu apt repository and install Docker CE with the Compose plugin. Follow the current [official Docker Engine installation instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/). The packages from that repository are docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, and docker-compose-plugin.
+If Ubuntu cannot find docker-compose-v2, use Docker's official Ubuntu apt repository and install Docker CE with the Compose plugin. Follow the current [official Docker Engine installation instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/). The packages from that repository are docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin and docker-compose-plugin.
 
 ### Run Docker without sudo (optional)
 
@@ -45,7 +44,34 @@ docker ps
 
 The output of groups should include docker. Adding a user to the docker group grants root-level privileges on the machine. If you do not want that, keep using sudo for Docker commands instead.
 
-## 2. Check the Ubuntu system clock
+## 2. Clone the repository
+
+Choose a folder in which you want to keep the project. The following example uses a projects folder under your home directory:
+
+~~~bash
+mkdir -p ~/projects
+cd ~/projects
+git clone https://github.com/mhh00/CLP-Project.git
+cd CLP-Project
+git switch main
+~~~
+
+If you have already cloned the repository, open a terminal in the existing project folder instead. Before updating or switching branches, check whether you have local changes:
+
+~~~bash
+git status --short
+~~~
+
+Do not discard local changes. Save or commit work you need to keep, then update the deployment branch:
+
+~~~bash
+git switch main
+git pull --ff-only origin main
+~~~
+
+All Docker Compose commands in this guide must be run from the project root, where compose.yaml is located.
+
+## 3. Check the Ubuntu system clock
 
 The application stores timestamps in UTC and formats user-facing dates and times in Bahrain time (UTC+03:00). Check that the Ubuntu VM's system clock is synchronized:
 
@@ -65,23 +91,19 @@ timedatectl status
 
 Confirm that the timezone is Asia/Bahrain and that the system clock is synchronized. Docker containers share the host's system clock, so an incorrect VM clock would affect recorded timestamps even though application display formatting is timezone-aware. The application's Bahrain display formatting does not depend on the Ubuntu host timezone setting.
 
-## 3. Open the project and create the secret key
+## 4. Configure the Flask secret key
 
-Open a terminal in the cloned repository's root directory (the directory containing compose.yaml). For example:
+**You do not have to create a secret key manually for the standard deployment.** When compose.yaml does not receive a SECRET_KEY environment value, the Flask application generates a random secret key during its first startup and saves it in:
 
-~~~bash
-cd ~/CLP-Project
+~~~text
+/app/backend/instance/secret_key
 ~~~
 
-If you have not already updated the normal deployment branch, make sure you are using main and that your local working tree has no changes you need to keep:
+That file is stored inside the persistent helpdesk_instance Docker volume. It is reused after container restarts and ordinary updates. The volume-init service prepares the directory permissions so the non-root application can write the file.
 
-~~~bash
-git status
-git switch main
-git pull --ff-only origin main
-~~~
+### Optional: provide your own secret through .env
 
-Create a random Flask secret key in a root-level .env file:
+An administrator may instead provide an explicit secret key in a root-level .env file. This file is read automatically by Docker Compose:
 
 ~~~bash
 if [ ! -f .env ]; then
@@ -90,13 +112,15 @@ if [ ! -f .env ]; then
     chmod 600 .env
     echo "Created .env with a new secret key."
 else
-    echo ".env already exists; keeping the existing secret key."
+    echo ".env already exists; keeping the existing file."
 fi
 ~~~
 
-Compose automatically reads .env from the project root when it processes compose.yaml. The repository's .gitignore already excludes .env and .env.*. Do not commit this file or share its contents. Keep the same secret key when restarting or updating the deployment; generating a new one can invalidate existing sessions.
+The .gitignore file excludes .env and .env.*. Never commit the file or share its contents. If you use an explicit environment secret, keep the same value for future starts and include the file in secure backups. Changing it can invalidate existing user sessions.
 
-## 4. Build and start the helpdesk
+If you do not create .env or set SECRET_KEY another way, the application generates and persists its own secret key in the Docker volume as described above. Do not manually delete or replace that key.
+
+## 5. Build and start the helpdesk
 
 From the project root, run:
 
@@ -104,15 +128,33 @@ From the project root, run:
 docker compose up --build -d
 ~~~
 
-The first build can take a few minutes. It installs the Python dependencies, including scikit-learn, and trains the ticket-severity model as part of the image build.
+The first build may take several minutes. The Dockerfile installs the Python dependencies, including scikit-learn, and trains the ticket-severity model as part of the image build.
 
-Check the containers:
+### What the startup command does on a fresh deployment
+
+When you run docker compose up --build -d:
+
+1. Docker Compose creates the named helpdesk_instance volume if it does not exist.
+2. The volume-init service prepares the persistent instance directory and sets its ownership and permissions for the non-root application user.
+3. The generated-data-init service creates backend/ai/data/generated on the Ubuntu host and prepares it for the non-root application user.
+4. The app checks for a supplied SECRET_KEY. If one is not supplied and no saved secret exists, Flask generates a random secret key and saves it in the persistent instance directory.
+5. The database initialization process creates the SQLite database, required tables, roles and permissions if they do not already exist.
+6. **If the database contains no users, the initialization process creates the default Administrator account: username admin, password admin.**
+7. The database migration script applies the supported schema updates before Gunicorn starts. Nginx starts after the application reports healthy.
+
+The default admin account is created only when the database contains no users. Existing users, tickets and other database records are not replaced. An existing generated secret key is reused. **Log in with admin / admin on a fresh database and change the password immediately.**
+
+The database and automatically generated secret key are kept in the helpdesk_instance named volume. AI feedback and generated training exports are stored separately in backend/ai/data/generated on the host. Both locations must be preserved when backing up or moving the deployment.
+
+### Check that the services started
 
 ~~~bash
 docker compose ps -a
 ~~~
 
-Follow the application logs while it starts:
+The app and nginx services should be running, and the app should report healthy. The volume-init and generated-data-init services are one-shot setup services; an Exited (0) status is expected after they finish successfully.
+
+Follow the application logs:
 
 ~~~bash
 docker compose logs -f app
@@ -120,20 +162,19 @@ docker compose logs -f app
 
 Press Ctrl+C to stop watching the logs; this does not stop the containers.
 
-Wait until the app service reports healthy in docker compose ps. The volume-init service is expected to finish with an Exited (0) status after it prepares the persistent data volume.
-
 If the application does not become healthy, inspect the logs:
 
 ~~~bash
 docker compose logs --tail=200 app
 docker compose logs --tail=200 nginx
+docker compose ps -a
 ~~~
 
-## 5. Open the helpdesk
+## 6. Open the helpdesk on the network
 
-### From the Ubuntu VM
+### From the Ubuntu machine
 
-Open this address in a browser on the VM:
+Open this address in a browser on the Ubuntu machine:
 
 http://localhost:8080
 
@@ -143,7 +184,7 @@ You can also test the response from the terminal:
 curl -I http://127.0.0.1:8080/
 ~~~
 
-### From another computer
+### From another computer on the LAN
 
 Find the VM's IP addresses:
 
@@ -151,13 +192,15 @@ Find the VM's IP addresses:
 hostname -I
 ~~~
 
-Use the VM's LAN IPv4 address (usually an address on the same subnet as the other computers), not a Docker bridge address. Then open:
+Use the Ubuntu VM's LAN IPv4 address (usually an address on the same subnet as the other computers), not a Docker bridge address. On another device, open:
 
 ~~~text
-http://VM_IP:8080
+http://VM_LAN_IP:8080
 ~~~
 
 For example, if the VM's LAN address is 192.168.1.150, use http://192.168.1.150:8080.
+
+The VM's DHCP address can change. For a short test, use its current address. For a longer LAN trial, arrange a DHCP reservation or an internal DNS record with the network administrator. A static public IP is not required for access within the LAN.
 
 ### VirtualBox network mode
 
@@ -165,8 +208,6 @@ VirtualBox normally starts VMs with NAT networking.
 
 - **Bridged Adapter:** usually the simplest option when other devices on the LAN need to reach the VM. The VM receives its own LAN address through DHCP. Find the current address with hostname -I.
 - **NAT:** the VM can usually reach the Internet, but other devices cannot normally connect directly to the VM's private NAT address. A VirtualBox port-forwarding rule can make port 8080 reachable from the host computer. For access from other LAN devices, use Bridged networking or a network design that routes traffic to the VM.
-
-The VM's DHCP address can change. For a short test, use its current address. For a longer LAN trial, arrange a DHCP reservation or an internal DNS record with the network administrator.
 
 ### Firewall warning
 
@@ -180,14 +221,14 @@ sudo ufw status verbose
 
 Until the firewall restriction has been configured and tested, keep the VM on a trusted private network and do not configure public Internet port forwarding.
 
-## 6. Log in and create test accounts
+## 7. Log in and create test accounts
 
-A **fresh database** is initialized with this default administrator account:
+On a fresh database, use the initial Administrator account:
 
 - Username: admin
 - Password: admin
 
-Sign in and change the default password immediately, before allowing anyone else to access the application. This default is created only when the database contains no users; an existing database keeps its existing accounts.
+Change the password immediately after the first login. Do not leave the default credentials active when another person can reach the application.
 
 To create the sample Employee and IT Support accounts, run:
 
@@ -195,11 +236,11 @@ To create the sample Employee and IT Support accounts, run:
 docker compose exec app python seed_users.py
 ~~~
 
-The script is located in backend/seed_users.py inside the container. It prompts for a password and confirmation for each account it needs to create. It also includes an Administrator account in its list, but it skips any account that already exists (including the initial admin account).
+The script prompts for a password and confirmation for each account it needs to create. It skips accounts that already exist, including the Administrator account created during database initialization.
 
 Use strong, unique passwords for all accounts. These are sample accounts for testing, not accounts to share between staff.
 
-## 7. Run the security checks
+## 8. Run the security checks
 
 Run the Nginx configuration test:
 
@@ -235,23 +276,45 @@ python3 backend/test_security_controls.py --base-url http://127.0.0.1:8080
 
 If running the test from another machine, replace 127.0.0.1 with the VM's reachable LAN address.
 
-Also test the main application workflow manually: Employee login, ticket submission and attachment upload, IT Support ticket management, Administrator reauthentication, User Management, audit logs, and logout. Repeat the browser checks from another trusted LAN device.
+Also test the main application workflow manually: Employee login, ticket submission and attachment upload, IT Support ticket management, Administrator reauthentication, User Management, audit logs and logout. Repeat the browser checks from another trusted LAN device.
 
-## Useful commands
+## 9. Safely update the deployment
+
+Back up the database, generated AI feedback, secret key and environment file before updating. Follow [BACKUP-RESTORE.md](BACKUP-RESTORE.md).
+
+From the project root:
+
+~~~bash
+git status --short
+git switch main
+git pull --ff-only origin main
+docker compose up --build -d
+docker compose ps -a
+docker compose logs --tail=200 app nginx
+~~~
+
+If git status reports local changes, save or commit anything you need before pulling. Do not discard local changes just to complete an update.
+
+The application runs its database initialization and migration scripts when the app container starts. A new version may change the database schema; do not assume that checking out older application code will automatically reverse a migration. Use the rollback guidance in [BACKUP-RESTORE.md](BACKUP-RESTORE.md).
+
+## 10. Useful commands
 
 Run these from the project root:
 
 | Command | Purpose |
 |---|---|
-| docker compose ps | Show service status and health |
+| docker compose ps -a | Show service status and health |
 | docker compose logs -f app | Follow application logs |
-| docker compose logs nginx | View Nginx logs |
-| docker compose up -d | Start the existing stack |
+| docker compose logs --tail=200 nginx | View recent Nginx logs |
+| docker compose up -d | Start the existing stack without forcing an image rebuild |
+| docker compose up --build -d | Rebuild the image and start/update the stack |
+| docker compose stop | Stop containers without removing them |
+| docker compose start | Start stopped containers |
 | docker compose down | Stop and remove containers and network, keeping the database volume |
 
-**Do not run docker compose down -v unless you intentionally want to delete the named database volume.** Removing that volume deletes the SQLite database and application data.
+**Do not run docker compose down -v unless you intentionally want to delete the named database volume.** Removing that volume deletes the SQLite database and the generated secret key stored there. It does not back up or restore the separate AI feedback directory.
 
-## Troubleshooting: permission denied
+## 11. Troubleshooting
 
 ### Docker socket permission denied
 
@@ -290,20 +353,49 @@ sudo chown "$USER":"$(id -gn)" .env
 chmod 600 .env
 ~~~
 
-Avoid using sudo to edit the project files or create .env unless necessary.
+Avoid using sudo to edit project files or create .env unless necessary.
 
-### Permission denied when running a script
+### Permission denied when writing application data
 
-Use the appropriate interpreter where possible, for example:
+The Compose file includes one-shot volume-init and generated-data-init services. Check their status and the application logs:
 
 ~~~bash
-python3 backend/test_security_controls.py --base-url http://127.0.0.1:8080
+docker compose ps -a
+docker compose logs --tail=200 app
 ~~~
 
-For a shell script that must be executed directly, add its executable bit with chmod +x script-name.sh.
+You can run the permission preparation services again without removing application data:
 
-### Package installation permission denied
+~~~bash
+docker compose run --rm --no-deps volume-init
+docker compose run --rm --no-deps generated-data-init
+docker compose up -d
+~~~
 
-Use sudo for system package operations, for example sudo apt update and sudo apt install ....
+Do not delete the named volume to solve a permissions problem.
 
-If the build fails or the app never becomes healthy, collect the output of docker compose logs app and docker compose ps -a before troubleshooting further.
+### Application does not become healthy
+
+Collect the following output before making changes:
+
+~~~bash
+docker compose ps -a
+docker compose logs --tail=200 app
+docker compose logs --tail=200 nginx
+docker compose logs --tail=100 redis
+~~~
+
+Check that Docker has enough disk space and memory, that the image build completed, and that the app and Redis services become healthy before Nginx starts.
+
+### Other devices cannot reach the application
+
+1. Confirm that the application opens on the Ubuntu VM at http://localhost:8080.
+2. Run hostname -I and use the VM's LAN IPv4 address, not a Docker network address.
+3. Check the VirtualBox network mode. Bridged networking is normally required for direct access from other LAN devices.
+4. Check the host/LAN firewall and the Docker forwarding firewall path. Do not expose port 8080 to the public Internet.
+
+### Windows Docker Desktop shows the same client IP for different devices
+
+This is a separate issue from whether the web page is reachable. Docker Desktop's virtual networking or an additional reverse proxy can cause Nginx to see a gateway/proxy address instead of the original client address. See the Windows client-IP section in [PRODUCTION-DEPLOYMENT.md](PRODUCTION-DEPLOYMENT.md). Test final IP-based lockout and audit attribution on the intended native Linux deployment.
+
+For database backups, restoration, moving the system to a new machine and rollback, follow [BACKUP-RESTORE.md](BACKUP-RESTORE.md).
