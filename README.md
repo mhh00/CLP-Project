@@ -4,7 +4,7 @@ A university cybersecurity project: an IT helpdesk web application with role-bas
 
 ## Status and deployment scope
 
-- The main branch currently builds an Alpine-based application image. The repository includes image and runtime checks in GitHub Actions, but passing automated checks does not certify the application as vulnerability-free or suitable for unrestricted production use.
+- The Dockerfile currently builds the Alpine-based experimental candidate. GitHub Actions includes image and runtime checks, but passing automated checks does not certify the image as vulnerability-free or suitable for unrestricted production use.
 - The documented deployment is for a **controlled LAN trial**. It serves plain HTTP, so browser traffic is not encrypted. Do not use it for sensitive employee data unless the organisation has explicitly accepted the risk and approved the deployment. See [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md).
 - The Windows Docker Desktop guide explains a known client-IP attribution limitation that can affect IP-based rate limiting, lockouts and audit records.
 
