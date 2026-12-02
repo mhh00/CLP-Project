@@ -96,7 +96,7 @@ Find the active Wi-Fi or Ethernet adapter and note its IPv4 Address. Do not use:
 
 You do not need a static IP for a short LAN trial. If DHCP changes the computer's address, run ipconfig again and use the new IPv4 address. For a longer deployment, ask the network administrator for a DHCP reservation or internal DNS name.
 
-## 5. Restrict Windows Firewall access
+## 5. Restrict Windows Firewall access [If Needed]
 
 The Compose file publishes host TCP port 8080 and listens on the host's network interfaces. Restrict inbound access to the trusted LAN subnet.
 
