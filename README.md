@@ -136,6 +136,7 @@ See [docs/TESTING.md](docs/TESTING.md) for the complete local test suite, AI eva
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md): environment variables, secrets and internal ports
 - [docs/TESTING.md](docs/TESTING.md): local unit tests, AI evaluation and GitHub Actions scope
 - [docs/CONTAINER-IMAGE.md](docs/CONTAINER-IMAGE.md): Alpine image decision and Debian fallback
+- [docs/HANDOVER.md](docs/HANDOVER.md): repository metadata, pre-handover validation and annotated release tag instructions
 - [docs/CSRF-CSP-SECURITY-HEADERS.md](docs/CSRF-CSP-SECURITY-HEADERS.md): CSRF protection and browser security headers
 - [docs/DOS-DDOS-PROTECTION.md](docs/DOS-DDOS-PROTECTION.md): rate limiting, lockouts and client IP handling
 - [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md): Windows/Docker Desktop LAN deployment and IP attribution notes
