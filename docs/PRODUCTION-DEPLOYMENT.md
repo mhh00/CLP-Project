@@ -174,6 +174,70 @@ Test-NetConnection -ComputerName 192.168.1.100 -Port 8080
 
 Replace the sample address with the Docker host's current LAN IPv4 address. A successful TCP test confirms that the port is reachable; it does **not** confirm that the application can identify the original client IP address. That is a separate issue explained below.
 
+### Change the host port (optional)
+
+The default Compose configuration publishes host port **8080** to Nginx's internal container port **80**. The mapping format is:
+
+~~~yaml
+ports:
+  - "HOST_PORT:CONTAINER_PORT"
+~~~
+
+For example, to use host port 8090, edit the Nginx service in the root compose.yaml file:
+
+~~~yaml
+nginx:
+  ports:
+    - "8090:80"
+~~~
+
+Change only the number before the colon. Keep the container port at 80. Do not change the Flask/Gunicorn port 5000 or Redis port 6379; they are internal services and are not published to the Windows host.
+
+Save compose.yaml. From the project root, apply the new mapping:
+
+~~~powershell
+docker compose --env-file .env.production up -d nginx
+docker compose --env-file .env.production ps
+docker compose --env-file .env.production port nginx 80
+~~~
+
+The port command should show host port 8090 mapped to Nginx's container port 80. Open the application using:
+
+- On the Windows Docker host: http://localhost:8090
+- From another LAN device: http://WINDOWS_LAN_IP:8090
+
+Replace WINDOWS_LAN_IP with the current IPv4 address of the active Wi-Fi or Ethernet adapter shown by ipconfig.
+
+#### Update Windows Defender Firewall
+
+If you previously created the firewall rule from Section 5 for port 8080, remove that old rule and create a rule for the new host port. Run PowerShell as Administrator. The following commands assume the old rule has the exact display name shown in Section 5:
+
+~~~powershell
+Get-NetFirewallRule -DisplayName "Secure IT Helpdesk LAN" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+
+New-NetFirewallRule -DisplayName "Secure IT Helpdesk LAN - TCP 8090" -Direction Inbound -Protocol TCP -LocalPort 8090 -RemoteAddress 192.168.1.0/24 -Action Allow -Profile Private
+~~~
+
+Replace 192.168.1.0/24 with the trusted LAN subnet used by your network. If you used a different firewall rule name, inspect and update that rule separately. Do not leave an old broad allow rule for port 8080 unless it is still needed for another service.
+
+From another LAN computer, test the new port:
+
+~~~powershell
+Test-NetConnection -ComputerName 192.168.1.100 -Port 8090
+~~~
+
+Replace the sample IP address with the Windows Docker host's current LAN IPv4 address. A successful TCP test confirms port reachability; it does not confirm that Nginx receives the original client IP address. See Section 8 for the client-IP limitation.
+
+#### Update test URLs
+
+Use the new port when running application tests against the local stack:
+
+~~~powershell
+python backend/test_security_controls.py --base-url http://127.0.0.1:8090
+~~~
+
+For tests from another computer, use the Windows host's LAN address instead of 127.0.0.1. The README examples, CI workflow and some local test examples use the default port 8080. If you permanently change the default port in a shared repository revision, update those references as well. For a machine-specific change, record the custom port so it can be retained during future updates.
+
 ## 7. Validate the application
 
 Check the Nginx configuration:
