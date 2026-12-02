@@ -40,6 +40,8 @@ For an Internet-facing deployment, put the origin behind a managed DDoS-protecti
 
 The current compose.yaml publishes host TCP port 8080 to Nginx's container port 80 using `8080:80`. This listens on the host's network interfaces; it is not loopback-only. The current Compose file does not use `NGINX_HTTP_PORT_MAPPING`, so setting that variable does not change the published port. For a controlled LAN trial, restrict inbound port 8080 with the host firewall to trusted LAN devices. Do not expose the service through public router port forwarding. HTTP provides no transport encryption.
 
+The host-side port can be changed by editing the left-hand side of the Nginx `ports` mapping in `compose.yaml` (for example, `8090:80`) and applying the change with `docker compose up -d nginx`. Keep the container-side port at 80. Update the host firewall rule, browser URL, and any test `--base-url` to use the new host port. See the [Ubuntu deployment guide](LINUX-DEPLOYMENT.md) or [Windows deployment guide](PRODUCTION-DEPLOYMENT.md) for complete steps.
+
 ## Verified local test interpretation
 
 The observed homepage burst (85 HTTP 200 and 35 HTTP 429 responses from 120 concurrent requests) is one measured result, not an exact count guaranteed by the limits. Nginx's leaky-bucket limiter replenishes the per-IP allowance over the duration of the test; `burst` sets the excess allowance and `nodelay` lets requests within that allowance through immediately. Small changes in request scheduling and test duration can change the exact split.
